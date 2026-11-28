@@ -2373,6 +2373,9 @@ const ParticleDefs: Record<string, ParticleDef> = {
     meruemParticle: createSkinTrail({
         image: ["part-armor-meruem-01.img", "part-armor-meruem-02.img"],
     }),
+    bubbleboundParticle: createSkinTrail({
+        image: ["part-armor-bubblebound-01.img", "part-armor-bubblebound-02.img"],
+    }),
     gpParticle: createSkinTrail({
         image: ["part-armor-gp-dude-01.img", "part-armor-gp-dude-02.img"],
     }),
@@ -2639,6 +2642,9 @@ const EmitterDefs: Record<string, EmitterDef> = {
     }),
     meruemParticle: createSkinTrailEmitter({
         particle: "meruemParticle",
+    }),
+    bubbleboundParticle: createSkinTrailEmitter({
+        particle: "bubbleboundParticle",
     }),
     jesterParticle: createSkinTrailEmitter({
         particle: "jesterParticle",
