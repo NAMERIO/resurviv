@@ -52,4 +52,14 @@ export const GunSkinDefs: Record<string, GunSkinDef> = {
             sprite: "gun-spas16-gilded.img",
         },
     },
+    spas16_crimson: {
+        type: "gun_skin",
+        name: "Crimson SPAS-12",
+        lore: "Drenched in a deep crimson hue. Strikes fear into the hearts of enemies.",
+        rarity: Rarity.Mythic,
+        gunType: "spas12",
+        worldImg: {
+            sprite: "gun-spas16-crimson.img",
+        },
+    },
 };

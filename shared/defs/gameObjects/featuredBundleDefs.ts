@@ -326,6 +326,14 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
         durationDays: 7,
     },
 
+    bundle_crimson: {
+        name: "Crimson Set",
+        size: "small",
+        items: ["outfitScarletRex", "spas16_crimson", "huntsman_bloodmoon"],
+        price: 2500,
+        durationDays: 7,
+    },
+
     bundle_donut: {
         name: "Donut Set",
         size: "small",

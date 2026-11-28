@@ -4810,6 +4810,30 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
     }),
 
+    outfitBubblebound: defineOutfitSkin("outfitBase", {
+        name: "Bubblebound",
+        noDropOnDeath: true,
+        moveEmitter: "bubbleboundParticle",
+        rarity: 5,
+        lore: "Created by Miso.",
+
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-bubblebound.img",
+            aboveHand: true,
+            handTint: 0xffffff,
+            handSprite: "player-hands-bubblebound.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-bubblebound.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+
     outfitGon: defineOutfitSkin("outfitBase", {
         name: "Gon Freecss",
         noDropOnDeath: true,
@@ -4829,6 +4853,30 @@ const SkinDefs: Record<string, OutfitDef> = {
             backpackSprite: "player-back-gon.img",
             frontSpritePos: { x: -1.95, y: -0.3702 },
             frontSprite: "player-accessory-gon.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+
+    outfitCluckin: defineOutfitSkin("outfitBase", {
+        name: "Cluckin",
+        noDropOnDeath: true,
+        rarity: 4,
+        lore: "I'm a cluckin chicken.",
+
+        skinImg: {
+            baseTint: 0x1c1c1c,
+            baseSprite: "player-base-01.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-cluckin.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-cluckin.img",
+            frontSpritePos: { x: -1.95, y: -0.3702 },
+            frontSprite: "player-accessory-cluckin.img",
         },
         lootImg: {
             skinLootImg: true,
@@ -5439,6 +5487,117 @@ const SkinDefs: Record<string, OutfitDef> = {
             footSprite: "player-feet-01.img",
             backpackTint: 0x0f286d,
             backpackSprite: "player-circle-base-01.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+
+    outfitAquaDream: defineOutfitSkin("outfitBase", {
+        name: "Aqua Dream",
+        noDropOnDeath: true,
+        rarity: Rarity.Rare,
+        lore: "Created by 3xt3rm1nat0r.",
+        skinImg: {
+            baseTint: 0x7fffd4,
+            baseSprite: "player-base-01.img",
+            handTint: 0xb2ffff,
+            handSprite: "player-hands-01.img",
+            footTint: 0xb2ffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0x003747,
+            backpackSprite: "player-circle-base-01.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+
+    outfitDarkLettuce: defineOutfitSkin("outfitBase", {
+        name: "Dark Lettuce",
+        noDropOnDeath: true,
+        rarity: Rarity.Rare,
+        lore: "Created by 3xt3rm1nat0r.",
+        skinImg: {
+            baseTint: 0x008c8c,
+            baseSprite: "player-base-02.img",
+            handTint: 0x008c8c,
+            handSprite: "player-hands-02.img",
+            footTint: 0x008c8c,
+            footSprite: "player-feet-02.img",
+            backpackTint: 0x008c8c,
+            backpackSprite: "player-circle-base-02.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+
+    outfitScarletRex: defineOutfitSkin("outfitBase", {
+        name: "Scarlet Rex",
+        noDropOnDeath: true,
+
+        rarity: 3,
+        lore: "Created By redrexleader.",
+
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-scarlet-rex.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-scarlet-rex.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-scarlet-rex.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+
+    outfitGildedPorcelain: defineOutfitSkin("outfitBase", {
+        name: "Gilded Porcelain",
+        noDropOnDeath: true,
+
+        rarity: 3,
+        lore: "Some things become more beautiful after they break.",
+
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-gilded-porcelain.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-gilded-porcelain.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-gilded-porcelain.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+
+    outfitForgedCarbon: defineOutfitSkin("outfitBase", {
+        name: "Forged Carbon",
+        noDropOnDeath: true,
+
+        rarity: 3,
+        lore: "Created by Life.",
+
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-forged-carbon.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-forged-carbon.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-forged-carbon.img",
         },
         lootImg: {
             skinLootImg: true,
