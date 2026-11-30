@@ -91,6 +91,49 @@ function copy(src: any, dst: any, path?: any) {
 // 'all' could be removed if clone() were used instead of copy();
 // with clone, oldState would begin with no properties and would
 // thus automatically diff properly.
+const domWriteCache = new WeakMap<HTMLElement, globalThis.Map<string, string>>();
+
+function shouldWrite(el: HTMLElement, key: string, value: string) {
+    let cache = domWriteCache.get(el);
+    if (!cache) {
+        cache = new globalThis.Map();
+        domWriteCache.set(el, cache);
+    }
+    if (cache.get(key) === value) return false;
+    cache.set(key, value);
+    return true;
+}
+
+function setText(el: HTMLElement, text: string) {
+    if (shouldWrite(el, "text", text)) el.textContent = text;
+}
+
+function setStyle(
+    el: HTMLElement,
+    prop: "display" | "height" | "clipPath",
+    value: string,
+) {
+    if (shouldWrite(el, prop, value)) el.style[prop] = value;
+}
+
+function setSrc(el: HTMLImageElement, src: string) {
+    if (shouldWrite(el, "src", src)) el.src = src;
+}
+
+function setClasses(el: HTMLElement, classes: string[], active: string[]) {
+    for (let i = 0; i < classes.length; i++) {
+        el.classList.toggle(classes[i], active.includes(classes[i]));
+    }
+}
+
+const streakCardClasses = [
+    "streak-ready",
+    "streak-active",
+    "streak-used",
+    "among-us-kill-ready",
+    "among-us-kill-cooldown",
+];
+
 function diff(a: any, b: any, all: boolean): any {
     if (b instanceof Array) {
         const patch = [];
@@ -242,6 +285,8 @@ export class UiManager2 {
     oldState = new UiState();
     newState = new UiState();
     frameCount = 0;
+    nitroLaceBtn: HTMLElement | null = null;
+    pulseBoxBtn: HTMLElement | null = null;
     meleeCooldownOverlay: HTMLElement | null = null;
     meleeCooldownPct = -1;
 
@@ -729,9 +774,9 @@ export class UiManager2 {
         if (!sd) return;
         const def = DamageStreakDefs[this.chosenStreakType];
         if (!def) return;
-        sd.image.src = `img/loot/${def.lootImg.sprite.replace(".img", ".svg")}`;
-        sd.tooltipTitle.textContent = `${def.name} [G]`;
-        sd.tooltipDesc.textContent = def.lore;
+        setSrc(sd.image, `img/loot/${def.lootImg.sprite.replace(".img", ".svg")}`);
+        setText(sd.tooltipTitle, `${def.name} [G]`);
+        setText(sd.tooltipDesc, def.lore);
     }
 
     m_free() {
@@ -1145,9 +1190,13 @@ export class UiManager2 {
                 const maxWidth = 100;
                 const clipRight = (1 - percentLoaded) * maxWidth;
 
-                weaponSlotDom.loading.style.clipPath = `inset(0px ${clipRight}% 0px 0px)`;
+                setStyle(
+                    weaponSlotDom.loading,
+                    "clipPath",
+                    `inset(0px ${clipRight}% 0px 0px)`,
+                );
             } else {
-                weaponSlotDom.loading.style.clipPath = `inset(60px 0px 0px 0px)`;
+                setStyle(weaponSlotDom.loading, "clipPath", "inset(60px 0px 0px 0px)");
             }
         }
 
@@ -1181,13 +1230,13 @@ export class UiManager2 {
                 ve.width = 0;
             }
         }
-        const nitroLaceBtn = document.getElementById("ui-loot-nitroLace");
-        if (nitroLaceBtn) {
-            nitroLaceBtn.style.display = map.infernoMode ? "" : "none";
+        this.nitroLaceBtn ??= document.getElementById("ui-loot-nitroLace");
+        if (this.nitroLaceBtn) {
+            setStyle(this.nitroLaceBtn, "display", map.infernoMode ? "" : "none");
         }
-        const pulseBoxBtn = document.getElementById("ui-loot-pulseBox");
-        if (pulseBoxBtn) {
-            pulseBoxBtn.style.display = map.mayMode ? "" : "none";
+        this.pulseBoxBtn ??= document.getElementById("ui-loot-pulseBox");
+        if (this.pulseBoxBtn) {
+            setStyle(this.pulseBoxBtn, "display", map.mayMode ? "" : "none");
         }
 
         for (let Te = 0; Te < state.gear.length; Te++) {
@@ -1256,52 +1305,32 @@ export class UiManager2 {
                 if (showAmongUsKillCard) {
                     const pct = math.clamp((killCooldown / 20) * 100, 0, 100);
                     const ready = killCooldown <= 0;
-                    sd.div.style.display = "";
-                    sd.div.classList.remove(
-                        "streak-ready",
-                        "streak-active",
-                        "streak-used",
-                        "among-us-kill-ready",
-                    );
-                    sd.div.classList.add(
+                    setStyle(sd.div, "display", "");
+                    setClasses(sd.div, streakCardClasses, [
                         ready ? "among-us-kill-ready" : "among-us-kill-cooldown",
+                    ]);
+                    setSrc(sd.image, "img/loot/loot-melee-karambit-rugged.svg");
+                    setText(sd.label, "KILL");
+                    setText(sd.tooltipTitle, "Kill cooldown");
+                    setText(
+                        sd.tooltipDesc,
+                        ready
+                            ? "Ready to kill."
+                            : "Impostor kills unlock when this reaches 0.",
                     );
-                    sd.image.src = "img/loot/loot-melee-karambit-rugged.svg";
-                    sd.label.textContent = "KILL";
-                    sd.tooltipTitle.textContent = "Kill cooldown";
-                    sd.tooltipDesc.textContent = ready
-                        ? "Ready to kill."
-                        : "Impostor kills unlock when this reaches 0.";
-                    sd.progressFill.style.height = ready ? "100%" : "0%";
-                    sd.timerFill.style.height = ready ? "0%" : `${pct}%`;
-                    sd.dmgText.textContent = ready
-                        ? "READY"
-                        : `${Math.ceil(killCooldown)}s`;
+                    setStyle(sd.progressFill, "height", ready ? "100%" : "0%");
+                    setStyle(sd.timerFill, "height", ready ? "0%" : `${pct.toFixed(1)}%`);
+                    setText(sd.dmgText, ready ? "READY" : `${Math.ceil(killCooldown)}s`);
                 } else if (!this.streakEnabled || hideAmongUsCard) {
-                    sd.div.style.display = hideAmongUsCard ? "none" : "";
-                    sd.div.classList.remove(
-                        "among-us-kill-cooldown",
-                        "among-us-kill-ready",
-                        "streak-ready",
-                        "streak-active",
-                        "streak-used",
-                    );
-                    sd.label.textContent = "Streak";
-                    sd.div.classList.remove(
-                        "streak-ready",
-                        "streak-active",
-                        "streak-used",
-                    );
-                    sd.progressFill.style.height = "0%";
-                    sd.timerFill.style.height = "0%";
-                    sd.dmgText.textContent = "";
+                    setStyle(sd.div, "display", hideAmongUsCard ? "none" : "");
+                    setClasses(sd.div, streakCardClasses, []);
+                    setText(sd.label, "Streak");
+                    setStyle(sd.progressFill, "height", "0%");
+                    setStyle(sd.timerFill, "height", "0%");
+                    setText(sd.dmgText, "");
                 } else {
-                    sd.div.style.display = "";
-                    sd.div.classList.remove(
-                        "among-us-kill-cooldown",
-                        "among-us-kill-ready",
-                    );
-                    sd.label.textContent = "Streak";
+                    setStyle(sd.div, "display", "");
+                    setText(sd.label, "Streak");
                     const def = DamageStreakDefs[this.chosenStreakType];
                     const isActive = ld.m_streakActive;
                     const isReady = ld.m_streakReady;
@@ -1309,29 +1338,22 @@ export class UiManager2 {
                     const dmgDealt = ld.m_streakDamageDealt;
                     const nextThreshold = ld.m_streakNextThreshold;
 
-                    sd.div.classList.remove(
-                        "streak-ready",
-                        "streak-active",
-                        "streak-used",
-                    );
-
                     if (isActive && def) {
-                        sd.div.classList.add("streak-active");
+                        setClasses(sd.div, streakCardClasses, ["streak-active"]);
                         const pct = Math.max(
                             0,
                             Math.min(100, (timeLeft / def.duration) * 100),
                         );
-                        sd.timerFill.style.height = `${pct}%`;
-                        sd.progressFill.style.height = "0%";
-                        sd.dmgText.textContent = `${Math.ceil(timeLeft)}s`;
+                        setStyle(sd.timerFill, "height", `${pct.toFixed(1)}%`);
+                        setStyle(sd.progressFill, "height", "0%");
+                        setText(sd.dmgText, `${Math.ceil(timeLeft)}s`);
                     } else if (isReady) {
-                        sd.div.classList.add("streak-ready");
-                        sd.timerFill.style.height = "0%";
-                        sd.progressFill.style.height = "100%";
-                        sd.dmgText.textContent = "READY";
+                        setClasses(sd.div, streakCardClasses, ["streak-ready"]);
+                        setStyle(sd.timerFill, "height", "0%");
+                        setStyle(sd.progressFill, "height", "100%");
+                        setText(sd.dmgText, "READY");
                     } else {
-                        // Show progress toward next threshold
-                        // We need the previous threshold to compute progress range
+                        setClasses(sd.div, streakCardClasses, []);
                         const prevThreshold =
                             nextThreshold > 0
                                 ? nextThreshold -
@@ -1341,9 +1363,9 @@ export class UiManager2 {
                         const progress = Math.max(0, dmgDealt - prevThreshold);
                         const pct =
                             range > 0 ? Math.min(100, (progress / range) * 100) : 0;
-                        sd.progressFill.style.height = `${pct}%`;
-                        sd.timerFill.style.height = "0%";
-                        sd.dmgText.textContent = `${Math.floor(dmgDealt)}/${nextThreshold}`;
+                        setStyle(sd.progressFill, "height", `${pct.toFixed(1)}%`);
+                        setStyle(sd.timerFill, "height", "0%");
+                        setText(sd.dmgText, `${Math.floor(dmgDealt)}/${nextThreshold}`);
                     }
                 }
             }

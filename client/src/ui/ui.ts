@@ -243,6 +243,10 @@ export class UiManager {
     specFreeCameraButton = $("#btn-spectate-free-camera");
     specFreeCameraUnderground = false;
     specFreeCameraLayerButton = $("#btn-spectate-free-camera-layer");
+    specFreeCameraButtonVisible: boolean | null = null;
+    specFreeCameraLabelKey = "";
+    specFreeCameraLayerVisible: boolean | null = null;
+    specFreeCameraLayerLabelKey = "";
 
     replayInputs = {
         markerClicked: undefined as number | undefined,
@@ -3238,7 +3242,13 @@ export class UiManager {
 
         const freeCameraAvailable =
             spectating && this.game.m_arenaPrivate && this.game.m_spectatorOnly;
-        this.specFreeCameraButton.css("display", freeCameraAvailable ? "block" : "none");
+        if (this.specFreeCameraButtonVisible !== freeCameraAvailable) {
+            this.specFreeCameraButtonVisible = freeCameraAvailable;
+            this.specFreeCameraButton.css(
+                "display",
+                freeCameraAvailable ? "block" : "none",
+            );
+        }
         if (!freeCameraAvailable) {
             this.setFreeCamera(false);
         }
@@ -3263,13 +3273,19 @@ export class UiManager {
         this.specFreeCamera =
             enabled && this.game.m_arenaPrivate && this.game.m_spectatorOnly;
         const labelKey = this.specFreeCamera ? "game-follow-player" : "game-free-camera";
-        this.specFreeCameraButton
-            .attr("data-l10n", labelKey)
-            .html(this.localization.translate(labelKey));
-        this.specFreeCameraLayerButton.css(
-            "display",
-            this.specFreeCamera ? "block" : "none",
-        );
+        if (this.specFreeCameraLabelKey !== labelKey) {
+            this.specFreeCameraLabelKey = labelKey;
+            this.specFreeCameraButton
+                .attr("data-l10n", labelKey)
+                .html(this.localization.translate(labelKey));
+        }
+        if (this.specFreeCameraLayerVisible !== this.specFreeCamera) {
+            this.specFreeCameraLayerVisible = this.specFreeCamera;
+            this.specFreeCameraLayerButton.css(
+                "display",
+                this.specFreeCamera ? "block" : "none",
+            );
+        }
         if (!this.specFreeCamera) {
             this.setFreeCameraUnderground(false);
         }
@@ -3280,9 +3296,12 @@ export class UiManager {
         const labelKey = this.specFreeCameraUnderground
             ? "game-go-above-ground"
             : "game-go-underground";
-        this.specFreeCameraLayerButton
-            .attr("data-l10n", labelKey)
-            .html(this.localization.translate(labelKey));
+        if (this.specFreeCameraLayerLabelKey !== labelKey) {
+            this.specFreeCameraLayerLabelKey = labelKey;
+            this.specFreeCameraLayerButton
+                .attr("data-l10n", labelKey)
+                .html(this.localization.translate(labelKey));
+        }
     }
 
     setLocalStats(stats: PlayerStatsMsg["playerStats"]) {

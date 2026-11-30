@@ -73,7 +73,6 @@ export class GameMod {
         this.SettingsCheck();
 
         this.initFpsCounter();
-        this.startUpdateLoop();
         this.setupWeaponBorderHandler();
     }
 
@@ -370,9 +369,7 @@ export class GameMod {
         localStorage.setItem("gameSettings", JSON.stringify(settings));
     }
 
-    startUpdateLoop() {
-        requestAnimationFrame(() => this.startUpdateLoop());
-
+    update() {
         const now = performance.now();
         const dt = Math.min(Math.max((now - this.prevLoopTime) / 1000, 0.001), 1 / 8);
         this.prevLoopTime = now;
@@ -409,3 +406,5 @@ export class GameMod {
         this.updateHealthBars();
     }
 }
+
+export const gameMod = new GameMod();

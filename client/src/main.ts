@@ -50,6 +50,7 @@ import { device } from "./device";
 import { discordPresence } from "./discordPresence";
 import { errorLogManager } from "./errorLogs";
 import { Game } from "./game";
+import { gameMod } from "./gameMod";
 import { isSoftwareRenderer, setPerformanceMode } from "./graphics";
 import { createLootPreview, helpers } from "./helpers";
 import { InputHandler } from "./input";
@@ -4737,6 +4738,7 @@ export class Application {
             }
             this.checkedPingTest = true;
         }
+        gameMod.update();
         this.resourceManager!.update(dt);
         this.audioManager.update(dt);
         this.ambience.update(dt, this.audioManager, !this.active);

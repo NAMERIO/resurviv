@@ -51,7 +51,7 @@ import { debugLines } from "../debug/debugLines";
 import { device } from "../device";
 import { errorLogManager } from "../errorLogs";
 import type { Ctx } from "../game";
-import { GameMod } from "../gameMod";
+import { gameMod } from "../gameMod";
 import { graphicsSettings } from "../graphics";
 import { helpers } from "../helpers";
 import type { InputHandler } from "../input";
@@ -68,7 +68,6 @@ import type { Emitter, ParticleBarn } from "./particles";
 import { halloweenSpriteMap } from "./projectile";
 import { createCasingParticle } from "./shot";
 
-const gameMod = new GameMod();
 const removeAlguienClient = (() => {
     try {
         return localStorage.getItem("remove-alguien-client") === "true";
