@@ -253,6 +253,14 @@ export class Application {
         evalBeforeMs: 0,
         disabled: false,
     };
+    frameLimiter = {
+        capMs: 0,
+        lastFrameTime: -1,
+        frameMs: 1000 / 60,
+        vsyncMs: 1000 / 60,
+        windowMinMs: Number.POSITIVE_INFINITY,
+        windowTicks: 0,
+    };
     newsDisplayed = false;
     latestNewsTimestamp = 0;
     newsManager: NewsManager;
@@ -562,6 +570,11 @@ export class Application {
             });
             $(".btn-fullscreen-toggle").on("click", () => {
                 helpers.toggleFullScreen();
+            });
+            const fpsCapSelect = $<HTMLSelectElement>("#fps-cap-select");
+            fpsCapSelect.val(String(this.getFpsCap()));
+            fpsCapSelect.on("change", (t) => {
+                this.config.set("fpsCap", Number(t.target.value) || 0);
             });
             this.languageSelect.on("change", (t) => {
                 const r = t.target.value;
@@ -1073,7 +1086,8 @@ export class Application {
                 }
             }
             this.pixi.renderer.events.destroy();
-            this.pixi.ticker.add(this.update, this);
+            this.pixi.ticker.add(this.onTick, this);
+            this.pixi.ticker.remove(this.pixi.render, this.pixi);
             this.pixi.renderer.background.color = 7378501;
             this.resourceManager = new ResourceManager(
                 this.pixi.renderer,
@@ -1706,6 +1720,10 @@ export class Application {
 
         if (key == "highResTex" || key == "performanceMode") {
             location.reload();
+        }
+
+        if (key === "fpsCap" || key === undefined) {
+            this.applyFpsCap();
         }
 
         if (key === "debugHUD") {
@@ -4665,6 +4683,51 @@ export class Application {
         this.errorModal.show(true);
     }
 
+    getFpsCap() {
+        const cap = Number(this.config.get("fpsCap")) || 0;
+        return cap > 0 ? cap : 0;
+    }
+
+    applyFpsCap() {
+        const cap = this.getFpsCap();
+        this.frameLimiter.capMs = cap > 0 ? 1000 / cap : 0;
+    }
+
+    onTick() {
+        const ticker = this.pixi!.ticker;
+        const now = ticker.lastTime + ticker.elapsedMS;
+        const limiter = this.frameLimiter;
+
+        if (ticker.elapsedMS >= 3) {
+            limiter.windowMinMs = Math.min(limiter.windowMinMs, ticker.elapsedMS);
+        }
+        if (++limiter.windowTicks >= 60) {
+            if (limiter.windowMinMs < 100) {
+                limiter.vsyncMs = limiter.windowMinMs;
+            }
+            limiter.windowMinMs = Number.POSITIVE_INFINITY;
+            limiter.windowTicks = 0;
+        }
+
+        if (limiter.lastFrameTime >= 0) {
+            const sinceLastFrame = now - limiter.lastFrameTime;
+            if (
+                limiter.capMs > 0 &&
+                sinceLastFrame >= 0 &&
+                sinceLastFrame < limiter.capMs - limiter.vsyncMs * 0.5
+            ) {
+                return;
+            }
+            limiter.frameMs = sinceLastFrame > 0 ? sinceLastFrame : ticker.elapsedMS;
+        } else {
+            limiter.frameMs = 1000 / 60;
+        }
+        limiter.lastFrameTime = now;
+
+        this.update();
+        this.pixi!.render();
+    }
+
     setRenderResolution(res: number) {
         const renderer = this.pixi?.renderer;
         if (!renderer) return;
@@ -4701,7 +4764,9 @@ export class Application {
             return;
         }
 
-        if (frameMs > 1000 / 40) {
+        const fpsCap = this.getFpsCap();
+        const lowFrameMs = Math.max(1000 / 40, fpsCap > 0 ? 1150 / fpsCap : 0);
+        if (frameMs > lowFrameMs) {
             state.lowFpsTime += dt;
         } else {
             state.lowFpsTime = Math.max(0, state.lowFpsTime - dt * 2);
@@ -4725,7 +4790,7 @@ export class Application {
     }
 
     update() {
-        const dt = math.clamp(this.pixi!.ticker.elapsedMS / 1000, 0.001, 1 / 8);
+        const dt = math.clamp(this.frameLimiter.frameMs / 1000, 0.001, 1 / 8);
         this.pingTest.update(dt);
         if (!this.checkedPingTest && this.pingTest.isComplete()) {
             if (!this.config.get("regionSelected")) {
@@ -4766,7 +4831,7 @@ export class Application {
             } else {
                 this.game.update(dt);
             }
-            this.updateAutoResolution(this.pixi!.ticker.elapsedMS, dt);
+            this.updateAutoResolution(this.frameLimiter.frameMs, dt);
         }
 
         // LoadoutDisplay update

@@ -100,6 +100,7 @@
   "index-settings": "Settings",
   "index-high-resolution": "High resolution (check to increase visual quality)",
   "index-performance-mode": "Performance mode (lower quality, higher FPS on weak PCs)",
+  "index-fps-limit": "FPS limit",
   "index-client-side-interp": "Client side interpolation",
   "index-movement-prediction": "Movement prediction (beta, helps with high ping)",
   "index-client-side-rotation": "Client side player rotation",

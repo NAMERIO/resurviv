@@ -201,6 +201,8 @@ export interface Ctx {
     decalBarn: DecalBarn;
 }
 
+const minAimInputIntervalMs = 10;
+
 export class Game {
     initialized = false;
     teamMode: TeamMode = TeamMode.Solo;
@@ -282,6 +284,7 @@ export class Game {
     m_spectating!: boolean;
     m_spectateCooldown!: number;
     m_inputMsgTimeout!: number;
+    m_lastInputSendTime = 0;
     m_prevInputMsg!: net.InputMsg;
     m_playingTicker!: number;
     m_updateRecvCount!: number;
@@ -592,6 +595,7 @@ export class Game {
         this.m_spectating = false;
         this.m_spectateCooldown = 0;
         this.m_inputMsgTimeout = 0;
+        this.m_lastInputSendTime = 0;
         this.m_prevInputMsg = new net.InputMsg();
         this.m_playingTicker = 0;
         this.m_updateRecvCount = 0;
@@ -1285,35 +1289,42 @@ export class Game {
 
         // Only send a InputMsg if the new data has changed from the previously sent data. For the look direction, we need to determine if the angle difference is large enough.
         let diff = false;
+        let aimDiff = false;
         for (const k in inputMsg) {
-            if (inputMsg.hasOwnProperty(k)) {
-                if (k == "inputs") {
-                    diff = inputMsg[k].length > 0;
-                } else if (k == "toMouseDir" || k == "touchMoveDir") {
-                    const dot = math.clamp(
-                        v2.dot(inputMsg[k], this.m_prevInputMsg[k]),
-                        -1,
-                        1,
-                    );
-                    const angle = math.rad2deg(Math.acos(dot));
-                    diff = angle > 0.1;
-                } else if (k == "toMouseLen") {
-                    diff = Math.abs(this.m_prevInputMsg[k] - inputMsg[k]) > 0.5;
-                } else if (k == "shootStart") {
-                    diff = inputMsg[k] || inputMsg[k] != this.m_prevInputMsg[k];
-                } else if (
-                    this.m_prevInputMsg[k as keyof typeof this.m_prevInputMsg] !=
-                    inputMsg[k as keyof typeof inputMsg]
-                ) {
-                    diff = true;
+            if (!inputMsg.hasOwnProperty(k) || k == "inputId") continue;
+            if (k == "inputs") {
+                diff = inputMsg[k].length > 0;
+            } else if (k == "toMouseDir" || k == "touchMoveDir") {
+                const dot = math.clamp(
+                    v2.dot(inputMsg[k], this.m_prevInputMsg[k]),
+                    -1,
+                    1,
+                );
+                const changed = math.rad2deg(Math.acos(dot)) > 0.1;
+                if (k == "toMouseDir") {
+                    aimDiff ||= changed;
+                } else {
+                    diff = changed;
                 }
-                if (diff) {
-                    break;
-                }
+            } else if (k == "toMouseLen") {
+                aimDiff ||= Math.abs(this.m_prevInputMsg[k] - inputMsg[k]) > 0.5;
+            } else if (k == "shootStart") {
+                diff = inputMsg[k] || inputMsg[k] != this.m_prevInputMsg[k];
+            } else if (
+                this.m_prevInputMsg[k as keyof typeof this.m_prevInputMsg] !=
+                inputMsg[k as keyof typeof inputMsg]
+            ) {
+                diff = true;
+            }
+            if (diff) {
+                break;
             }
         }
+        const inputNow = performance.now();
+        const aimSendReady = inputNow - this.m_lastInputSendTime >= minAimInputIntervalMs;
         this.m_inputMsgTimeout -= dt;
-        if (diff || this.m_inputMsgTimeout < 0) {
+        if (diff || (aimDiff && aimSendReady) || this.m_inputMsgTimeout < 0) {
+            this.m_lastInputSendTime = inputNow;
             if (!this.seqInFlight) {
                 this.seq = (this.seq + 1) % 256;
                 this.seqSendTime = Date.now();

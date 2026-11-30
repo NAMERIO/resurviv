@@ -51,7 +51,9 @@ export class Renderer {
         public canvasMode: boolean,
     ) {
         for (let i = 0; i < 4; i++) {
-            this.layers.push(new RenderGroup(`layer_${i}`));
+            const group = new RenderGroup(`layer_${i}`);
+            group.cullable = true;
+            this.layers.push(group);
         }
         this.ground.alpha = 0;
     }

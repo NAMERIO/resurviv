@@ -99,6 +99,8 @@ export const scaledSprites: Record<string, number> = {
     "map/map-bunker-hydra-chamber-ceiling-03.svg": 0.5,
     "map/map-bunker-hydra-compartment-ceiling-02.svg": 0.5,
     "map/map-bunker-hydra-compartment-ceiling-03.svg": 0.5,
+
+    "map/map-cafeteria.svg": 0.75,
 };
 
 export const rotatedSprites: Record<string, number> = {

@@ -1908,7 +1908,11 @@ export class Player implements AbstractObject {
         const moveDelta = v2.sub(this.m_posOld, this.m_pos);
         const moveDist = v2.length(moveDelta);
         const isMoving = moveDist > 0.015;
-        if (moveEmitterType && !this.m_netData.m_dead) {
+        if (
+            moveEmitterType &&
+            !this.m_netData.m_dead &&
+            !graphicsSettings.performanceMode
+        ) {
             if (
                 !this.outfitMoveEmitter ||
                 this.outfitMoveEmitter.type !== moveEmitterType

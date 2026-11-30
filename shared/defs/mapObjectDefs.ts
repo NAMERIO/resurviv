@@ -16796,7 +16796,7 @@ export const MapObjectDefs: Record<string, MapObjectDef> = {
                 {
                     sprite: "map-cafeteria.img",
                     pos: v2.create(-5.875, -5.469),
-                    scale: 0.5,
+                    scale: 0.667,
                     alpha: 1,
                     tint: 0xffffff,
                 },

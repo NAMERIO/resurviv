@@ -19,6 +19,7 @@ import type { DebugRenderOpts } from "./config";
 import { renderSpline } from "./debug/debugHelpers";
 import { debugLines } from "./debug/debugLines";
 import { device } from "./device";
+import { graphicsSettings } from "./graphics";
 import { Building } from "./objects/building";
 import type { DecalBarn } from "./objects/decal";
 import { Npc } from "./objects/npc";
@@ -223,7 +224,7 @@ export class Map {
         };
         this.mapLoaded = true;
         const cameraEmitterType = this.mapDef.biome.particles.camera;
-        if (cameraEmitterType) {
+        if (cameraEmitterType && !graphicsSettings.performanceMode) {
             const dir = v2.normalize(v2.create(1, -1));
             this.cameraEmitter?.stop();
             this.cameraEmitter = particleBarn.addEmitter(cameraEmitterType, {

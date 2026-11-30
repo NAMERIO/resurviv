@@ -97,6 +97,7 @@ const defaultConfig = {
     musicVolume: 1,
     highResTex: true,
     performanceMode: false,
+    fpsCap: 0,
     interpolation: true,
     movementPrediction: false,
     localRotation: true,
