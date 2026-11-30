@@ -385,6 +385,7 @@ export class UiManager {
 
     teamMemberHeight = 48;
     groupPlayerCount = 0;
+    spectateOptionsTop = -1;
     teamSelectors: Array<{
         teamNameHtml: string;
         groupId: JQuery<HTMLElement>;
@@ -1963,19 +1964,20 @@ export class UiManager {
         }
 
         // Set the spectate options height if player count changed
+        let spectateOptionsTop = this.spectateOptionsTop;
         if (
             teamMode > TeamMode.Solo &&
             this.groupPlayerCount != groupPlayerCount &&
             device.uiLayout == device.UiLayout.Lg
         ) {
             this.groupPlayerCount = groupPlayerCount;
-            this.spectateOptionsWrapper.css({
-                top: this.groupPlayerCount * this.teamMemberHeight + 12,
-            });
+            spectateOptionsTop = this.groupPlayerCount * this.teamMemberHeight + 12;
         } else if (teamMode == TeamMode.Solo) {
-            this.spectateOptionsWrapper.css({
-                top: 12,
-            });
+            spectateOptionsTop = 12;
+        }
+        if (spectateOptionsTop != this.spectateOptionsTop) {
+            this.spectateOptionsTop = spectateOptionsTop;
+            this.spectateOptionsWrapper.css({ top: spectateOptionsTop });
         }
         this.updatePlayerMapSprites(player, playerBarn, map);
         this.updateAmongUsTaskMapMarkers(map, completedAmongUsTasks);

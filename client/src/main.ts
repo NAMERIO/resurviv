@@ -50,6 +50,7 @@ import { device } from "./device";
 import { discordPresence } from "./discordPresence";
 import { errorLogManager } from "./errorLogs";
 import { Game } from "./game";
+import { isSoftwareRenderer, setPerformanceMode } from "./graphics";
 import { createLootPreview, helpers } from "./helpers";
 import { InputHandler } from "./input";
 import { InputBinds, InputBindUi } from "./inputBinds";
@@ -242,7 +243,15 @@ export class Application {
     wasPlayingVideo = false;
     checkedPingTest = false;
     hasFocus = true;
-    lowFpsTime = 0;
+    autoRes = {
+        lowFpsTime: 0,
+        frameMsSum: 0,
+        frameCount: 0,
+        evalTime: 0,
+        evalPrevRes: 1,
+        evalBeforeMs: 0,
+        disabled: false,
+    };
     newsDisplayed = false;
     latestNewsTimestamp = 0;
     newsManager: NewsManager;
@@ -1025,9 +1034,13 @@ export class Application {
             this.setAppActive(true);
             const domCanvas = document.querySelector<HTMLCanvasElement>("#cvs")!;
 
-            const rendererRes = this.config.get("highResTex")
-                ? math.clamp(window.devicePixelRatio || 1, 1, 2)
-                : 1;
+            const performanceMode = Boolean(this.config.get("performanceMode"));
+            setPerformanceMode(performanceMode);
+            const rendererRes = performanceMode
+                ? 0.75
+                : this.config.get("highResTex")
+                  ? math.clamp(window.devicePixelRatio || 1, 1, 2)
+                  : 1;
 
             if (device.os == "ios") {
                 PIXI.settings.PRECISION_FRAGMENT = PIXI.PRECISION.HIGH;
@@ -1052,6 +1065,12 @@ export class Application {
                 pixi = createPixiApplication(true);
             }
             this.pixi = pixi;
+            if (isSoftwareRenderer(this.pixi.renderer)) {
+                this.pixi.renderer.resolution = Math.min(rendererRes, 0.75);
+                if (!device.mobile) {
+                    this.showSoftwareRenderingWarning();
+                }
+            }
             this.pixi.renderer.events.destroy();
             this.pixi.ticker.add(this.update, this);
             this.pixi.renderer.background.color = 7378501;
@@ -1684,7 +1703,7 @@ export class Application {
             this.startPingTest();
         }
 
-        if (key == "highResTex") {
+        if (key == "highResTex" || key == "performanceMode") {
             location.reload();
         }
 
@@ -4633,23 +4652,75 @@ export class Application {
         }
     }
 
-    updateAutoResolution(frameMs: number, dt: number) {
+    showSoftwareRenderingWarning() {
+        this.errorModal.selector
+            .find(".modal-body-text")
+            .html(
+                "Your browser is not using your graphics card, so the game will run at low FPS.<br><br>" +
+                    "<b>Chrome / Edge / Opera:</b> Settings &rarr; System &rarr; turn on <i>Use graphics acceleration when available</i>.<br>" +
+                    "<b>Firefox:</b> Settings &rarr; General &rarr; Performance &rarr; turn on <i>Use hardware acceleration when available</i>.<br><br>" +
+                    "Then fully restart your browser.",
+            );
+        this.errorModal.show(true);
+    }
+
+    setRenderResolution(res: number) {
         const renderer = this.pixi?.renderer;
-        if (!renderer || renderer.resolution <= 1) return;
-
-        if (frameMs > 1000 / 40) {
-            this.lowFpsTime += dt;
-        } else {
-            this.lowFpsTime = Math.max(0, this.lowFpsTime - dt * 2);
-        }
-        if (this.lowFpsTime < 5) return;
-
-        this.lowFpsTime = 0;
-        renderer.resolution = 1;
+        if (!renderer) return;
+        renderer.resolution = res;
         renderer.resize(device.screenWidth, device.screenHeight);
         if (this.game?.initialized) {
             this.game.resize();
         }
+    }
+
+    resetAutoResSamples() {
+        this.autoRes.frameMsSum = 0;
+        this.autoRes.frameCount = 0;
+    }
+
+    updateAutoResolution(frameMs: number, dt: number) {
+        const renderer = this.pixi?.renderer;
+        const state = this.autoRes;
+        if (!renderer || state.disabled || frameMs > 250) return;
+
+        state.frameMsSum += frameMs;
+        state.frameCount++;
+
+        if (state.evalTime > 0) {
+            state.evalTime -= dt;
+            if (state.evalTime <= 0) {
+                const afterMs = state.frameMsSum / state.frameCount;
+                if (afterMs > state.evalBeforeMs * 0.85) {
+                    this.setRenderResolution(state.evalPrevRes);
+                    state.disabled = true;
+                }
+                this.resetAutoResSamples();
+            }
+            return;
+        }
+
+        if (frameMs > 1000 / 40) {
+            state.lowFpsTime += dt;
+        } else {
+            state.lowFpsTime = Math.max(0, state.lowFpsTime - dt * 2);
+            if (state.lowFpsTime === 0) {
+                this.resetAutoResSamples();
+            }
+        }
+        if (state.lowFpsTime < 5) return;
+
+        state.lowFpsTime = 0;
+        const nextRes = [1, 0.75, 0.6].find((res) => res < renderer.resolution - 0.01);
+        if (nextRes === undefined) {
+            state.disabled = true;
+            return;
+        }
+        state.evalPrevRes = renderer.resolution;
+        state.evalBeforeMs = state.frameMsSum / state.frameCount;
+        state.evalTime = 4;
+        this.resetAutoResSamples();
+        this.setRenderResolution(nextRes);
     }
 
     update() {

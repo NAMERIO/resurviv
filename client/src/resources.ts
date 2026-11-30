@@ -64,7 +64,8 @@ function selectTextureRes(renderer: PIXI.IRenderer, config: ConfigManager) {
     minDim *= window.devicePixelRatio;
     maxDim *= window.devicePixelRatio;
     const smallScreen = maxDim < 1366 && minDim < 768;
-    let textureRes: "high" | "low" = config.get("highResTex") ? "high" : "low";
+    let textureRes: "high" | "low" =
+        config.get("highResTex") && !config.get("performanceMode") ? "high" : "low";
 
     if (
         smallScreen ||

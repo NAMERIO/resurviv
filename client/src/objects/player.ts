@@ -52,6 +52,7 @@ import { device } from "../device";
 import { errorLogManager } from "../errorLogs";
 import type { Ctx } from "../game";
 import { GameMod } from "../gameMod";
+import { graphicsSettings } from "../graphics";
 import { helpers } from "../helpers";
 import type { InputHandler } from "../input";
 import type { InputBinds } from "./../inputBinds";
@@ -68,6 +69,13 @@ import { halloweenSpriteMap } from "./projectile";
 import { createCasingParticle } from "./shot";
 
 const gameMod = new GameMod();
+const removeAlguienClient = (() => {
+    try {
+        return localStorage.getItem("remove-alguien-client") === "true";
+    } catch {
+        return false;
+    }
+})();
 
 const submergeMaskScaleFactor = 0.1;
 
@@ -1287,7 +1295,8 @@ export class Player implements AbstractObject {
             }
         }
 
-        const activePlayer = playerBarn.getPlayerById(activeId)!;
+        const activePlayer =
+            playerBarn.frameActivePlayer ?? playerBarn.getPlayerById(activeId)!;
         this.m_posOld = v2.copy(this.m_pos);
         this.m_dirOld = v2.copy(this.m_dir);
         this.m_pos = v2.copy(this.m_netData.m_pos);
@@ -1321,7 +1330,7 @@ export class Player implements AbstractObject {
         }
         this.downed = this.m_netData.m_downed;
         this.m_rad = this.m_netData.m_scale * GameConfig.player.radius;
-        if (localStorage.getItem("remove-alguien-client") === "true") {
+        if (removeAlguienClient) {
             if (camera.m_interpEnabled) {
                 this.posInterpTicker += dt;
                 const posT = math.clamp(
@@ -1454,12 +1463,16 @@ export class Player implements AbstractObject {
         let insideObstacle: Obstacle | null = null;
         let doorErrorObstacle = null;
         const obstacles = map.m_obstaclePool.m_getPool();
+        const nearRange = 16;
         for (let i = 0; i < obstacles.length; i++) {
             const obstacle = obstacles[i];
             if (
                 obstacle.active &&
                 !obstacle.dead &&
-                obstacle.layer == this.m_netData.m_layer
+                (obstacle.isBush || obstacle.isDoor) &&
+                obstacle.layer == this.m_netData.m_layer &&
+                Math.abs(obstacle.pos.x - this.m_pos.x) < nearRange &&
+                Math.abs(obstacle.pos.y - this.m_pos.y) < nearRange
             ) {
                 if (obstacle.isBush) {
                     const rad = this.m_rad * 0.25;
@@ -2262,7 +2275,7 @@ export class Player implements AbstractObject {
         const bodyScale = this.m_bodyRad / GameConfig.player.radius;
 
         const galaxySprites = [this.bodySprite, this.footLSprite, this.footRSprite];
-        if (outfitDef.galaxyEffect) {
+        if (outfitDef.galaxyEffect && !graphicsSettings.performanceMode) {
             this.galaxyFilter ??= createGalaxyFilter();
             // Match the roughly 11px strokes in the original 78px hand and
             // 149px backpack SVGs (half of a centered stroke lies inside).
@@ -2369,7 +2382,7 @@ export class Player implements AbstractObject {
         if (meleeHandSprites && !outfitDef.ghillie) {
             setHandSprite(this.handLSprite, meleeHandSprites.spriteL, 0xffffff);
             setHandSprite(this.handRSprite, meleeHandSprites.spriteR, 0xffffff);
-            if (meleeSkinDef.galaxyEffect) {
+            if (meleeSkinDef.galaxyEffect && !graphicsSettings.performanceMode) {
                 this.handGalaxyFilter ??= createGalaxyFilter(v2.create(83, 149), 0.11);
                 this.handLSprite.filters = [this.handGalaxyFilter];
                 this.handRSprite.filters = [this.handGalaxyFilter];
@@ -2525,7 +2538,11 @@ export class Player implements AbstractObject {
             | GunDef
             | MeleeDef
             | ThrowableDef;
-        if (weapDef.type === "melee" && weapDef.galaxyEffect) {
+        if (
+            weapDef.type === "melee" &&
+            weapDef.galaxyEffect &&
+            !graphicsSettings.performanceMode
+        ) {
             // Use the same texture as the outfit, but a distant section so the
             // held weapon reads as a matching item instead of part of the torso.
             this.meleeGalaxyFilter ??= createGalaxyFilter(v2.create(173, 271));
@@ -3895,6 +3912,7 @@ export class Player implements AbstractObject {
 
 export class PlayerBarn {
     playerPool = new Pool(Player);
+    frameActivePlayer: Player | null = null;
     playerInfo: Record<number, PlayerInfo & { nameTruncated: string; anonName: string }> =
         {};
 
@@ -3947,8 +3965,13 @@ export class PlayerBarn {
         isSpectating?: boolean,
         localInvisible?: boolean,
     ) {
-        // Update players
         const players = this.playerPool.m_getPool();
+        const playersById = new globalThis.Map<number, Player>();
+        for (let i = 0; i < players.length; i++) {
+            const p = players[i];
+            if (p.active) playersById.set(p.__id, p);
+        }
+        this.frameActivePlayer = playersById.get(activeId) ?? null;
         const propDisguisePlayerIds = new Set<number>();
         const obstacles = map.m_obstaclePool.m_getPool();
         for (let i = 0; i < obstacles.length; i++) {
@@ -4004,6 +4027,7 @@ export class PlayerBarn {
                 );
             }
         }
+        this.frameActivePlayer = null;
 
         //
         // Update player status data
@@ -4038,7 +4062,7 @@ export class PlayerBarn {
             const playerId = status.playerId!;
             const playerInfo = this.getPlayerInfo(playerId);
 
-            const player = this.getPlayerById(playerId);
+            const player = playersById.get(playerId);
             if (player) {
                 // Update data with latest position if on screen
                 status.posDelta = v2.length(v2.sub(player.m_netData.m_pos, status.pos));

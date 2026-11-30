@@ -35,10 +35,10 @@ weaponBorderColors.set("VECTOR (.45 ACP)", ammoBorderColors["45acp"]);
 
 export class GameMod {
     lastFrameTime: number;
+    prevLoopTime: number;
     frameCount: number;
     fps: number;
     isLocalRotation: boolean;
-    isFpsUncapped: boolean;
     isInterpolation: boolean;
     isFpsVisible: boolean;
     isPingVisible: boolean;
@@ -50,18 +50,17 @@ export class GameMod {
     pingTest!: PingTest | null;
     pingDisplayTimer: number;
     lastPingValue: number | null;
+    uiSyncTimer = 0;
     private hasInitialized: boolean = false;
-    animationFrameCallback: (callback: () => void) => void;
 
     constructor() {
         const settings = JSON.parse(localStorage.getItem("gameSettings") || "{}");
         this.lastFrameTime = performance.now();
+        this.prevLoopTime = this.lastFrameTime;
         this.frameCount = 0;
         this.fps = 0;
         this.isLocalRotation =
             settings["local-rotation"] !== undefined ? settings["local-rotation"] : true;
-        this.isFpsUncapped =
-            settings["fps-uncap"] !== undefined ? settings["fps-uncap"] : false;
         this.isInterpolation =
             settings["movement-interpolation"] !== undefined
                 ? settings["movement-interpolation"]
@@ -71,7 +70,6 @@ export class GameMod {
         this.pingDisplayTimer = 0;
         this.lastPingValue = null;
 
-        this.animationFrameCallback = (callback: () => void) => setTimeout(callback, 1);
         this.SettingsCheck();
 
         this.initFpsCounter();
@@ -133,16 +131,6 @@ export class GameMod {
             this.fpsCounter.style.backgroundColor = this.isFpsVisible
                 ? "rgba(0, 0, 0, 0.2)"
                 : "transparent";
-        }
-    }
-
-    updateFpsToggle() {
-        if (this.isFpsUncapped) {
-            this.animationFrameCallback = (callback: () => void) =>
-                setTimeout(callback, 1);
-        } else {
-            this.animationFrameCallback = (callback: () => void) =>
-                requestAnimationFrame(callback);
         }
     }
 
@@ -222,7 +210,10 @@ export class GameMod {
                     container.appendChild(percentageText);
                 }
 
-                percentageText.textContent = `${width}%`;
+                const text = `${width}%`;
+                if (percentageText.textContent !== text) {
+                    percentageText.textContent = text;
+                }
             }
         });
     }
@@ -271,7 +262,10 @@ export class GameMod {
                 boostCounter.appendChild(boostDisplay);
             }
 
-            boostDisplay.textContent = `AD: ${averageBoost}%`;
+            const text = `AD: ${averageBoost}%`;
+            if (boostDisplay.textContent !== text) {
+                boostDisplay.textContent = text;
+            }
         }
     }
 
@@ -356,17 +350,6 @@ export class GameMod {
             }
         }
 
-        const boxUncap = document.querySelector("#modal-settings-fps-uncap");
-        if (boxUncap) {
-            const fpsUncap = document.querySelector("#fps-uncap");
-            if (fpsUncap) {
-                fpsUncap.addEventListener("change", (event) => {
-                    this.isFpsUncapped = (event.target as HTMLInputElement).checked;
-                    this.saveLocalStorage();
-                });
-            }
-        }
-
         const boxInterpolation = document.querySelector("#modal-settings-interpolation");
         if (boxInterpolation) {
             const interpolation = document.querySelector("#movement-interpolation");
@@ -382,19 +365,20 @@ export class GameMod {
     saveLocalStorage() {
         const settings = {
             "local-rotation": this.isLocalRotation,
-            "fps-uncap": this.isFpsUncapped,
             "movement-interpolation": this.isInterpolation,
         };
         localStorage.setItem("gameSettings", JSON.stringify(settings));
     }
 
     startUpdateLoop() {
+        requestAnimationFrame(() => this.startUpdateLoop());
+
         const now = performance.now();
-        const delta = now - this.lastFrameTime;
-        const dt = Math.min(Math.max(delta / 1000, 0.001), 1 / 8);
+        const dt = Math.min(Math.max((now - this.prevLoopTime) / 1000, 0.001), 1 / 8);
+        this.prevLoopTime = now;
 
         this.frameCount++;
-
+        const delta = now - this.lastFrameTime;
         if (delta >= 1000) {
             this.fps = Math.round((this.frameCount * 1000) / delta);
             this.frameCount = 0;
@@ -416,12 +400,12 @@ export class GameMod {
             this.pingDisplayTimer = 3;
         }
 
+        this.uiSyncTimer -= dt;
+        if (this.uiSyncTimer > 0) return;
+        this.uiSyncTimer = 0.1;
         this.startPingTest();
-        this.animationFrameCallback(() => this.startUpdateLoop());
         this.updateUiElements();
         this.updateBoostBars();
         this.updateHealthBars();
-        this.updateFpsToggle();
-        this.SettingsCheck();
     }
 }

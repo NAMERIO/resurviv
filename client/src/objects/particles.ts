@@ -3,6 +3,7 @@ import { math } from "../../../shared/utils/math";
 import { type DeepPartial, util } from "../../../shared/utils/util";
 import { type Vec2, v2 } from "../../../shared/utils/v2";
 import type { Camera } from "../camera";
+import { graphicsSettings } from "../graphics";
 import type { Map } from "../map";
 import type { Renderer } from "../renderer";
 import { SDK } from "../sdk/sdk";
@@ -217,6 +218,10 @@ export class ParticleBarn {
         for (let i = 0; i < 256; i++) {
             this.particles[i] = new Particle();
         }
+        this.noopParticle.life = 0;
+        this.noopParticle.delay = 0;
+        this.noopParticle.pos = v2.create(0, 0);
+        this.noopParticle.vel = v2.create(0, 0);
     }
 
     onMapLoad(map: Map) {
@@ -257,14 +262,19 @@ export class ParticleBarn {
             return this.noopParticle;
         }
 
+        const maxParticles = graphicsSettings.maxParticles;
+        const searchLen = Math.min(this.particles.length, maxParticles);
         let particle = null;
-        for (let i = 0; i < this.particles.length; i++) {
+        for (let i = 0; i < searchLen; i++) {
             if (!this.particles[i].active) {
                 particle = this.particles[i];
                 break;
             }
         }
         if (!particle) {
+            if (this.particles.length >= maxParticles) {
+                return this.noopParticle;
+            }
             particle = new Particle();
             this.particles.push(particle);
         }
