@@ -408,6 +408,7 @@ export class UiManager {
                 elem: JQuery<HTMLElement>;
                 displayed: boolean;
                 displayAll?: boolean;
+                cssKey?: string;
             }
         >;
     }> = [];
@@ -1901,26 +1902,32 @@ export class UiManager {
                             );
                             if (!playerStatus.dead && !onscreen) {
                                 let off = 32;
-                                let transform = `translate(-50%, -50%) rotate(${rot}rad)`;
+                                let transform = `translate(-50%, -50%) rotate(${rot.toFixed(3)}rad)`;
                                 if (layoutSm) {
                                     off = 16;
                                     transform += " scale(0.5)";
                                 }
                                 hideIndicator = false;
                                 const heightAdjust = 0;
-                                elem.css({
-                                    left: math.clamp(
+                                const left = Math.round(
+                                    math.clamp(
                                         screenEdge.x,
                                         off,
                                         camera.m_screenWidth - off,
                                     ),
-                                    top: math.clamp(
+                                );
+                                const top = Math.round(
+                                    math.clamp(
                                         screenEdge.y,
                                         off,
                                         camera.m_screenHeight - off - heightAdjust,
                                     ),
-                                    transform,
-                                });
+                                );
+                                const cssKey = `${left},${top},${transform}`;
+                                if (indicator.cssKey !== cssKey) {
+                                    indicator.cssKey = cssKey;
+                                    elem.css({ left, top, transform });
+                                }
                                 if (!indicator.displayed) {
                                     elem.css("display", "block");
                                     indicator.displayed = true;
