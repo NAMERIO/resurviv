@@ -5558,7 +5558,28 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
+    outfitAmberTempest: defineOutfitSkin("outfitBase", {
+        name: "Amber Tempest",
+        noDropOnDeath: true,
 
+        rarity: 3,
+        lore: "if you're cool enough",
+
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-amber-tempest.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-amber-tempest.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-amber-tempest.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
     outfitGildedPorcelain: defineOutfitSkin("outfitBase", {
         name: "Gilded Porcelain",
         noDropOnDeath: true,

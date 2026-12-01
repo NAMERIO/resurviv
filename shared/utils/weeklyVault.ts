@@ -192,6 +192,7 @@ export const weeklyWheelPool: readonly string[] = [
     "outfitNightshadeStalker",
     "outfitSpartan",
     "outfitScarletRex",
+    "outfitAmberTempest",
 ];
 
 export type WeeklyMeleeOffer = {
