@@ -1,7 +1,6 @@
 import { createHash, randomInt } from "node:crypto";
 import { and, eq, gte, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { FreeFallTicket } from "../../../../../shared/defs/gameObjects/freeFallTicketDefs";
 import { CurrentPassType } from "../../../../../shared/defs/gameObjects/passDefs";
 import {
     type AckSoldMarketListingsResponse,
@@ -112,12 +111,9 @@ import {
     weeklyMeleePurchasesTable,
     weeklyWheelSpinsTable,
 } from "../../db/schema";
-// import { checkMarketRedemption } from "../../freeFallTicket/altGuard";
 import {
-    countFreeCratesLast24h,
     getActiveTicket,
     getFreeFallTicketState,
-    lockTicketSpending,
     recordRedemption,
 } from "../../freeFallTicket/ticketService";
 import type { Context } from "../../index";
@@ -2140,7 +2136,7 @@ UserRouter.post(
     validateParams(zBuyMarketListingRequest),
     async (c) => {
         const user = c.get("user")!;
-        const { listingId, payWithGp } = c.req.valid("json");
+        const { listingId } = c.req.valid("json");
 
         try {
             const result = await db.transaction(async (tx) => {
@@ -2170,20 +2166,10 @@ UserRouter.post(
                     return { ok: false as const, error: "server_error" as const };
                 }
 
-                const ticket = payWithGp ? undefined : await getActiveTicket(tx, user.id);
-                if (ticket) {
-                    await lockTicketSpending(tx, user.id);
-                    // const refusal = await checkMarketRedemption(tx, {
-                    //     buyerUserId: user.id,
-                    //     listing,
-                    // });
-                    // if (refusal) {
-                    //     return { ok: false as const, error: refusal };
-                    // }
-                } else if (buyer.gpBalance < listing.price) {
+                if (buyer.gpBalance < listing.price) {
                     return { ok: false as const, error: "not_enough_gp" as const };
                 }
-                const buyerCost = ticket ? 0 : listing.price;
+                const buyerCost = listing.price;
 
                 const claimedListing = await tx
                     .update(marketListingTable)
@@ -2215,7 +2201,6 @@ UserRouter.post(
                     holders: listing.itemHolders,
                     source: "market_buy",
                     timeAcquired: Date.now(),
-                    ticketLocked: !!ticket,
                 });
 
                 await tx
@@ -2231,16 +2216,6 @@ UserRouter.post(
                         gpBalance: sql`${usersTable.gpBalance} + ${listing.price}`,
                     })
                     .where(eq(usersTable.id, listing.sellerUserId));
-
-                if (ticket) {
-                    await recordRedemption(tx, {
-                        userId: user.id,
-                        kind: "market",
-                        referenceId: listing.id,
-                        sellerUserId: listing.sellerUserId,
-                        gpPaidToSeller: listing.price,
-                    });
-                }
 
                 return {
                     ok: true as const,
@@ -2722,7 +2697,7 @@ UserRouter.post(
 
 UserRouter.post("/open_loot_box", validateParams(zOpenLootBoxRequest), async (c) => {
     const user = c.get("user")!;
-    const { boxId, payment, payWithGp } = c.req.valid("json");
+    const { boxId, payment } = c.req.valid("json");
 
     try {
         const result = await db.transaction(async (tx) => {
@@ -2797,18 +2772,7 @@ UserRouter.post("/open_loot_box", validateParams(zOpenLootBoxRequest), async (c)
                 });
             }
 
-            const ticket =
-                payment === "gp" && !payWithGp
-                    ? await getActiveTicket(tx, user.id)
-                    : undefined;
-            if (
-                ticket &&
-                (await countFreeCratesLast24h(tx, user.id)) >=
-                    FreeFallTicket.maxFreeCratesPer24h
-            ) {
-                return { ok: false as const, error: "daily_limit" as const };
-            }
-            if (payment === "gp" && !ticket && buyer.gpBalance < box.price) {
+            if (payment === "gp" && buyer.gpBalance < box.price) {
                 return { ok: false as const, error: "not_enough_gp" as const };
             }
 
@@ -2823,23 +2787,12 @@ UserRouter.post("/open_loot_box", validateParams(zOpenLootBoxRequest), async (c)
                 source: box.source,
                 maker: getItemMakerName(user),
                 timeAcquired: Date.now(),
-                ticketLocked: !!ticket,
             });
 
-            if (ticket) {
-                await recordRedemption(tx, {
-                    userId: user.id,
-                    kind: "crate",
-                    referenceId: boxId,
-                });
-            }
-
             const gpBalance =
-                payment === "ads" || ticket
-                    ? buyer.gpBalance
-                    : buyer.gpBalance - box.price;
+                payment === "ads" ? buyer.gpBalance : buyer.gpBalance - box.price;
 
-            if (payment !== "ads" && !ticket) {
+            if (payment !== "ads") {
                 await tx
                     .update(usersTable)
                     .set({

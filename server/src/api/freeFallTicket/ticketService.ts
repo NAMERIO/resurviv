@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, inArray } from "drizzle-orm";
 import {
     FreeFallTicket,
     isFreeFallTicketLive,
@@ -11,8 +11,6 @@ import {
     freeFallTicketsTable,
     usersTable,
 } from "../db/schema";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function grantFreeFallTickets(params: {
     finderUserId: string;
@@ -69,48 +67,21 @@ export function getActiveTicket(tx: any, userId: string) {
     }) as Promise<{ userId: string; expiresAt: Date } | undefined>;
 }
 
-export async function countFreeCratesLast24h(tx: any, userId: string) {
-    const [row] = await tx
-        .select({ count: sql<number>`COUNT(*)::int` })
-        .from(freeFallTicketRedemptionsTable)
-        .where(
-            and(
-                eq(freeFallTicketRedemptionsTable.userId, userId),
-                eq(freeFallTicketRedemptionsTable.kind, "crate"),
-                gte(
-                    freeFallTicketRedemptionsTable.createdAt,
-                    new Date(Date.now() - DAY_MS),
-                ),
-            ),
-        );
-    return (row?.count ?? 0) as number;
-}
-
 export async function getFreeFallTicketState(
     userId: string,
 ): Promise<FreeFallTicketState | null> {
     const ticket = await getActiveTicket(db, userId);
     if (!ticket) return null;
 
-    const cratesUsed = await countFreeCratesLast24h(db, userId);
-    return {
-        expiresAt: ticket.expiresAt.getTime(),
-        freeCratesLeft: Math.max(0, FreeFallTicket.maxFreeCratesPer24h - cratesUsed),
-    };
-}
-
-export async function lockTicketSpending(tx: any, userId: string) {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`ticket:${userId}`}))`);
+    return { expiresAt: ticket.expiresAt.getTime() };
 }
 
 export async function recordRedemption(
     tx: any,
     redemption: {
         userId: string;
-        kind: "market" | "bundle" | "crate";
+        kind: "bundle";
         referenceId: string;
-        sellerUserId?: string;
-        gpPaidToSeller?: number;
     },
 ) {
     await tx.insert(freeFallTicketRedemptionsTable).values(redemption);

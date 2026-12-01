@@ -23,7 +23,7 @@ export function renderFreeFallShopCard(ticket: FreeFallTicketState | null) {
         badge = $("<div/>", {
             id: BADGE_ID,
             class: "ff-shop-badge",
-            title: "Bundles, market items and crates are free. Sellers still get paid, but free items can't be sold or gifted.",
+            title: "Bundles are free. Free items can't be sold or gifted.",
         }).html(`
             <img class="ff-shop-badge__icon" src="/img/loot/loot-free-fall-ticket.svg" alt="" />
             <span class="ff-shop-badge__name">Free Fall Ticket</span>

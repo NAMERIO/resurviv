@@ -292,7 +292,6 @@ export type GetPassResponse = {
 export const zOpenLootBoxRequest = z.object({
     boxId: z.string().trim().min(1),
     payment: z.enum(["gp", "ads"]).optional().default("gp"),
-    payWithGp: z.boolean().optional(),
 });
 
 export type OpenLootBoxRequest = z.infer<typeof zOpenLootBoxRequest>;
@@ -346,14 +345,7 @@ export type GetMarketResponse = {
 
 export type FreeFallTicketState = {
     expiresAt: number;
-    freeCratesLeft: number;
 };
-
-export type FreeFallTicketRefusal =
-    | "ticket_listing_too_new"
-    | "ticket_seller_new"
-    | "ticket_seller_limit"
-    | "ticket_daily_limit";
 
 export const socialGpRewardKeys = ["github_star", "discord_join"] as const;
 export type SocialGpRewardKey = (typeof socialGpRewardKeys)[number];
@@ -467,7 +459,6 @@ export type PlaceAuctionBidResponse = {
 
 export const zBuyMarketListingRequest = z.object({
     listingId: z.string().uuid(),
-    payWithGp: z.boolean().optional(),
 });
 export type BuyMarketListingRequest = z.infer<typeof zBuyMarketListingRequest>;
 export type BuyMarketListingResponse = {
@@ -477,8 +468,7 @@ export type BuyMarketListingResponse = {
         | "cannot_buy_own_listing"
         | "already_owned"
         | "not_enough_gp"
-        | "server_error"
-        | FreeFallTicketRefusal;
+        | "server_error";
     gpBalance?: number;
 };
 

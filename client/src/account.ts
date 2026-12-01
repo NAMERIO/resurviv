@@ -1005,10 +1005,9 @@ export class Account {
     openLootBox(
         boxId: string,
         payment: OpenLootBoxRequest["payment"],
-        payWithGp: boolean,
         callback?: (error?: string, reward?: { itemType: string }) => void,
     ) {
-        const args: OpenLootBoxRequest = { boxId, payment, payWithGp };
+        const args: OpenLootBoxRequest = { boxId, payment };
         this.ajaxRequest(
             "/api/user/open_loot_box",
             args,
@@ -1096,12 +1095,8 @@ export class Account {
         );
     }
 
-    buyMarketListing(
-        listingId: string,
-        payWithGp: boolean,
-        callback?: (error?: string) => void,
-    ) {
-        const args: BuyMarketListingRequest = { listingId, payWithGp };
+    buyMarketListing(listingId: string, callback?: (error?: string) => void) {
+        const args: BuyMarketListingRequest = { listingId };
         this.ajaxRequest(
             "/api/user/buy_market_listing",
             args,
