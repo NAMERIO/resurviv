@@ -6,6 +6,7 @@ export const MainAtlas: AtlasDef = {
     images: [
         ...BuildingSprites.greenhouse,
         ...BuildingSprites.bunker_chrys,
+        ...BuildingSprites.radio,
 
         "map/map-tree-07.svg",
         "map/map-tree-07sp.svg",

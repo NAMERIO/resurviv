@@ -105,6 +105,7 @@ export const mapDef: PartialMapDef = {
                 bank_01: 1,
                 greenhouse_01: 1,
                 house_red_02: 1,
+                radio_01: 1,
             },
         ],
         importantSpawns: ["logging_complex_01tw", "club_complex_01", "memorial_park_01"],

@@ -21294,6 +21294,365 @@ export const MapObjectDefs: Record<string, MapObjectDef> = {
         material: "brick",
         extents: v2.create(15.5, 0.5),
     }),
+    radio_01: {
+        type: "building",
+        map: {
+            display: true,
+            shapes: [
+                {
+                    collider: collider.createAabbExtents(
+                        v2.create(1.5, -14.125),
+                        v2.create(21.5, 9.125),
+                    ),
+                    color: 0x6b6b6b,
+                },
+                {
+                    collider: collider.createAabbExtents(
+                        v2.create(-12.5, -26.625),
+                        v2.create(7.5, 3.375),
+                    ),
+                    color: 0x6b6b6b,
+                },
+            ],
+        },
+        terrain: { grass: true, beach: true },
+        zIdx: 1,
+        floor: {
+            surfaces: [
+                {
+                    type: "wood",
+                    collision: [
+                        collider.createAabbExtents(
+                            v2.create(1.5, -14.125),
+                            v2.create(21.5, 9.125),
+                        ),
+                        collider.createAabbExtents(
+                            v2.create(-12.5, -26.625),
+                            v2.create(7.5, 3.375),
+                        ),
+                    ],
+                },
+            ],
+            imgs: [
+                {
+                    sprite: "map-building-radio-floor-01.img",
+                    pos: v2.create(1.5, -17.5),
+                    scale: 0.545,
+                    alpha: 1,
+                    tint: 0xffffff,
+                },
+            ],
+        },
+        ceiling: {
+            zoomRegions: [
+                {
+                    zoomIn: collider.createAabbExtents(
+                        v2.create(1.5, -14.125),
+                        v2.create(21.5, 9.125),
+                    ),
+                },
+                {
+                    zoomIn: collider.createAabbExtents(
+                        v2.create(-12.5, -26.625),
+                        v2.create(7.5, 3.375),
+                    ),
+                },
+            ],
+            imgs: [
+                {
+                    sprite: "map-building-radio-ceiling-01.img",
+                    pos: v2.create(1.5, -17.1),
+                    scale: 0.56,
+                    alpha: 1,
+                    tint: 0xffffff,
+                },
+            ],
+        },
+        mapObjects: [
+            {
+                type: "house_door_01",
+                pos: v2.create(-17.536, -30.067),
+                scale: 1,
+                ori: 1,
+            },
+            {
+                type: "barn_wall_int_5",
+                pos: v2.create(-5, -25),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "house_door_01",
+                pos: v2.create(-5, -11.339),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "house_window_01",
+                pos: v2.create(-5, -21),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "house_window_01",
+                pos: v2.create(-5, -18),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "barn_wall_int_5",
+                pos: v2.create(-13, -30),
+                scale: 1,
+                ori: 1,
+            },
+            {
+                type: "bank_wall_int_3",
+                pos: v2.create(-5, -29),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "house_door_01",
+                pos: v2.create(23, -20.75),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "couch_03",
+                pos: v2.create(-18, -10),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "couch_03",
+                pos: v2.create(-18, -7),
+                scale: 1,
+                ori: 3,
+            },
+            {
+                type: "table_01",
+                pos: v2.create(-14, -8.5),
+                scale: 1,
+                ori: 1,
+            },
+            {
+                type: "control_panel_03",
+                pos: v2.create(10.5, -7),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "control_panel_01",
+                pos: v2.create(14.25, -7.25),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "control_panel_06",
+                pos: v2.create(19.5, -7),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "crate_14",
+                pos: v2.create(-8.25, -27.25),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "vending_01",
+                pos: v2.create(-12.75, -28),
+                scale: 1,
+                ori: 2,
+            },
+            {
+                type: "saloon_bar_back_large",
+                pos: v2.create(17.5, -15.75),
+                scale: 1,
+                ori: 3,
+            },
+            {
+                type: "towelrack_01",
+                pos: v2.create(-8.5, -15.75),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "barn_wall_int_5",
+                pos: v2.create(-8, -30),
+                scale: 1,
+                ori: 1,
+            },
+            {
+                type: "saloon_bar_back_large",
+                pos: v2.create(17.5, -17.25),
+                scale: 1,
+                ori: 3,
+            },
+            {
+                type: "loot_tier_surviv",
+                pos: v2.create(14.25, -12),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "saloon_bar_back_small",
+                pos: v2.create(11.25, -15.75),
+                scale: 1,
+                ori: 3,
+            },
+            {
+                type: "saloon_bar_back_small",
+                pos: v2.create(11.25, -17.25),
+                scale: 1,
+                ori: 3,
+            },
+            {
+                type: "gun_mount_01",
+                pos: v2.create(21.5, -11.75),
+                scale: 1,
+                ori: 3,
+            },
+            {
+                type: "bookshelf_01",
+                pos: v2.create(-1, -6.5),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_4",
+                pos: v2.create(23, -16.75),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_25",
+                pos: v2.create(-20, -18),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_25",
+                pos: v2.create(11, -23.25),
+                scale: 1,
+                ori: 1,
+            },
+            {
+                type: "concrete_wall_ext_25",
+                pos: v2.create(11, -5),
+                scale: 1,
+                ori: 1,
+            },
+            {
+                type: "concrete_wall_ext_4",
+                pos: v2.create(23, -12.25),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_4",
+                pos: v2.create(23, -8.25),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_2",
+                pos: v2.create(23, -5.5),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_4",
+                pos: v2.create(-3.5, -23.25),
+                scale: 1,
+                ori: 1,
+            },
+            {
+                type: "concrete_wall_ext_16",
+                pos: v2.create(-9.5, -5),
+                scale: 1,
+                ori: 3,
+            },
+            {
+                type: "concrete_wall_ext_4",
+                pos: v2.create(-18.5, -5),
+                scale: 1,
+                ori: 1,
+            },
+            {
+                type: "concrete_wall_ext_3",
+                pos: v2.create(-5, -14.75),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_4",
+                pos: v2.create(-5, -7.5),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_6",
+                pos: v2.create(-5, -26.75),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_8",
+                pos: v2.create(-8.5, -30),
+                scale: 1,
+                ori: 1,
+            },
+            {
+                type: "concrete_wall_ext_3",
+                pos: v2.create(-14, -30),
+                scale: 1,
+                ori: 1,
+            },
+            {
+                type: "concrete_wall_ext_2",
+                pos: v2.create(3.75, -6.5),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_2",
+                pos: v2.create(2.75, -6.5),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_2",
+                pos: v2.create(23, -14.75),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_2",
+                pos: v2.create(3, -15.75),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_2",
+                pos: v2.create(4, -15.75),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_2",
+                pos: v2.create(-12, -15.75),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_2",
+                pos: v2.create(-13, -15.75),
+                scale: 1,
+                ori: 0,
+            },
+        ],
+    },
     workshop_01: createWorkshop({
         left_loot: "loot_tier_1",
         floor_loot: "loot_tier_2",

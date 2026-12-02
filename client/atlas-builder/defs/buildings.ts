@@ -193,6 +193,11 @@ export const BuildingSprites = {
         "map/map-building-warehouse-floor-03.svg",
     ],
 
+    radio: [
+        "map/map-building-radio-ceiling-01.svg",
+        "map/map-building-radio-floor-01.svg",
+    ],
+
     workshop: [
         "map/map-building-workshop-floor-01.svg",
         "map/map-building-workshop-floor-02.svg",
