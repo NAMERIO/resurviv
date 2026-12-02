@@ -17,8 +17,10 @@ test("ZoneDeathmatchMsg survives serialization", () => {
     sent.matchOver = false;
     sent.nextRoundIn = 4.2;
     sent.roundWinner = "alpha";
-    sent.standings = [
-        { name: "alpha", wins: 2 },
+    sent.firstRoundShown = 1;
+    sent.roundResults = [
+        { name: "alpha", wins: 1 },
+        { name: "", wins: 0 },
         { name: "bravo", wins: 1 },
     ];
     sent.serialize(stream);
@@ -33,7 +35,8 @@ test("ZoneDeathmatchMsg survives serialization", () => {
     expect(received.matchOver).toBe(false);
     expect(received.nextRoundIn).toBe(5);
     expect(received.roundWinner).toBe("alpha");
-    expect(received.standings).toEqual(sent.standings);
+    expect(received.firstRoundShown).toBe(1);
+    expect(received.roundResults).toEqual(sent.roundResults);
 });
 
 test("Zone Deathmatch is a free-for-all round mode with a zone", () => {

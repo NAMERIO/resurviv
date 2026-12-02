@@ -8,7 +8,8 @@ export class ZoneDeathmatchMsg implements AbstractMsg {
     matchOver = false;
     nextRoundIn = 0;
     roundWinner = "";
-    standings: { name: string; wins: number }[] = [];
+    firstRoundShown = 1;
+    roundResults: { name: string; wins: number }[] = [];
 
     serialize(s: BitStream) {
         s.writeUint8(this.firstTo);
@@ -18,7 +19,8 @@ export class ZoneDeathmatchMsg implements AbstractMsg {
         s.writeBoolean(this.matchOver);
         s.writeUint8(Math.ceil(this.nextRoundIn));
         s.writeString(this.roundWinner, Constants.PlayerNameMaxLen);
-        s.writeArray(this.standings, 8, ({ name, wins }) => {
+        s.writeUint16(this.firstRoundShown);
+        s.writeArray(this.roundResults, 8, ({ name, wins }) => {
             s.writeString(name, Constants.PlayerNameMaxLen);
             s.writeUint8(wins);
         });
@@ -32,7 +34,8 @@ export class ZoneDeathmatchMsg implements AbstractMsg {
         this.matchOver = s.readBoolean();
         this.nextRoundIn = s.readUint8();
         this.roundWinner = s.readString(Constants.PlayerNameMaxLen);
-        this.standings = s.readArray(8, () => ({
+        this.firstRoundShown = s.readUint16();
+        this.roundResults = s.readArray(8, () => ({
             name: s.readString(Constants.PlayerNameMaxLen),
             wins: s.readUint8(),
         }));

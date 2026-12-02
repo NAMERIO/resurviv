@@ -1,22 +1,18 @@
 import { normalizeDeathmatchFirstTo } from "../../../shared/deathmatch/rounds";
 import { GasMode } from "../../../shared/gameConfig";
-import { MsgType, ZoneDeathmatchMsg } from "../../../shared/net/net";
+import { LeaderboardMsg, MsgType, ZoneDeathmatchMsg } from "../../../shared/net/net";
 import { isBattleRoyaleMapName } from "../battleroyale/helpers";
 import type { Game } from "./game";
 import { Gas } from "./objects/gas";
 import type { Player } from "./objects/player";
-
-export const ZoneDeathmatchSettings = {
-    respawnDelay: 3,
-    respawnCutoffRad: 0.25,
-    noGasRespawnWindow: 300,
-    roundEndDelay: 5,
-};
+import { ZoneDeathmatchSettings } from "./privateLobbyMiniGames";
 
 export class ZoneDeathmatchManager {
     readonly enabled: boolean;
     readonly firstTo;
     readonly wins = new Map<string, { name: string; wins: number }>();
+    readonly roundKills = new Map<string, number>();
+    readonly roundResults: { name: string; wins: number }[] = [];
     roundNumber = 1;
     roundTime = 0;
     respawnsClosed = false;
@@ -46,7 +42,7 @@ export class ZoneDeathmatchManager {
             return this.roundTime >= ZoneDeathmatchSettings.noGasRespawnWindow;
         }
         if (gas.mode === GasMode.Inactive) return false;
-        return gas.radNew <= ZoneDeathmatchSettings.respawnCutoffRad * gas.mapSize;
+        return gas.respawnsStopped;
     }
 
     canRespawn(): boolean {
@@ -59,6 +55,24 @@ export class ZoneDeathmatchManager {
         if (this.canRespawn()) {
             player.captureTheFlagRespawnTicker = ZoneDeathmatchSettings.respawnDelay;
         }
+    }
+
+    onKill(killer: Player): void {
+        if (!this.enabled || !this.game.started || this.roundOver) return;
+        const key = killer.getLeaderboardKey();
+        this.roundKills.set(key, (this.roundKills.get(key) ?? 0) + 1);
+    }
+
+    getLeaderboard(): LeaderboardMsg {
+        const msg = new LeaderboardMsg();
+        msg.players = this.getContenders()
+            .map((p) => ({
+                name: p.name,
+                kills: this.roundKills.get(p.getLeaderboardKey()) ?? 0,
+            }))
+            .sort((a, b) => b.kills - a.kills || a.name.localeCompare(b.name))
+            .slice(0, 6);
+        return msg;
     }
 
     isMatchOver(): boolean {
@@ -114,6 +128,9 @@ export class ZoneDeathmatchManager {
             entry.wins++;
             this.wins.set(key, entry);
             if (entry.wins >= this.firstTo) this.matchWinner = this.roundWinner;
+            this.roundResults.push({ name: entry.name, wins: entry.wins });
+        } else {
+            this.roundResults.push({ name: "", wins: 0 });
         }
 
         for (const player of this.game.playerBarn.livingPlayers) {
@@ -160,11 +177,13 @@ export class ZoneDeathmatchManager {
         this.respawnsClosed = false;
         this.roundOver = false;
         this.roundWinner = undefined;
+        this.roundKills.clear();
         for (const player of contenders) {
             player.captureTheFlagRespawnTicker = 0;
             player.resetEliminationRound();
         }
         this.broadcast();
+        this.game.broadcastMsg(MsgType.Leaderboard, this.getLeaderboard());
     }
 
     handleGameEnd(): boolean {
@@ -192,10 +211,8 @@ export class ZoneDeathmatchManager {
         msg.matchOver = this.isMatchOver();
         msg.nextRoundIn = this.nextRoundIn;
         msg.roundWinner = this.roundWinner?.name ?? "";
-        msg.standings = [...this.wins.values()]
-            .filter((entry) => entry.wins > 0)
-            .sort((a, b) => b.wins - a.wins || a.name.localeCompare(b.name))
-            .slice(0, 3);
+        msg.roundResults = this.roundResults.slice(-9);
+        msg.firstRoundShown = this.roundResults.length - msg.roundResults.length + 1;
         return msg;
     }
 

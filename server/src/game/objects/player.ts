@@ -3064,7 +3064,7 @@ export class Player extends BaseGameObject {
         this.removeRole();
         this.applyCaptureTheFlagRespawnLoadout();
         this.applyGunGameLoadout();
-        if (!this.game.deathmatchRoundManager.enabled) this.applyStartingGuns();
+        if (!this.game.roundResetsEnabled) this.applyStartingGuns();
 
         this.game.playerBarn.livingPlayers.push(this);
         if (this.group && !this.group.livingPlayers.includes(this)) {
@@ -3094,7 +3094,7 @@ export class Player extends BaseGameObject {
         this.reloadAgain = false;
         // Other elimination modes retain end-of-round perks. Deathmatch restores
         // the original spawn snapshot for both survivors and eliminated players.
-        if (!this.dead && !this.game.deathmatchRoundManager.enabled) {
+        if (!this.dead && !this.game.roundResetsEnabled) {
             this.captureTheFlagRespawnPerks = this.perks.map((perk) => ({ ...perk }));
         }
         this.cancelAction();
@@ -3123,7 +3123,7 @@ export class Player extends BaseGameObject {
 
     saveDeathmatchSpawnLoadout(): void {
         if (
-            !this.game.deathmatchRoundManager.enabled ||
+            !this.game.roundResetsEnabled ||
             this.perkSelectionPending ||
             this.deathmatchSpawnLoadout
         )
@@ -3144,7 +3144,7 @@ export class Player extends BaseGameObject {
     }
 
     private applyCaptureTheFlagRespawnLoadout(): void {
-        const spawnLoadout = this.game.deathmatchRoundManager.enabled
+        const spawnLoadout = this.game.roundResetsEnabled
             ? this.deathmatchSpawnLoadout
             : undefined;
         const defaultItems = spawnLoadout ?? this.game.playerBarn.defaultItems;
@@ -6022,6 +6022,8 @@ export class Player extends BaseGameObject {
     private getKillsLeaderboardMsg() {
         if (this.game.gunGameManager.enabled)
             return this.game.gunGameManager.getLeaderboard();
+        if (this.game.zoneDeathmatchManager.enabled)
+            return this.game.zoneDeathmatchManager.getLeaderboard();
         const killLeaderboardPlayers = Array.from(this.game.leaderboard.entries())
             .map(([userId, value]) => ({ userId, value }))
             .sort((a, b) => {
@@ -6148,6 +6150,7 @@ export class Player extends BaseGameObject {
                     ...original,
                     kills: original.kills + 1,
                 });
+                this.game.zoneDeathmatchManager.onKill(killCreditSource);
 
                 if (!isBattleRoyaleMapName(this.game.mapName)) {
                     const leaderboradMsg = this.getKillsLeaderboardMsg();

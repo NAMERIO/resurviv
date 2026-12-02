@@ -98,6 +98,12 @@ export interface PlantTheBombSettings {
     roundEndDelay: number;
 }
 
+export interface ZoneDeathmatchSettings {
+    respawnDelay: number;
+    noGasRespawnWindow: number;
+    roundEndDelay: number;
+}
+
 interface PrivateLobbyMiniGameServerSettings {
     hideAndSeek?: HideAndSeekSettings;
     infected?: InfectedSettings;
@@ -198,6 +204,12 @@ export const PlantTheBombSettings: PlantTheBombSettings = {
     roundEndDelay: 5,
 };
 
+export const ZoneDeathmatchSettings: ZoneDeathmatchSettings = {
+    respawnDelay: 3,
+    noGasRespawnWindow: 300,
+    roundEndDelay: 5,
+};
+
 export const PrivateLobbyMiniGameServerSettings: Record<
     PrivateLobbyMiniGame,
     PrivateLobbyMiniGameServerSettings
@@ -275,6 +287,10 @@ export function getPrivateLobbyMiniGameMapName(
     if (miniGame === "bed_war") return "bed_war";
     if (miniGame === "plant_the_bomb") return "bed_war";
     return undefined;
+}
+
+export function isZoneDeathmatchMiniGame(miniGame: PrivateLobbyMiniGame | undefined) {
+    return miniGame === "zone_deathmatch";
 }
 
 export function isAmongUsMiniGame(miniGame: PrivateLobbyMiniGame | undefined) {

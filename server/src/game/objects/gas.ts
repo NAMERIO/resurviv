@@ -8,6 +8,7 @@ import {
     getHideAndSeekSettings,
     getInfectedSettings,
     isInfectedZombie,
+    isZoneDeathmatchMiniGame,
 } from "../privateLobbyMiniGames";
 
 interface StageData {
@@ -18,6 +19,7 @@ interface StageData {
     moveCenter?: boolean;
     timerDuration?: number;
     timerOffset?: number;
+    stopRespawns?: boolean;
 }
 
 const GasStages: StageData[] = [
@@ -147,6 +149,222 @@ const MovingZoneGasStages: StageData[] = [
         duration: 30,
         rad: 0.55,
         damage: 20,
+    },
+    {
+        mode: GasMode.Waiting,
+        duration: 60,
+        rad: 0.55,
+        damage: 20,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 30,
+        rad: 0.35,
+        damage: 30,
+        moveCenter: true,
+    },
+    {
+        mode: GasMode.Waiting,
+        duration: 60,
+        rad: 0.35,
+        damage: 30,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 30,
+        rad: 0.22,
+        damage: 55,
+        moveCenter: true,
+    },
+    {
+        mode: GasMode.Waiting,
+        duration: 30,
+        rad: 0.22,
+        damage: 55,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 60,
+        rad: 0,
+        damage: 55,
+        moveCenter: true,
+        timerDuration: 0,
+    },
+];
+
+const ZoneDeathmatchGasStages: StageData[] = [
+    {
+        mode: GasMode.Inactive,
+        duration: 0,
+        rad: 0.7425,
+        damage: 0,
+    },
+    {
+        mode: GasMode.Waiting,
+        duration: 360,
+        rad: 0.7425,
+        damage: 20,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 27,
+        rad: 0.4146,
+        damage: 55,
+    },
+    {
+        mode: GasMode.Waiting,
+        duration: 10,
+        rad: 0.4146,
+        damage: 55,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 26,
+        rad: 0.086625,
+        damage: 55,
+        stopRespawns: true,
+    },
+    {
+        mode: GasMode.Waiting,
+        duration: 20,
+        rad: 0.086625,
+        damage: 55,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 7,
+        rad: 0,
+        damage: 55,
+    },
+];
+
+const ZoneDeathmatchRapidGasStages: StageData[] = [
+    {
+        mode: GasMode.Inactive,
+        duration: 0,
+        rad: 0.7425,
+        damage: 0,
+    },
+    {
+        mode: GasMode.Waiting,
+        duration: 75,
+        rad: 0.7425,
+        damage: 20,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 37,
+        rad: 0.62,
+        damage: 55,
+    },
+    {
+        mode: GasMode.Waiting,
+        duration: 10,
+        rad: 0.62,
+        damage: 55,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 38,
+        rad: 0.5,
+        damage: 55,
+        stopRespawns: true,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 80,
+        rad: 0.25,
+        damage: 55,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 70,
+        rad: 0,
+        damage: 55,
+        moveCenter: true,
+        timerDuration: 0,
+    },
+];
+
+const ZoneDeathmatchBlitzGasStages: StageData[] = [
+    {
+        mode: GasMode.Inactive,
+        duration: 0,
+        rad: 0.7425,
+        damage: 0,
+    },
+    {
+        mode: GasMode.Waiting,
+        duration: 45,
+        rad: 0.7425,
+        damage: 20,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 22,
+        rad: 0.62,
+        damage: 55,
+    },
+    {
+        mode: GasMode.Waiting,
+        duration: 10,
+        rad: 0.62,
+        damage: 55,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 23,
+        rad: 0.5,
+        damage: 55,
+        stopRespawns: true,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 50,
+        rad: 0.25,
+        damage: 55,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 40,
+        rad: 0,
+        damage: 55,
+        moveCenter: true,
+        timerDuration: 0,
+    },
+];
+
+const ZoneDeathmatchMovingGasStages: StageData[] = [
+    {
+        mode: GasMode.Inactive,
+        duration: 0,
+        rad: 0.7425,
+        damage: 0,
+    },
+    {
+        mode: GasMode.Waiting,
+        duration: 120,
+        rad: 0.7425,
+        damage: 20,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 15,
+        rad: 0.645,
+        damage: 20,
+    },
+    {
+        mode: GasMode.Waiting,
+        duration: 10,
+        rad: 0.645,
+        damage: 20,
+    },
+    {
+        mode: GasMode.Moving,
+        duration: 15,
+        rad: 0.55,
+        damage: 20,
+        stopRespawns: true,
     },
     {
         mode: GasMode.Waiting,
@@ -511,8 +729,31 @@ export class Gas {
         );
     }
 
+    private _isZoneDeathmatch() {
+        return (
+            this.game.arenaPrivate &&
+            isZoneDeathmatchMiniGame(this.game.miniGame) &&
+            !isBattleRoyaleMapName(this.game.mapName)
+        );
+    }
+
+    get respawnsStopped() {
+        const stopStage = this._getStages().findIndex((stage) => stage.stopRespawns);
+        if (stopStage < 0) return this.finalCloseStarted;
+        return this.stage >= stopStage;
+    }
+
+    private _getZoneDeathmatchStages(): readonly StageData[] {
+        if (this.game.zoneMode === "rapid") return ZoneDeathmatchRapidGasStages;
+        if (this.game.zoneMode === "blitz") return ZoneDeathmatchBlitzGasStages;
+        return this.game.movingZone
+            ? ZoneDeathmatchMovingGasStages
+            : ZoneDeathmatchGasStages;
+    }
+
     private _getStages(): readonly StageData[] {
         if (isBattleRoyaleMapName(this.game.mapName)) return BattleRoyaleGasStages;
+        if (this._isZoneDeathmatch()) return this._getZoneDeathmatchStages();
 
         if (this.game.arenaPrivate && this.game.zoneMode === "rapid") {
             return RapidGasStages;

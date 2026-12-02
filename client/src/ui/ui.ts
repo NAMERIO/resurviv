@@ -1003,7 +1003,7 @@ export class UiManager {
             this.game.m_privateMiniGame === "gun_game"
                 ? "Gun Game · Weapons completed"
                 : this.game.m_privateMiniGame === "zone_deathmatch"
-                  ? "Zone Deathmatch · Most kills"
+                  ? "Zone Deathmatch · Round kills"
                   : "Leaderboard",
         );
         $("#ui-kill-leaderboard").css("display", displayLeaderboard ? "" : "none");
@@ -2279,7 +2279,7 @@ export class UiManager {
         }
 
         $("#ui-kill-leaderboard-title").text(
-            `Round ${msg.roundNumber} · First to ${msg.firstTo} · Most kills`,
+            `Round ${msg.roundNumber} · First to ${msg.firstTo} · Round kills`,
         );
         this.renderZoneDeathmatchStatus();
     }
@@ -2303,14 +2303,16 @@ export class UiManager {
             text: status,
         }).appendTo(container);
 
-        for (const { name, wins } of msg.standings) {
+        msg.roundResults.forEach(({ name, wins }, index) => {
             const row = $("<div>", {
                 class: "leaderboard-item zone-deathmatch-extra zone-deathmatch-wins",
             });
-            $("<div>", { text: name }).appendTo(row);
-            $("<div>", { text: `${wins}/${msg.firstTo} wins` }).appendTo(row);
+            $("<div>", { text: `Round ${msg.firstRoundShown + index}` }).appendTo(row);
+            $("<div>", {
+                text: name ? `${name} (${wins}/${msg.firstTo})` : "Draw",
+            }).appendTo(row);
             container.append(row);
-        }
+        });
     }
 
     updateLeaderboard(players: LeaderboardMsg["players"]) {

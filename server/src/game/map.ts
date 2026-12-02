@@ -2291,10 +2291,24 @@ export class GameMap {
                 return v2.add(anchor, util.randomPointInCircle(searchRadius));
             };
         } else if (
-            this.game.gas.mode == GasMode.Moving ||
-            (this.game.zoneDeathmatchManager.enabled &&
-                this.game.gas.mode == GasMode.Waiting)
+            this.game.zoneDeathmatchManager.enabled &&
+            this.game.gas.mode !== GasMode.Inactive
         ) {
+            const gas = this.game.gas;
+            getPos = () => {
+                for (let i = 0; i < 20; i++) {
+                    const pos = v2.add(
+                        gas.posNew,
+                        util.randomPointInCircle(gas.radNew * 0.8),
+                    );
+                    if (!gas.isInGas(pos)) return pos;
+                }
+                return v2.add(
+                    gas.currentPos,
+                    util.randomPointInCircle(gas.currentRad * 0.5),
+                );
+            };
+        } else if (this.game.gas.mode == GasMode.Moving) {
             getPos = () => {
                 return v2.add(
                     this.game.gas.currentPos,
