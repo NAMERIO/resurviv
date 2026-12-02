@@ -445,7 +445,7 @@ export class GameMap {
         }
         this.timerEnd("Generating all objects");
 
-        if (this.game.deathmatchRoundManager.enabled) {
+        if (this.game.roundResetsEnabled) {
             this.roundMapState = new RoundMapState(this);
         }
 
@@ -2290,7 +2290,11 @@ export class GameMap {
                 const searchRadius = Math.min(12 + attempt * 0.1, 32);
                 return v2.add(anchor, util.randomPointInCircle(searchRadius));
             };
-        } else if (this.game.gas.mode == GasMode.Moving) {
+        } else if (
+            this.game.gas.mode == GasMode.Moving ||
+            (this.game.zoneDeathmatchManager.enabled &&
+                this.game.gas.mode == GasMode.Waiting)
+        ) {
             getPos = () => {
                 return v2.add(
                     this.game.gas.currentPos,

@@ -1,4 +1,8 @@
-import type { ArenaTeam, PrivateLobbyMiniGame } from "../../../shared/defs/miniGame";
+import {
+    type ArenaTeam,
+    isFreeForAllMiniGame,
+    type PrivateLobbyMiniGame,
+} from "../../../shared/defs/miniGame";
 import type { InventoryItem } from "../../../shared/gameConfig";
 
 export interface PrivateLobbyMiniGameWeaponOverride {
@@ -257,6 +261,7 @@ export const PrivateLobbyMiniGameServerSettings: Record<
     plant_the_bomb: {
         plantTheBomb: PlantTheBombSettings,
     },
+    zone_deathmatch: {},
 };
 
 export function getPrivateLobbyMiniGameMapName(
@@ -277,7 +282,7 @@ export function isAmongUsMiniGame(miniGame: PrivateLobbyMiniGame | undefined) {
 }
 
 export function isSingleTeamMiniGame(miniGame: PrivateLobbyMiniGame | undefined) {
-    return isAmongUsMiniGame(miniGame) || miniGame === "gun_game";
+    return isAmongUsMiniGame(miniGame) || isFreeForAllMiniGame(miniGame);
 }
 
 export function isBattleRoyaleMiniGame(miniGame: PrivateLobbyMiniGame | undefined) {

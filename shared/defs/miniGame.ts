@@ -10,6 +10,7 @@ export const PrivateLobbyMiniGameIds = [
     "domination",
     "bed_war",
     "plant_the_bomb",
+    "zone_deathmatch",
 ] as const;
 
 export type PrivateLobbyMiniGame = (typeof PrivateLobbyMiniGameIds)[number];
@@ -154,6 +155,13 @@ export const PrivateLobbyMiniGameDefs = {
             D: "",
         },
     },
+    zone_deathmatch: {
+        id: "zone_deathmatch",
+        name: "Zone Deathmatch",
+        icon: "/img/gui/gas.svg",
+        singleTeam: true,
+        teamNames: { A: "Players", B: "", C: "", D: "" },
+    },
 } satisfies Record<PrivateLobbyMiniGame, PrivateLobbyMiniGameDef>;
 
 export function getPrivateLobbyMiniGameDef(miniGame?: string): PrivateLobbyMiniGameDef {
@@ -194,8 +202,19 @@ export const PrivateLobbyZoneMiniGames: readonly PrivateLobbyMiniGame[] = [
     "pvp",
     "hide_and_seek",
     "infected",
+    "zone_deathmatch",
 ];
 
 export function privateLobbyMiniGameUsesZone(miniGame: PrivateLobbyMiniGame | undefined) {
     return !!miniGame && PrivateLobbyZoneMiniGames.includes(miniGame);
+}
+
+export function isFreeForAllMiniGame(miniGame: PrivateLobbyMiniGame | undefined) {
+    return miniGame === "gun_game" || miniGame === "zone_deathmatch";
+}
+
+export function privateLobbyMiniGameUsesRounds(
+    miniGame: PrivateLobbyMiniGame | undefined,
+) {
+    return miniGame === "pvp" || miniGame === "zone_deathmatch";
 }

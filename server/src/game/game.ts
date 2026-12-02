@@ -8,6 +8,7 @@ import {
     type ArenaTeam,
     DefaultAmongUsImpostorCount,
     DefaultPrivateLobbyMiniGame,
+    isFreeForAllMiniGame,
     normalizeAmongUsImpostorCount,
 } from "../../../shared/defs/miniGame";
 import {
@@ -64,6 +65,7 @@ import { PlantTheBombManager } from "./plantTheBombManager";
 import { PluginManager } from "./pluginManager";
 import { Profiler } from "./profiler";
 import { Recorder } from "./replay";
+import { ZoneDeathmatchManager } from "./zoneDeathmatchManager";
 
 const mergeWeaponStats = (
     left: Record<string, number> = {},
@@ -136,6 +138,7 @@ export class Game {
     bedWarManager: BedWarManager;
     plantTheBombManager: PlantTheBombManager;
     deathmatchRoundManager: DeathmatchRoundManager;
+    zoneDeathmatchManager: ZoneDeathmatchManager;
     arenaStartLockTimer = 0;
     arenaLastCountdownSecond = -1;
     arenaGoBroadcasted = false;
@@ -247,7 +250,9 @@ export class Game {
             this.recorder = new Recorder(this);
         }
 
-        this.teamMode = this.miniGame === "gun_game" ? TeamMode.Solo : config.teamMode;
+        this.teamMode = isFreeForAllMiniGame(this.miniGame)
+            ? TeamMode.Solo
+            : config.teamMode;
         this.mapName = config.mapName;
         this.isTeamMode = this.teamMode !== TeamMode.Solo;
 
@@ -282,6 +287,7 @@ export class Game {
         this.bedWarManager = new BedWarManager(this);
         this.plantTheBombManager = new PlantTheBombManager(this);
         this.deathmatchRoundManager = new DeathmatchRoundManager(this);
+        this.zoneDeathmatchManager = new ZoneDeathmatchManager(this);
         this.modeManager = new GameModeManager(this);
 
         if (
@@ -503,6 +509,7 @@ export class Game {
         this.profiler.addSample("plantTheBomb");
         this.plantTheBombManager.update(dt);
         this.deathmatchRoundManager.update(dt);
+        this.zoneDeathmatchManager.update(dt);
         this.profiler.endSample();
 
         this.profiler.addSample("map");
@@ -648,6 +655,18 @@ export class Game {
             this.aliveCount < this.map.mapDef.gameMode.maxPlayers &&
             !this.over &&
             this.startedTime < 370
+        );
+    }
+
+    get roundResetsEnabled(): boolean {
+        return this.deathmatchRoundManager.enabled || this.zoneDeathmatchManager.enabled;
+    }
+
+    get roundFrozen(): boolean {
+        return (
+            (this.deathmatchRoundManager.enabled &&
+                this.deathmatchRoundManager.roundOver) ||
+            (this.zoneDeathmatchManager.enabled && this.zoneDeathmatchManager.roundOver)
         );
     }
 

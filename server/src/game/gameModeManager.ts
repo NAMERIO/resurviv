@@ -116,6 +116,19 @@ export class GameModeManager {
                 rank: teams.indexOf(player.arenaTeam!) + 1,
             }));
         }
+        if (this.game.zoneDeathmatchManager.enabled) {
+            const manager = this.game.zoneDeathmatchManager;
+            return players
+                .sort(
+                    (a, b) =>
+                        Number(b === manager.matchWinner) -
+                            Number(a === manager.matchWinner) ||
+                        manager.getRoundWins(b) - manager.getRoundWins(a) ||
+                        this.game.playerBarn.getTrackedKills(b) -
+                            this.game.playerBarn.getTrackedKills(a),
+                )
+                .map((player, idx) => ({ player, rank: idx + 1 }));
+        }
         if (this.game.gunGameManager.enabled) {
             return players
                 .sort(
@@ -211,6 +224,8 @@ export class GameModeManager {
     handleGameEnd(): boolean {
         if (this.game.deathmatchRoundManager.enabled)
             return this.game.deathmatchRoundManager.handleGameEnd();
+        if (this.game.zoneDeathmatchManager.enabled)
+            return this.game.zoneDeathmatchManager.handleGameEnd();
         if (this.game.gunGameManager.enabled)
             return this.game.gunGameManager.handleGameEnd();
         if (this.game.plantTheBombManager.enabled) {
@@ -682,6 +697,11 @@ export class GameModeManager {
     handlePlayerDeath(player: Player, params: DamageParams): void {
         if (this.game.deathmatchRoundManager.enabled) {
             player.kill(params);
+            return;
+        }
+        if (this.game.zoneDeathmatchManager.enabled) {
+            player.kill(params);
+            this.game.zoneDeathmatchManager.onPlayerDeath(player);
             return;
         }
         if (this.game.gunGameManager.enabled) {

@@ -395,6 +395,7 @@ export enum MsgType {
     Replay,
     DeathmatchRound,
     FreeFallTicket,
+    ZoneDeathmatch,
 }
 
 export enum PickupMsgType {
@@ -459,3 +460,4 @@ export { ReplayMsg } from "./replayMsg";
 export { RoleAnnouncementMsg } from "./roleAnnouncementMsg";
 export { SpectateMsg } from "./spectateMsg";
 export { getPlayerStatusUpdateRate, UpdateMsg } from "./updateMsg";
+export { ZoneDeathmatchMsg } from "./zoneDeathmatchMsg";

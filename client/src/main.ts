@@ -11,6 +11,7 @@ import {
     DefaultArenaTeamCount,
     DefaultPrivateLobbyMiniGame,
     getPrivateLobbyMiniGameDef,
+    isFreeForAllMiniGame,
     normalizeAmongUsImpostorCount,
     normalizeArenaTeamCount,
     type PrivateLobbyMiniGame,
@@ -18,6 +19,7 @@ import {
     PrivateLobbyMiniGameIds,
     type PrivateLobbyZoneMode,
     PrivateLobbyZoneModes,
+    privateLobbyMiniGameUsesRounds,
     privateLobbyMiniGameUsesZone,
 } from "../../shared/defs/miniGame";
 import {
@@ -316,7 +318,7 @@ export class Application {
     }
 
     getArenaTeamModeDisplayName(teamMode: number, miniGame?: PrivateLobbyMiniGame) {
-        if (miniGame === "gun_game") return "15 players";
+        if (isFreeForAllMiniGame(miniGame)) return "15 players";
         if (this.isBattleRoyaleMiniGame(miniGame)) {
             const teamModeMap: Record<number, string> = {
                 1: "Solo",
@@ -2327,7 +2329,7 @@ export class Application {
             return deathmatchArenaModes.length ? deathmatchArenaModes : arenaModes;
         };
         const getTeamModesForMiniGame = (miniGame: PrivateLobbyMiniGame) =>
-            miniGame === "gun_game"
+            isFreeForAllMiniGame(miniGame)
                 ? [1]
                 : this.isBattleRoyaleMiniGame(miniGame)
                   ? [1, 2, 4]
@@ -2805,10 +2807,10 @@ export class Application {
 
         const miniGame = this.teamMenu.roomData.miniGame;
         if (
-            miniGame === "gun_game" &&
+            isFreeForAllMiniGame(miniGame) &&
             (error === "waiting_for_players" || error === "arena_need_teams")
         ) {
-            return "Gun Game needs at least 2 players to start.";
+            return `${getPrivateLobbyMiniGameDef(miniGame).name} needs at least 2 players to start.`;
         }
         if (
             miniGame === "among_us" &&
@@ -2908,9 +2910,10 @@ export class Application {
         const isAmongUs = miniGame === "among_us";
         const isBattleRoyale = this.isBattleRoyaleMiniGame(miniGame);
         const canSelectTeamCount = miniGame === "pvp";
+        const canSelectFirstTo = privateLobbyMiniGameUsesRounds(miniGame);
         $(".create-first-to-group, .battle-first-to").toggleClass(
             "hide",
-            !canSelectTeamCount,
+            !canSelectFirstTo,
         );
         $("#create-first-to, #battle-first-to")
             .val(String(this.teamMenu.roomData.deathmatchFirstTo || 1))
@@ -2920,7 +2923,7 @@ export class Application {
             );
         this.prestigeArenaBattlePane.toggleClass(
             "arena-deathmatch-rounds",
-            canSelectTeamCount,
+            canSelectFirstTo,
         );
         const impostorCount = normalizeAmongUsImpostorCount(
             this.teamMenu.roomData.amongUsImpostorCount ||
@@ -3125,10 +3128,9 @@ export class Application {
         }
 
         const mode = this.siteInfo.info.modes?.[this.teamMenu.roomData.gameModeIdx];
-        const teamSize =
-            this.teamMenu.roomData.miniGame === "gun_game"
-                ? 15
-                : Math.max(1, mode?.teamMode ?? 2);
+        const teamSize = isFreeForAllMiniGame(this.teamMenu.roomData.miniGame)
+            ? 15
+            : Math.max(1, mode?.teamMode ?? 2);
         const miniGameDef = getPrivateLobbyMiniGameDef(this.teamMenu.roomData.miniGame);
         const battleRoyaleLobby = !!miniGameDef.battleRoyale;
         const singleTeam = !!miniGameDef.singleTeam;

@@ -513,7 +513,8 @@ export class PlayerBarn {
                         isKingOfTheHillMiniGame(this.game.miniGame) ||
                         isDominationMiniGame(this.game.miniGame) ||
                         isBedWarMiniGame(this.game.miniGame) ||
-                        this.game.gunGameManager.enabled) &&
+                        this.game.gunGameManager.enabled ||
+                        this.game.zoneDeathmatchManager.enabled) &&
                     player.captureTheFlagRespawnTicker > 0
                 ) {
                     continue;
@@ -3027,7 +3028,8 @@ export class Player extends BaseGameObject {
             !isBedWarMiniGame(this.game.miniGame) &&
             !isPlantTheBombMiniGame(this.game.miniGame) &&
             !this.game.gunGameManager.enabled &&
-            !this.game.deathmatchRoundManager.enabled
+            !this.game.deathmatchRoundManager.enabled &&
+            !this.game.zoneDeathmatchManager.enabled
         ) {
             return;
         }
@@ -5124,6 +5126,12 @@ export class Player extends BaseGameObject {
                     game.deathmatchRoundManager.getState(),
                 );
             }
+            if (game.zoneDeathmatchManager.enabled) {
+                this.sendMsg(
+                    net.MsgType.ZoneDeathmatch,
+                    game.zoneDeathmatchManager.getState(),
+                );
+            }
 
             if (!isBattleRoyaleMapName(this.game.mapName)) {
                 const leaderboardMsg = this.getKillsLeaderboardMsg();
@@ -5646,10 +5654,8 @@ export class Player extends BaseGameObject {
         if (this.game.gunGameManager.enabled && (!this.game.started || this.game.over))
             return;
         if (
-            this.game.deathmatchRoundManager.enabled &&
-            (!this.game.started ||
-                this.game.over ||
-                this.game.deathmatchRoundManager.roundOver)
+            this.game.roundResetsEnabled &&
+            (!this.game.started || this.game.over || this.game.roundFrozen)
         )
             return;
         if (this.debug.godMode) return;
@@ -6045,7 +6051,8 @@ export class Player extends BaseGameObject {
             isBedWarMiniGame(this.game.miniGame) ||
             isPlantTheBombMiniGame(this.game.miniGame) ||
             this.game.gunGameManager.enabled ||
-            this.game.deathmatchRoundManager.enabled;
+            this.game.deathmatchRoundManager.enabled ||
+            this.game.zoneDeathmatchManager.enabled;
         if (isCaptureTheFlagDeath) {
             this.captureTheFlagRespawnPerks = this.perks.map((perk) => ({ ...perk }));
         }
@@ -6902,9 +6909,7 @@ export class Player extends BaseGameObject {
         }
         if (
             this.game.arenaPrivate &&
-            (this.game.arenaStartLockTimer > 0 ||
-                (this.game.deathmatchRoundManager.enabled &&
-                    this.game.deathmatchRoundManager.roundOver))
+            (this.game.arenaStartLockTimer > 0 || this.game.roundFrozen)
         ) {
             this.moveLeft = false;
             this.moveRight = false;
@@ -8758,10 +8763,7 @@ export class Player extends BaseGameObject {
             this.hideAndSeekHunterReleaseLocked ||
             this.hasPerk("streak_specter_effect") ||
             game.playerBarn.isAmongUsMeetingLocked ||
-            (game.arenaPrivate &&
-                (game.arenaStartLockTimer > 0 ||
-                    (game.deathmatchRoundManager.enabled &&
-                        game.deathmatchRoundManager.roundOver)))
+            (game.arenaPrivate && (game.arenaStartLockTimer > 0 || game.roundFrozen))
         ) {
             return null;
         }

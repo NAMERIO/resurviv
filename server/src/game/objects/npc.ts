@@ -68,7 +68,7 @@ export class NpcBarn {
                 this.addNpc(type, spawnPos);
             }
         }
-        if (this.game.deathmatchRoundManager.enabled) {
+        if (this.game.roundResetsEnabled) {
             this.roundSpawns = this.npcs.map((npc) => ({
                 type: npc.type,
                 pos: v2.copy(npc.pos),

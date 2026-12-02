@@ -27,6 +27,7 @@ import {
 } from "../../../shared/net/net";
 import type { PlayerStatsMsg } from "../../../shared/net/playerStatsMsg";
 import type { MapIndicator, PlayerStatus } from "../../../shared/net/updateMsg";
+import type { ZoneDeathmatchMsg } from "../../../shared/net/zoneDeathmatchMsg";
 import { coldet } from "../../../shared/utils/coldet";
 import { math } from "../../../shared/utils/math";
 import { type Vec2, v2 } from "../../../shared/utils/v2";
@@ -140,6 +141,7 @@ type CaptureTheFlagScoreState = {
 };
 export class UiManager {
     m_pieTimer = new PieTimer();
+    zoneDeathmatchState: ZoneDeathmatchMsg | null = null;
     vehicleHud = new VehicleHud();
     gameElem = $("#ui-game");
     statsMain = $("#ui-stats");
@@ -996,10 +998,13 @@ export class UiManager {
 
         $("#ui-kill-leader-container").css("display", displayLeader ? "block" : "none");
         $("#ui-kill-leaderboard-title").css("display", displayLeaderboard ? "" : "none");
+        this.zoneDeathmatchState = null;
         $("#ui-kill-leaderboard-title").text(
             this.game.m_privateMiniGame === "gun_game"
                 ? "Gun Game · Weapons completed"
-                : "Leaderboard",
+                : this.game.m_privateMiniGame === "zone_deathmatch"
+                  ? "Zone Deathmatch · Most kills"
+                  : "Leaderboard",
         );
         $("#ui-kill-leaderboard").css("display", displayLeaderboard ? "" : "none");
         if (!displayLeaderboard) {
@@ -2257,6 +2262,57 @@ export class UiManager {
         }
     }
 
+    setZoneDeathmatchState(msg: ZoneDeathmatchMsg) {
+        const prev = this.zoneDeathmatchState;
+        this.zoneDeathmatchState = msg;
+
+        if (prev && msg.roundNumber > prev.roundNumber) {
+            this.displayAnnouncement(`Round ${msg.roundNumber} - fight!`, 2500);
+        } else if (msg.roundOver && !prev?.roundOver) {
+            const winner = msg.roundWinner || "Nobody";
+            this.displayAnnouncement(
+                msg.matchOver ? `${winner} wins the match!` : `${winner} wins the round!`,
+                3500,
+            );
+        } else if (msg.respawnsClosed && prev && !prev.respawnsClosed) {
+            this.displayAnnouncement("Respawns closed - last one standing wins!", 3500);
+        }
+
+        $("#ui-kill-leaderboard-title").text(
+            `Round ${msg.roundNumber} · First to ${msg.firstTo} · Most kills`,
+        );
+        this.renderZoneDeathmatchStatus();
+    }
+
+    renderZoneDeathmatchStatus() {
+        const msg = this.zoneDeathmatchState;
+        const container = $("#ui-kill-leaderboard");
+        container.find(".zone-deathmatch-extra").remove();
+        if (!msg || this.game.m_privateMiniGame !== "zone_deathmatch") return;
+
+        let status = msg.respawnsClosed ? "Respawns closed" : "Respawns on";
+        if (msg.roundOver) {
+            const winner = msg.roundWinner || "Nobody";
+            status = msg.matchOver
+                ? `${winner} wins the match`
+                : `${winner} wins the round · Next in ${msg.nextRoundIn}s`;
+        }
+        container.removeClass("hide-on-mobile");
+        $("<div>", {
+            class: "deathmatch-round-status zone-deathmatch-extra",
+            text: status,
+        }).appendTo(container);
+
+        for (const { name, wins } of msg.standings) {
+            const row = $("<div>", {
+                class: "leaderboard-item zone-deathmatch-extra zone-deathmatch-wins",
+            });
+            $("<div>", { text: name }).appendTo(row);
+            $("<div>", { text: `${wins}/${msg.firstTo} wins` }).appendTo(row);
+            container.append(row);
+        }
+    }
+
     updateLeaderboard(players: LeaderboardMsg["players"]) {
         if (this.game.m_deathmatchFirstTo > 0) return;
         if (!players.length) return;
@@ -2291,6 +2347,7 @@ export class UiManager {
             }
             container.append(item);
         });
+        this.renderZoneDeathmatchStatus();
     }
 
     clearLeaderboard() {
@@ -2725,7 +2782,10 @@ export class UiManager {
         const dominationMode = this.game.m_privateMiniGame === "domination";
         const plantTheBombMode = this.game.m_privateMiniGame === "plant_the_bomb";
         if (
-            (amongUsMode || plantTheBombMode || this.game.m_deathmatchFirstTo > 0) &&
+            (amongUsMode ||
+                plantTheBombMode ||
+                this.game.m_deathmatchFirstTo > 0 ||
+                this.game.m_privateMiniGame === "zone_deathmatch") &&
             !gameOver &&
             localStats?.dead
         ) {
@@ -3109,7 +3169,10 @@ export class UiManager {
         const amongUsMode = Boolean(this.game.m_map.getMapDef().gameMode.amongUsMode);
         const plantTheBombMode = this.game.m_privateMiniGame === "plant_the_bomb";
         if (
-            (amongUsMode || plantTheBombMode || this.game.m_deathmatchFirstTo > 0) &&
+            (amongUsMode ||
+                plantTheBombMode ||
+                this.game.m_deathmatchFirstTo > 0 ||
+                this.game.m_privateMiniGame === "zone_deathmatch") &&
             !this.game.m_gameOver &&
             playerStats.dead
         ) {

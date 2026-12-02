@@ -4316,6 +4316,12 @@ export class Game {
                 this.m_uiManager.setDeathmatchRoundState(msg);
                 break;
             }
+            case net.MsgType.ZoneDeathmatch: {
+                const msg = new net.ZoneDeathmatchMsg();
+                msg.deserialize(stream);
+                this.m_uiManager.setZoneDeathmatchState(msg);
+                break;
+            }
             case net.MsgType.PlantTheBomb: {
                 const msg = new net.PlantTheBombMsg();
                 msg.deserialize(stream);
@@ -4732,6 +4738,7 @@ export class Game {
 
                 if (
                     (this.m_privateMiniGame === "plant_the_bomb" ||
+                        this.m_privateMiniGame === "zone_deathmatch" ||
                         this.m_deathmatchFirstTo > 0) &&
                     !msg.gameOver
                 ) {

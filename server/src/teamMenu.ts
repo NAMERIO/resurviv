@@ -11,6 +11,7 @@ import {
     DefaultAmongUsImpostorCount,
     DefaultArenaTeamCount,
     DefaultPrivateLobbyMiniGame,
+    isFreeForAllMiniGame,
     isPrivateLobbyMiniGame,
     normalizeAmongUsImpostorCount,
     normalizeArenaTeamCount,
@@ -674,7 +675,7 @@ class Room {
                 version: GameConfig.protocolVersion,
                 autoFill: false,
                 mapName,
-                teamMode: this.data.miniGame === "gun_game" ? 1 : mode.teamMode,
+                teamMode: isFreeForAllMiniGame(this.data.miniGame) ? 1 : mode.teamMode,
                 arenaPrivate: true,
                 miniGame: this.data.miniGame,
                 amongUsImpostorCount:
@@ -879,7 +880,7 @@ class Room {
     findGameCooldown = 0;
 
     getArenaTeamCapacity() {
-        if (this.data.miniGame === "gun_game") return 15;
+        if (isFreeForAllMiniGame(this.data.miniGame)) return 15;
         const mode = this.teamMenu.server.modes[this.data.gameModeIdx];
         const cap = Math.max(1, mode?.teamMode ?? 2);
         const miniGameMapName = getPrivateLobbyMiniGameMapName(this.data.miniGame);
@@ -1257,7 +1258,7 @@ class Room {
 
         if (this.data.arena && !this.isBattleRoyaleArena()) {
             if (
-                this.data.miniGame === "gun_game" &&
+                isFreeForAllMiniGame(this.data.miniGame) &&
                 this.getArenaTeamPlayerCount("A") < 2
             ) {
                 this.failFindGame("arena_need_teams", generation);
@@ -1373,7 +1374,7 @@ class Room {
 
         const res = await this.teamMenu.server.findGame({
             mapName,
-            teamMode: this.data.miniGame === "gun_game" ? 1 : mode.teamMode,
+            teamMode: isFreeForAllMiniGame(this.data.miniGame) ? 1 : mode.teamMode,
             autoFill: false,
             region: region,
             version: data.version,
@@ -1487,7 +1488,7 @@ class Room {
 
         const res = await this.teamMenu.server.findGame({
             mapName,
-            teamMode: this.data.miniGame === "gun_game" ? 1 : mode.teamMode,
+            teamMode: isFreeForAllMiniGame(this.data.miniGame) ? 1 : mode.teamMode,
             autoFill: false,
             region: this.data.region,
             version: GameConfig.protocolVersion,
@@ -1695,7 +1696,7 @@ export class TeamMenu {
         return {
             gameModeIdx: room.data.gameModeIdx,
             mapName: mode.mapName,
-            teamMode: room.data.miniGame === "gun_game" ? 1 : mode.teamMode,
+            teamMode: isFreeForAllMiniGame(room.data.miniGame) ? 1 : mode.teamMode,
             miniGame: room.data.miniGame,
             findingGame: room.data.findingGame,
             teamCount: room.data.teamCount,
