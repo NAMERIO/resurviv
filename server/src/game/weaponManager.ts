@@ -56,6 +56,7 @@ export class WeaponManager {
 
     loadingBlasterCharge = 0;
     lastWeaponIdx = 0;
+    meleeAnimCooldown = 0;
     clawSwingTime = -1;
     clawHitIds = new Set<number>();
 
@@ -217,8 +218,8 @@ export class WeaponManager {
             this.offHand = false;
         }
 
-        if (nextWeaponDef.type === "melee" && nextWeaponDef.anim.deployAnims?.length) {
-            this.player.playAnim(GameConfig.Anim.DeployMelee, 1);
+        if (nextWeaponDef.type === "melee") {
+            this.playMeleeDeployAnim();
         }
 
         this.player.setDirty();
@@ -253,6 +254,32 @@ export class WeaponManager {
         this.player.weapsDirty = true;
     }
 
+    playMeleeDeployAnim() {
+        if (this.player.animType !== GameConfig.Anim.None) return;
+        if (this.player.curWeapIdx !== GameConfig.WeaponSlot.Melee) return;
+        const def = GameObjectDefs[this.activeWeapon] as MeleeDef;
+        if (!def.anim.deployAnims?.length) return;
+        if (this.player.downed) return;
+
+        this.player.playAnim(
+            GameConfig.Anim.DeployMelee,
+            (def.anim.deployAnimTime ?? 1) + 0.1,
+        );
+    }
+
+    playMeleeIdleAnim() {
+        if (this.player.animType !== GameConfig.Anim.None) return;
+        if (this.player.curWeapIdx !== GameConfig.WeaponSlot.Melee) return;
+        if (this.meleeAnimCooldown > 0) return;
+        const def = GameObjectDefs[this.activeWeapon] as MeleeDef;
+        if (!def.anim.idleAnims?.length) return;
+        if (this.player.downed) return;
+
+        const idleAnimTime = def.anim.idleAnimTime ?? 1;
+        this.player.playAnim(GameConfig.Anim.IdleMelee, idleAnimTime + 0.1);
+        this.meleeAnimCooldown = idleAnimTime + 1;
+    }
+
     setWeapon(idx: number, type: string, ammo: number) {
         const weaponDef = GameObjectDefs[type];
         const isMelee = idx === WeaponSlot.Melee;
@@ -264,6 +291,14 @@ export class WeaponManager {
                     weaponDef.type === "melee" ||
                     weaponDef.type === "throwable",
             );
+        }
+
+        if (
+            isMelee &&
+            (this.player.animType === GameConfig.Anim.DeployMelee ||
+                this.player.animType === GameConfig.Anim.IdleMelee)
+        ) {
+            this.player.cancelAnim();
         }
 
         // can't wear pan if you're replacing it with another melee
@@ -317,6 +352,7 @@ export class WeaponManager {
 
     update(dt: number) {
         const player = this.player;
+        this.meleeAnimCooldown -= dt;
 
         if (player.downed) {
             return;

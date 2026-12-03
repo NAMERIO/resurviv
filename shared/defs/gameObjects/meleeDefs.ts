@@ -27,6 +27,9 @@ export interface MeleeDef {
         attackAnims: string[];
         poseAnims?: string[];
         deployAnims?: string[];
+        deployAnimTime?: number;
+        idleAnims?: string[];
+        idleAnimTime?: number;
     };
     sound: Record<string, string>;
     //  {
@@ -105,7 +108,6 @@ export interface MeleeDef {
 export interface Img {
     sprite: string;
     pos: Vec2;
-    deployPos?: Vec2;
     deployFrames?: string[];
     rot: number;
     scale: Vec2;
@@ -211,12 +213,16 @@ const BaseDefs: Record<string, MeleeDef> = {
             idlePose: "fists",
             attackAnims: ["fists", "fists"],
             deployAnims: ["knuckles_spin", "knuckles_slam"],
+            deployAnimTime: 0.65,
+            idleAnims: ["knuckles_bash"],
+            idleAnimTime: 0.7,
         },
         sound: {
             pickup: "frag_pickup_01",
             swing: "punch_swing_01",
             deploy: "knuckles_deploy_01",
             playerHit: "punch_hit_01",
+            idle: "knuckles_bash_01",
         },
         lootImg: {
             sprite: "loot-melee-knuckles-rusted.img",
@@ -266,7 +272,10 @@ const BaseDefs: Record<string, MeleeDef> = {
         anim: {
             idlePose: "slash",
             attackAnims: ["slash", "fists"],
-            deployAnims: ["spin"],
+            deployAnims: ["karambit_spin", "karambit_rapidSpin"],
+            deployAnimTime: 0.65,
+            idleAnims: ["karambit_frontSpin", "karambit_backSpin"],
+            idleAnimTime: 0.85,
         },
         sound: {
             pickup: "frag_pickup_01",
@@ -288,10 +297,6 @@ const BaseDefs: Record<string, MeleeDef> = {
             pos: {
                 x: 15.5,
                 y: -5,
-            },
-            deployPos: {
-                x: 32,
-                y: 0,
             },
             rot: 0.5 * Math.PI,
             scale: {
@@ -326,7 +331,10 @@ const BaseDefs: Record<string, MeleeDef> = {
         anim: {
             idlePose: "fists",
             attackAnims: ["cut", "thrust"],
-            deployAnims: ["knifeInspect"],
+            deployAnims: ["bayonet_unsheathe"],
+            deployAnimTime: 0.65,
+            idleAnims: ["knife_inspect"],
+            idleAnimTime: 1.15,
         },
         sound: {
             pickup: "frag_pickup_01",
@@ -381,7 +389,10 @@ const BaseDefs: Record<string, MeleeDef> = {
         anim: {
             idlePose: "fists",
             attackAnims: ["cut", "thrust"],
-            deployAnims: ["huntsmanInspect"],
+            deployAnims: ["huntsman_catch"],
+            deployAnimTime: 0.675,
+            idleAnims: ["knife_inspect"],
+            idleAnimTime: 1.15,
         },
         sound: {
             pickup: "frag_pickup_01",
@@ -437,6 +448,9 @@ const BaseDefs: Record<string, MeleeDef> = {
             idlePose: "fists",
             attackAnims: ["cut", "thrust"],
             deployAnims: ["butterflyFlip"],
+            deployAnimTime: 0.6,
+            idleAnims: ["butterflyFlip"],
+            idleAnimTime: 0.6,
         },
         sound: {
             pickup: "frag_pickup_01",
@@ -499,7 +513,10 @@ const BaseDefs: Record<string, MeleeDef> = {
         anim: {
             idlePose: "fists",
             attackAnims: ["cut", "thrust"],
-            deployAnims: ["knifeInspect"],
+            deployAnims: ["bayonet_unsheathe"],
+            deployAnimTime: 0.65,
+            idleAnims: ["knife_inspect"],
+            idleAnimTime: 1.15,
         },
         sound: {
             pickup: "frag_pickup_01",
@@ -555,7 +572,8 @@ const BaseDefs: Record<string, MeleeDef> = {
         anim: {
             idlePose: "machete",
             attackAnims: ["cutReverse"],
-            deployAnims: ["macheteInspect"],
+            deployAnims: ["machete_deploy"],
+            deployAnimTime: 0.45,
         },
         sound: {
             pickup: "frag_pickup_01",
@@ -611,6 +629,7 @@ const BaseDefs: Record<string, MeleeDef> = {
             idlePose: "machete",
             attackAnims: ["sawSwing"],
             deployAnims: ["sawInspect"],
+            deployAnimTime: 0.9,
         },
         sound: {
             pickup: "frag_pickup_01",
@@ -666,7 +685,8 @@ const BaseDefs: Record<string, MeleeDef> = {
         anim: {
             idlePose: "meleeTwoHanded",
             attackAnims: ["axeSwing"],
-            deployAnims: ["axeReady"],
+            deployAnims: ["meleeTwoHanded_deploy"],
+            deployAnimTime: 0.5,
         },
         sound: {
             pickup: "heavy_pickup_01",
@@ -722,7 +742,8 @@ const BaseDefs: Record<string, MeleeDef> = {
         anim: {
             idlePose: "meleeTwoHanded",
             attackAnims: ["axeSwing"],
-            deployAnims: ["axeReady"],
+            deployAnims: ["meleeTwoHanded_deploy"],
+            deployAnimTime: 0.5,
         },
         sound: {
             pickup: "heavy_pickup_01",
@@ -779,7 +800,8 @@ const BaseDefs: Record<string, MeleeDef> = {
         anim: {
             idlePose: "meleeKatana",
             attackAnims: ["katanaSwing"],
-            deployAnims: ["katanaInspect"],
+            deployAnims: ["katana_unsheathe_01", "katana_unsheathe_02"],
+            deployAnimTime: 0.75,
         },
         sound: {
             pickup: "frag_pickup_01",
@@ -837,6 +859,7 @@ const BaseDefs: Record<string, MeleeDef> = {
             idlePose: "meleeNaginata",
             attackAnims: ["naginataSwing"],
             deployAnims: ["naginataReady"],
+            deployAnimTime: 0.9,
         },
         sound: {
             pickup: "heavy_pickup_01",
@@ -893,7 +916,8 @@ const BaseDefs: Record<string, MeleeDef> = {
         anim: {
             idlePose: "meleeTwoHanded",
             attackAnims: ["hammerSwing"],
-            deployAnims: ["axeReady"],
+            deployAnims: ["meleeTwoHanded_deploy"],
+            deployAnimTime: 0.5,
         },
         sound: {
             pickup: "heavy_pickup_01",
@@ -973,7 +997,8 @@ const BaseDefs: Record<string, MeleeDef> = {
         anim: {
             idlePose: "meleeTwoHanded",
             attackAnims: ["axeSwing"],
-            deployAnims: ["axeReady"],
+            deployAnims: ["meleeTwoHanded_deploy"],
+            deployAnimTime: 0.5,
         },
         sound: {
             pickup: "heavy_pickup_01",
@@ -1006,6 +1031,7 @@ const BaseDefs: Record<string, MeleeDef> = {
             idlePose: "fists",
             attackAnims: ["hook"],
             deployAnims: ["hookTap"],
+            deployAnimTime: 0.8,
         },
         sound: {
             pickup: "frag_pickup_01",
@@ -1150,6 +1176,7 @@ const BaseDefs: Record<string, MeleeDef> = {
             idlePose: "fists",
             attackAnims: ["cut", "thrust"],
             deployAnims: ["spadeTap"],
+            deployAnimTime: 0.8,
         },
         sound: {
             pickup: "heavy_pickup_01",
@@ -1204,6 +1231,7 @@ const BaseDefs: Record<string, MeleeDef> = {
             idlePose: "fists",
             attackAnims: ["cut", "cutReverseShort"],
             deployAnims: ["crowbarTap"],
+            deployAnimTime: 0.8,
         },
         sound: {
             pickup: "frag_pickup_01",
@@ -1309,7 +1337,8 @@ const BaseDefs: Record<string, MeleeDef> = {
         anim: {
             idlePose: "cutlass",
             attackAnims: ["cut", "cutReverse"],
-            deployAnims: ["cutlassInspect"],
+            deployAnims: ["cutlass_unsheathe"],
+            deployAnimTime: 0.75,
         },
         sound: {
             pickup: "frag_pickup_01",

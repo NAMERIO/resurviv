@@ -70,6 +70,7 @@ export enum Anim {
     CrawlBackward,
     Revive,
     DeployMelee,
+    IdleMelee,
     Count,
     ChangePose,
 }
@@ -136,7 +137,7 @@ export const GameConfig = {
     // the protocol we originated from was 78
     // remember to bump this every time a serialization function is changed
     // or a definition item added, removed or moved
-    protocolVersion: 1048,
+    protocolVersion: 1049,
     replayProtocolVersion: 1044,
     replayVersion: 3,
     replayMinVersion: 2,

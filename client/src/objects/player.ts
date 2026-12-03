@@ -2632,7 +2632,8 @@ export class Player implements AbstractObject {
                 );
                 const leftHandOntop =
                     img.leftHandOntop ||
-                    (this.anim.type === Anim.DeployMelee &&
+                    ((this.anim.type === Anim.DeployMelee ||
+                        this.anim.type === Anim.IdleMelee) &&
                         Animations[this.anim.data.type]?.leftHandOntop);
                 const maxHandRCIdx = math.max(
                     leftHandOntop ? handRContainerIdx + 1 : handRContainerIdx - 1,
@@ -3228,6 +3229,16 @@ export class Player implements AbstractObject {
                     selectedAnim == "fists" && anims.length == 1,
                 );
             }
+            case Anim.IdleMelee: {
+                const meleeDef = GameObjectDefs[
+                    this.m_netData.m_activeWeapon
+                ] as MeleeDef;
+                const idleAnim = util.randomItem(meleeDef.anim?.idleAnims ?? []);
+                if (!idleAnim) {
+                    return makeAnim("fists", true);
+                }
+                return makeAnim(idleAnim, false);
+            }
             case Anim.DeployMelee: {
                 const meleeDef = GameObjectDefs[
                     this.m_netData.m_activeWeapon
@@ -3374,11 +3385,7 @@ export class Player implements AbstractObject {
         if (!img) return;
 
         const bone = this.bones[Bones.MeleeR];
-        const basePos =
-            this.m_netData.m_animType === Anim.DeployMelee && img.deployPos
-                ? img.deployPos
-                : img.pos;
-        const pos = v2.add(bone.pos, basePos);
+        const pos = v2.add(bone.pos, img.pos);
         this.meleeSprite.pivot.set(-pos.x, -pos.y);
         this.meleeSprite.position.set(-bone.pivot.x, -bone.pivot.y);
         this.meleeSprite.rotation = img.rot + bone.rot;
@@ -3390,7 +3397,7 @@ export class Player implements AbstractObject {
         if (!img?.deployFrames?.length || !this.meleeSprite.visible) return;
 
         let sprite = img.sprite;
-        if (this.anim.type === Anim.DeployMelee) {
+        if (this.anim.type === Anim.DeployMelee || this.anim.type === Anim.IdleMelee) {
             const keyframes = Animations[this.anim.data.type]?.keyframes;
             const duration = keyframes?.length ? keyframes[keyframes.length - 1].time : 0;
             const t = duration > 0 ? this.anim.ticker / duration : 1;

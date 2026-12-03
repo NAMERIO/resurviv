@@ -457,28 +457,7 @@ export const Animations: Record<
             effect(def.fists.attack.damageTimes[0], "animMeleeCollision", {}),
         ],
     },
-    spin: {
-        keyframes: [
-            frame(0, {
-                [Bones.HandR]: new Pose(v2.create(0, 0), Math.PI, v2.create(-3, 20.25)),
-            }),
-            frame(1, {
-                [Bones.HandR]: new Pose(
-                    v2.create(0, 0),
-                    -Math.PI * 7,
-                    v2.create(6, 20.25),
-                ),
-            }),
-        ],
-        effects: [],
-    },
-    katanaInspect: bladeSlide("katana", v2.create(8, 17), -1.15, 12, 42, 0.98),
-    macheteInspect: bladeSlide("machete", v2.create(10, 17), -1.15, 12, 34, 0.9),
     sawInspect: bladeSlide("saw", v2.create(10, 17), -1.15, 12, 36, 0.9),
-    cutlassInspect: bladeSlide("cutlass", v2.create(8, 18), -1.25, 16, 40, 0.95),
-    knifeInspect: bladeSlide("bayonet", v2.create(20, 12), -1.75, 12, 23, 0.8),
-    huntsmanInspect: bladeSlide("huntsman", v2.create(20, 12), -1.75, 12, 23, 0.8),
-    axeReady: shaftSlide("fireaxe", 0.6, 0.9),
     naginataReady: shaftSlide("naginata", 0.55, 0.9),
     crowbarTap: palmTap("crowbar", 24),
     spadeTap: palmTap("spade", 26),
@@ -568,6 +547,581 @@ export const Animations: Record<
             effect(0.35, "animPlaySound", { sound: "deploy" }),
             effect(0.8, "animPlaySound", { sound: "deploy" }),
         ],
+    },
+    karambit_spin: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandR]: new Pose(v2.create(6, 20.25)).rotate(Math.PI * 0.35),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(Math.PI * 7)
+                    .offset(v2.create(17.5, 5)),
+            }),
+            frame(
+                0.575,
+                {
+                    [Bones.HandR]: new Pose(v2.create(6, 20.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(0)
+                        .offset(v2.create(17.5, 5)),
+                },
+                math.easeOutSine,
+            ),
+            frame(0.65, {
+                [Bones.HandR]: new Pose(v2.create(6, 20.25)),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(0)
+                    .offset(v2.create(0, 0)),
+            }),
+        ],
+        effects: [
+            effect(0, "animPlaySound", { sound: "deploy" }),
+            effect(0.1, "animPlaySound", { sound: "swing" }),
+            effect(0.2, "animPlaySound", { sound: "swing" }),
+            effect(0.3, "animPlaySound", { sound: "swing" }),
+        ],
+    },
+    karambit_rapidSpin: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandR]: new Pose(v2.create(6, 20.25)).rotate(Math.PI * 0.35),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(Math.PI * 3)
+                    .offset(v2.create(17.5, 5)),
+            }),
+            frame(
+                0.45,
+                {
+                    [Bones.HandR]: new Pose(v2.create(20, 10.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * -1.3)
+                        .offset(v2.create(17.5, 5)),
+                },
+                math.easeOutSine,
+            ),
+            frame(
+                0.65,
+                {
+                    [Bones.HandR]: new Pose(v2.create(6, 20.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(0)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInSine,
+            ),
+        ],
+        effects: [
+            effect(0, "animPlaySound", { sound: "deploy" }),
+            effect(0.125, "animPlaySound", { sound: "swing" }),
+            effect(0.25, "animPlaySound", { sound: "swing" }),
+        ],
+    },
+    bayonet_unsheathe: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandL]: new Pose(v2.create(14, -12.25)).rotate(-Math.PI * 0.25),
+                [Bones.HandR]: new Pose(v2.create(1, 17.75)).rotate(-Math.PI),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(0)
+                    .offset(v2.create(0, 0)),
+            }),
+            frame(
+                0.3,
+                {
+                    [Bones.HandL]: new Pose(v2.create(14, -12.25)),
+                    [Bones.HandR]: new Pose(v2.create(1, 17.75)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * 0.05)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInSine,
+            ),
+            frame(
+                0.4,
+                {
+                    [Bones.HandL]: new Pose(v2.create(14, -12.25)),
+                    [Bones.HandR]: new Pose(v2.create(1, 17.75)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * 0.35)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeOutSine,
+            ),
+            frame(
+                0.65,
+                {
+                    [Bones.HandL]: new Pose(v2.create(14, -12.25)),
+                    [Bones.HandR]: new Pose(v2.create(14, 12.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(0)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInSine,
+            ),
+        ],
+        effects: [],
+    },
+    huntsman_catch: {
+        keyframes: [
+            frame(
+                0,
+                {
+                    [Bones.HandR]: new Pose(v2.create(14, 12.25)).rotate(Math.PI * 0.5),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * 3)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInSine,
+            ),
+            frame(0.25, {
+                [Bones.HandR]: new Pose(v2.create(14, 12.25)).rotate(Math.PI * 0.25),
+                [Bones.MeleeR]: new Pose(v2.create(-20, 0))
+                    .rotate(Math.PI * 1.5)
+                    .offset(v2.create(0, 0)),
+            }),
+            frame(0.45, {
+                [Bones.HandR]: new Pose(v2.create(28, 12.25)),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(Math.PI * 0.15)
+                    .offset(v2.create(0, 0)),
+            }),
+            frame(
+                0.475,
+                {
+                    [Bones.HandR]: new Pose(v2.create(31, 12.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * 0.15)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeOutSine,
+            ),
+            frame(
+                0.675,
+                {
+                    [Bones.HandR]: new Pose(v2.create(14, 12.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(0)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInOutSine,
+            ),
+        ],
+        effects: [
+            effect(0, "animPlaySound", { sound: "deploy" }),
+            effect(0.45, "animPlaySound", { sound: "swing" }),
+        ],
+    },
+    machete_deploy: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandR]: new Pose(v2.create(1, 17.75)).rotate(Math.PI * 0.35),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(Math.PI * 0.85)
+                    .offset(v2.create(0, 0)),
+            }),
+            frame(
+                0.35,
+                {
+                    [Bones.HandR]: new Pose(v2.create(1, 17.75)).rotate(Math.PI * -0.15),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * -0.1)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeOutSine,
+            ),
+            frame(
+                0.45,
+                {
+                    [Bones.HandR]: new Pose(v2.create(1, 17.75)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(0)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInOutSine,
+            ),
+        ],
+        effects: [effect(0, "animPlaySound", { sound: "deploy" })],
+    },
+    meleeTwoHanded_deploy: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandL]: new Pose(v2.create(10.5, -14.25)).rotate(Math.PI * -0.15),
+                [Bones.HandR]: new Pose(v2.create(18, 6.25)),
+                [Bones.MeleeR]: new Pose(v2.create(12, 24.25))
+                    .rotate(Math.PI * -1.4)
+                    .offset(v2.create(55, 0)),
+            }),
+            frame(
+                0.35,
+                {
+                    [Bones.HandL]: new Pose(v2.create(10.5, -14.25)),
+                    [Bones.HandR]: new Pose(v2.create(18, 6.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(8, 20.25))
+                        .rotate(0)
+                        .offset(v2.create(55, 0)),
+                },
+                math.easeInSine,
+            ),
+            frame(
+                0.425,
+                {
+                    [Bones.HandR]: new Pose(v2.create(13, 7.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(3, 21.25))
+                        .rotate(Math.PI * 0.1)
+                        .offset(v2.create(62, 0)),
+                },
+                math.easeOutSine,
+            ),
+            frame(
+                0.5,
+                {
+                    [Bones.HandR]: new Pose(v2.create(18, 6.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(8, 20.25))
+                        .rotate(0)
+                        .offset(v2.create(62, 0)),
+                },
+                math.easeInOutSine,
+            ),
+        ],
+        effects: [effect(0, "animPlaySound", { sound: "deploy" })],
+    },
+    cutlass_unsheathe: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandL]: new Pose(v2.create(14, -12.25)).rotate(Math.PI * -0.2),
+                [Bones.HandR]: new Pose(v2.create(18, -6)),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0)).rotate(Math.PI * 1.1),
+            }),
+            frame(
+                0.35,
+                {
+                    [Bones.HandL]: new Pose(v2.create(14, -12.25)).rotate(
+                        Math.PI * -0.25,
+                    ),
+                    [Bones.HandR]: new Pose(v2.create(35, 20)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0)).rotate(Math.PI * 1.25),
+                },
+                math.easeInExpo,
+            ),
+            frame(
+                0.55,
+                {
+                    [Bones.HandL]: new Pose(v2.create(14, -12.25)),
+                    [Bones.HandR]: new Pose(v2.create(6, 16)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0)).rotate(Math.PI * 2),
+                },
+                math.easeOutSine,
+            ),
+        ],
+        effects: [effect(0, "animPlaySound", { sound: "deploy" })],
+    },
+    katana_unsheathe_01: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandL]: new Pose(v2.create(8.5, 13.25)).rotate(Math.PI * -0.75),
+                [Bones.HandR]: new Pose(v2.create(18, -6)),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0)).rotate(Math.PI * 0.31),
+            }),
+            frame(
+                0.3,
+                {
+                    [Bones.HandL]: new Pose(v2.create(8.5, 13.25)).rotate(Math.PI * -0.8),
+                    [Bones.HandR]: new Pose(v2.create(45, 28)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0)).rotate(Math.PI * 0.29),
+                },
+                math.easeInExpo,
+            ),
+            frame(
+                0.4,
+                {
+                    [Bones.HandL]: new Pose(v2.create(8.5, 13.25)).rotate(Math.PI * -0.8),
+                    [Bones.HandR]: new Pose(v2.create(28, 15)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0)).rotate(Math.PI * 0.5),
+                },
+                math.easeOutSine,
+            ),
+            frame(0.425, {
+                [Bones.HandL]: new Pose(v2.create(8.5, 13.25)).rotate(Math.PI * -0.8),
+                [Bones.HandR]: new Pose(v2.create(28, 15)),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0)).rotate(Math.PI * 0.5),
+            }),
+            frame(
+                0.75,
+                {
+                    [Bones.HandL]: new Pose(v2.create(8.5, 13.25)),
+                    [Bones.HandR]: new Pose(v2.create(-3, 17.75)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0)).rotate(Math.PI * 2),
+                },
+                math.easeInSine,
+            ),
+        ],
+        effects: [effect(0, "animPlaySound", { sound: "deploy" })],
+    },
+    katana_unsheathe_02: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandL]: new Pose(v2.create(8.5, 13.25)).rotate(Math.PI * -0.75),
+                [Bones.HandR]: new Pose(v2.create(18, -6)),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0)).rotate(Math.PI * 0.31),
+            }),
+            frame(
+                0.325,
+                {
+                    [Bones.HandL]: new Pose(v2.create(8.5, 13.25)).rotate(Math.PI * -0.8),
+                    [Bones.HandR]: new Pose(v2.create(40, 24)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0)).rotate(Math.PI * 0.29),
+                },
+                math.easeInExpo,
+            ),
+            frame(
+                0.75,
+                {
+                    [Bones.HandL]: new Pose(v2.create(8.5, 13.25)),
+                    [Bones.HandR]: new Pose(v2.create(-3, 17.75)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0)).rotate(Math.PI * 2),
+                },
+                math.easeOutSine,
+            ),
+        ],
+        effects: [effect(0, "animPlaySound", { sound: "deploy" })],
+    },
+    karambit_frontSpin: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandR]: new Pose(v2.create(6, 20.25)),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(0)
+                    .offset(v2.create(0, 0)),
+            }),
+            frame(
+                0.2,
+                {
+                    [Bones.HandR]: new Pose(v2.create(6, 20.25)).rotate(Math.PI * 0.1),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * 0.3)
+                        .offset(v2.create(17.5, 5)),
+                },
+                math.easeOutSine,
+            ),
+            frame(
+                0.6,
+                {
+                    [Bones.HandR]: new Pose(v2.create(6, 20.25)).rotate(Math.PI * -0.1),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(-Math.PI * 4)
+                        .offset(v2.create(17.5, 5)),
+                },
+                math.easeInSine,
+            ),
+            frame(
+                0.7,
+                {
+                    [Bones.HandR]: new Pose(v2.create(6, 20.25)).rotate(Math.PI * -0.1),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(-Math.PI * 4.5)
+                        .offset(v2.create(17.5, 5)),
+                },
+                math.easeOutSine,
+            ),
+            frame(
+                0.85,
+                {
+                    [Bones.HandR]: new Pose(v2.create(6, 20.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(-Math.PI * 4)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInSine,
+            ),
+        ],
+        effects: [
+            effect(0.325, "animPlaySound", { sound: "swing" }),
+            effect(0.475, "animPlaySound", { sound: "swing" }),
+        ],
+    },
+    karambit_backSpin: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandR]: new Pose(v2.create(6, 20.25)),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(0)
+                    .offset(v2.create(0, 0)),
+            }),
+            frame(
+                0.2,
+                {
+                    [Bones.HandR]: new Pose(v2.create(6, 20.25)).rotate(Math.PI * -0.1),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(-Math.PI * 0.5)
+                        .offset(v2.create(17.5, 5)),
+                },
+                math.easeOutSine,
+            ),
+            frame(
+                0.6,
+                {
+                    [Bones.HandR]: new Pose(v2.create(6, 20.25)).rotate(Math.PI * 0.1),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * 4)
+                        .offset(v2.create(17.5, 5)),
+                },
+                math.easeInSine,
+            ),
+            frame(
+                0.7,
+                {
+                    [Bones.HandR]: new Pose(v2.create(6, 20.25)).rotate(Math.PI * 0.1),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * 4.3)
+                        .offset(v2.create(17.5, 5)),
+                },
+                math.easeOutSine,
+            ),
+            frame(
+                0.85,
+                {
+                    [Bones.HandR]: new Pose(v2.create(6, 20.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * 4)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInSine,
+            ),
+        ],
+        effects: [
+            effect(0.325, "animPlaySound", { sound: "swing" }),
+            effect(0.475, "animPlaySound", { sound: "swing" }),
+        ],
+    },
+    knife_inspect: {
+        keyframes: [
+            frame(
+                0,
+                {
+                    [Bones.HandL]: new Pose(v2.create(14, -12.25)),
+                    [Bones.HandR]: new Pose(v2.create(14, 12.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(0)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInOutSine,
+            ),
+            frame(
+                0.35,
+                {
+                    [Bones.HandL]: new Pose(v2.create(21, 8)),
+                    [Bones.HandR]: new Pose(v2.create(21, 17.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * -0.2)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInOutSine,
+            ),
+            frame(
+                0.5,
+                {
+                    [Bones.HandL]: new Pose(v2.create(21, -10)),
+                    [Bones.HandR]: new Pose(v2.create(21, 17.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * -0.25)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInOutSine,
+            ),
+            frame(
+                0.8,
+                {
+                    [Bones.HandL]: new Pose(v2.create(14, -12.25)).rotate(
+                        Math.PI * -0.05,
+                    ),
+                    [Bones.HandR]: new Pose(v2.create(21, 17.25)).rotate(Math.PI * -0.35),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * -0.925)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInOutSine,
+            ),
+            frame(0.85, {
+                [Bones.HandL]: new Pose(v2.create(14, -12.25)).rotate(Math.PI * -0.05),
+                [Bones.HandR]: new Pose(v2.create(21, 17.25)).rotate(Math.PI * -0.35),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(Math.PI * -0.925)
+                    .offset(v2.create(0, 0)),
+            }),
+            frame(
+                1.15,
+                {
+                    [Bones.HandL]: new Pose(v2.create(14, -12.25)),
+                    [Bones.HandR]: new Pose(v2.create(14, 12.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(0)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInOutSine,
+            ),
+        ],
+        effects: [
+            effect(0.35, "animPlaySound", { sound: "deploy" }),
+            effect(0.8, "animPlaySound", { sound: "deploy" }),
+        ],
+    },
+    knuckles_bash: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandL]: new Pose(v2.create(14, -12.25)),
+                [Bones.HandR]: new Pose(v2.create(14, 12.25)),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(0)
+                    .offset(v2.create(0, 0)),
+            }),
+            frame(
+                0.15,
+                {
+                    [Bones.HandL]: new Pose(v2.create(16, -18)),
+                    [Bones.HandR]: new Pose(v2.create(16, 18)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * -0.25)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeOutSine,
+            ),
+            frame(0.2, {
+                [Bones.HandL]: new Pose(v2.create(16, -18)),
+                [Bones.HandR]: new Pose(v2.create(16, 18)),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(Math.PI * -0.25)
+                    .offset(v2.create(0, 0)),
+            }),
+            frame(
+                0.35,
+                {
+                    [Bones.HandL]: new Pose(v2.create(16, -18)).rotate(Math.PI * 0.2),
+                    [Bones.HandR]: new Pose(v2.create(16, 18)).rotate(Math.PI * -0.2),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(Math.PI * -0.25)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeOutBounce,
+            ),
+            frame(0.45, {
+                [Bones.HandL]: new Pose(v2.create(16, -18)).rotate(Math.PI * 0.2),
+                [Bones.HandR]: new Pose(v2.create(16, 18)).rotate(Math.PI * -0.2),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(Math.PI * -0.2)
+                    .offset(v2.create(0, 0)),
+            }),
+            frame(
+                0.7,
+                {
+                    [Bones.HandL]: new Pose(v2.create(14, -12.25)),
+                    [Bones.HandR]: new Pose(v2.create(14, 12.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(0)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeOutQuad,
+            ),
+        ],
+        effects: [effect(0.25, "animPlaySound", { sound: "idle" })],
     },
     butterflyFlip: {
         keyframes: [
