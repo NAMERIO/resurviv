@@ -274,6 +274,62 @@ function palmTap(type: string, reach: number) {
     };
 }
 
+function guitarStrum(type: string, duration: number) {
+    const img = def[type].worldImg!;
+    const rest = restPose(type);
+    const s = img.scale.x;
+    const rot = Math.PI / 2 - img.rot;
+    const strumAt = 38;
+    const hand = v2.create(21, 9);
+    const chord = (fret: number) => v2.add(hand, v2.create(0, s * (fret - strumAt)));
+    const hold = (d: number, fret: number) => ({
+        [Bones.HandL]: grip(chord(fret)),
+        [Bones.HandR]: grip(v2.add(hand, v2.create(d, 0))),
+        [Bones.MeleeR]: new Pose(
+            v2.create(d - s * img.pos.y, s * (strumAt + img.pos.x)),
+            rot,
+        ),
+    });
+    const t = (f: number) => duration * f;
+    const strums: Array<[number, number, number]> = [
+        [0.24, 3, -30],
+        [0.31, -3, -30],
+        [0.37, 3, -30],
+        [0.43, -3, -30],
+        [0.5, 3, -22],
+        [0.57, -3, -22],
+        [0.63, 3, -22],
+        [0.69, -3, -22],
+        [0.76, 3, -30],
+        [0.83, 0, -30],
+    ];
+    return {
+        keyframes: [
+            frame(0, {
+                [Bones.HandL]: grip(rest.l),
+                [Bones.HandR]: grip(rest.r),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0)),
+            }),
+            frame(t(0.16), hold(0, -30), math.easeOutSine),
+            ...strums.map(([f, d, fret]) =>
+                frame(t(f), hold(d, fret), math.easeInOutSine),
+            ),
+            frame(t(0.88), hold(0, -30)),
+            frame(
+                duration,
+                {
+                    [Bones.HandL]: grip(rest.l),
+                    [Bones.HandR]: grip(rest.r),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0)),
+                },
+                math.easeInOutSine,
+            ),
+        ],
+        effects: [effect(t(0.2), "animPlaySound", { sound: "idle" })],
+        leftHandOntop: true,
+    };
+}
+
 export interface AnimDef {
     keyframes: Array<{
         time: number;
@@ -462,6 +518,34 @@ export const Animations: Record<string, AnimDef> = {
     crowbarTap: palmTap("crowbar", 24),
     spadeTap: palmTap("spade", 26),
     hookTap: palmTap("hook", 20),
+    guitarStrum: guitarStrum("guitar", def.guitar.anim.idleAnimTime!),
+    guitarDeploy: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandL]: new Pose(v2.create(10.5, -14.25)).rotate(Math.PI * 0.85),
+                [Bones.HandR]: new Pose(v2.create(18, 6.25)).rotate(Math.PI * 0.85),
+            }),
+            frame(
+                def.guitar.anim.deployAnimTime! * 0.72,
+                {
+                    [Bones.HandL]: new Pose(v2.create(10.5, -14.25)).rotate(
+                        -Math.PI * 0.08,
+                    ),
+                    [Bones.HandR]: new Pose(v2.create(18, 6.25)).rotate(-Math.PI * 0.08),
+                },
+                math.easeOutSine,
+            ),
+            frame(
+                def.guitar.anim.deployAnimTime!,
+                {
+                    [Bones.HandL]: new Pose(v2.create(10.5, -14.25)),
+                    [Bones.HandR]: new Pose(v2.create(18, 6.25)),
+                },
+                math.easeInOutSine,
+            ),
+        ],
+        effects: [],
+    },
     knuckles_slam: {
         keyframes: [
             frame(0, {
@@ -1227,6 +1311,42 @@ export const Animations: Record<string, AnimDef> = {
                 sound: "swing",
             }),
             effect(def.stonehammer.attack.damageTimes[0], "animMeleeCollision", {}),
+        ],
+    },
+    guitarSmash: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandL]: new Pose(v2.create(10.5, -14.25)),
+                [Bones.HandR]: new Pose(v2.create(18, 6.25)),
+            }),
+            frame(
+                def.guitar.attack.damageTimes[0] * 0.45,
+                {
+                    [Bones.HandL]: new Pose(v2.create(8, -14.25)).rotate(Math.PI * 0.55),
+                    [Bones.HandR]: new Pose(v2.create(16, 6.25)).rotate(Math.PI * 0.55),
+                },
+                math.easeOutSine,
+            ),
+            frame(
+                def.guitar.attack.damageTimes[0],
+                {
+                    [Bones.HandL]: new Pose(v2.create(10, -14.25)).rotate(
+                        -Math.PI * 0.35,
+                    ),
+                    [Bones.HandR]: new Pose(v2.create(19, 6.25)).rotate(-Math.PI * 0.35),
+                },
+                math.easeInSine,
+            ),
+            frame(def.guitar.attack.cooldownTime, {
+                [Bones.HandL]: new Pose(v2.create(10.5, -14.25)),
+                [Bones.HandR]: new Pose(v2.create(18, 6.25)),
+            }),
+        ],
+        effects: [
+            effect(def.guitar.attack.damageTimes[0], "animPlaySound", {
+                sound: "swing",
+            }),
+            effect(def.guitar.attack.damageTimes[0], "animMeleeCollision", {}),
         ],
     },
     katanaSwing: {

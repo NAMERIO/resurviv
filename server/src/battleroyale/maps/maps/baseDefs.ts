@@ -380,6 +380,7 @@ export const Main: MapDef = {
             { name: "fireaxe", count: 1, weight: 5 }, // ?
             { name: "tier_katanas", count: 1, weight: 3 }, // ?
             { name: "stonehammer", count: 1, weight: 1 }, // ?
+            { name: "guitar", count: 1, weight: 1 },
         ],
         tier_pavilion: [
             { name: "naginata", count: 1, weight: 2 }, // ?

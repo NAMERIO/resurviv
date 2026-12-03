@@ -1038,6 +1038,10 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/hits/hammer_hit_01.mp3",
             volume: 1,
         },
+        guitar_hit_01: {
+            path: "audio/hits/guitar_hit_01.wav",
+            volume: 0.9,
+        },
         metal_punch_hit_01: {
             path: "audio/hits/metal_punch_hit_01.mp3",
             volume: 1,
@@ -1355,6 +1359,14 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
         knuckles_bash_01: {
             path: "audio/sfx/knuckles_bash_01.mp3",
             volume: 0.5,
+        },
+        guitar_strum_01: {
+            path: "audio/sfx/guitar_strum_01.wav",
+            volume: 0.2,
+        },
+        guitar_riff_01: {
+            path: "audio/sfx/guitar_riff_01.wav",
+            volume: 0.6,
         },
         punch_swing_01: {
             path: "audio/sfx/punch_swing_01.mp3",
