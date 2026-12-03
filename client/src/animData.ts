@@ -6,10 +6,15 @@ import { assert } from "../../shared/utils/util";
 import { type Vec2, v2 } from "../../shared/utils/v2";
 import type { AnimCtx, Player } from "./objects/player";
 
-function frame(time: number, bones: Partial<Record<Bones, Pose>>) {
+function frame(
+    time: number,
+    bones: Partial<Record<Bones, Pose>>,
+    easing?: (t: number) => number,
+) {
     return {
         time,
         bones,
+        easing,
     };
 }
 
@@ -78,6 +83,8 @@ export enum Bones {
     HandR,
     FootL,
     FootR,
+    MeleeL,
+    MeleeR,
 }
 assert(Object.keys(Bones).length % 2 == 0);
 
@@ -171,15 +178,113 @@ export interface AnimImage {
     onTop?: boolean;
 }
 
+function grip(pos: Vec2, rot = 0) {
+    return new Pose(v2.create(0, 0), rot, pos);
+}
+
+function restPose(type: string) {
+    const idle = IdlePoses[def[type].anim.idlePose] ?? IdlePoses.fists;
+    return { l: idle[Bones.HandL]!.pivot, r: idle[Bones.HandR]!.pivot };
+}
+
+function weaponAngle(type: string) {
+    const img = def[type].worldImg!;
+    const center = v2.rotate(
+        v2.create(img.pos.x * img.scale.x, img.pos.y * img.scale.y),
+        img.rot,
+    );
+    return Math.atan2(center.y, center.x);
+}
+
+function bladeSlide(
+    type: string,
+    hand: Vec2,
+    angle: number,
+    from: number,
+    to: number,
+    duration: number,
+) {
+    const rest = restPose(type);
+    const rot = angle - weaponAngle(type);
+    const along = (dist: number) =>
+        v2.add(hand, v2.mul(v2.create(Math.cos(angle), Math.sin(angle)), dist));
+    return {
+        keyframes: [
+            frame(0, { [Bones.HandL]: grip(rest.l), [Bones.HandR]: grip(rest.r) }),
+            frame(duration * 0.25, {
+                [Bones.HandL]: grip(along(from)),
+                [Bones.HandR]: grip(hand, rot),
+            }),
+            frame(duration * 0.63, {
+                [Bones.HandL]: grip(along(to)),
+                [Bones.HandR]: grip(hand, rot),
+            }),
+            frame(duration * 0.75, {
+                [Bones.HandL]: grip(v2.lerp(0.35, along(to), rest.l)),
+                [Bones.HandR]: grip(hand, rot),
+            }),
+            frame(duration, { [Bones.HandL]: grip(rest.l), [Bones.HandR]: grip(rest.r) }),
+        ],
+        effects: [],
+        leftHandOntop: true,
+    };
+}
+
+function shaftSlide(type: string, start: number, duration: number) {
+    const rest = restPose(type);
+    const choked = v2.lerp(start, rest.l, rest.r);
+    return {
+        keyframes: [
+            frame(0, { [Bones.HandL]: grip(choked), [Bones.HandR]: grip(rest.r, 0.2) }),
+            frame(duration * 0.2, {
+                [Bones.HandL]: grip(choked),
+                [Bones.HandR]: grip(rest.r, 0.2),
+            }),
+            frame(duration * 0.65, {
+                [Bones.HandL]: grip(rest.l),
+                [Bones.HandR]: grip(rest.r),
+            }),
+            frame(duration * 0.8, {
+                [Bones.HandL]: grip(v2.add(rest.l, v2.create(3, 0))),
+                [Bones.HandR]: grip(v2.add(rest.r, v2.create(3, 0))),
+            }),
+            frame(duration, { [Bones.HandL]: grip(rest.l), [Bones.HandR]: grip(rest.r) }),
+        ],
+        effects: [],
+    };
+}
+
+function palmTap(type: string, reach: number) {
+    const rest = restPose(type);
+    const hand = v2.create(14, 12.25);
+    const angle = weaponAngle(type) - 0.4;
+    const palm = v2.add(hand, v2.mul(v2.create(Math.cos(angle), Math.sin(angle)), reach));
+    const cocked = grip(hand, 0.35);
+    const tap = grip(hand, -0.4);
+    return {
+        keyframes: [
+            frame(0, { [Bones.HandL]: grip(rest.l), [Bones.HandR]: grip(rest.r) }),
+            frame(0.15, { [Bones.HandL]: grip(palm), [Bones.HandR]: cocked }),
+            frame(0.27, { [Bones.HandL]: grip(palm), [Bones.HandR]: tap }),
+            frame(0.42, { [Bones.HandL]: grip(palm), [Bones.HandR]: cocked }),
+            frame(0.54, { [Bones.HandL]: grip(palm), [Bones.HandR]: tap }),
+            frame(0.8, { [Bones.HandL]: grip(rest.l), [Bones.HandR]: grip(rest.r) }),
+        ],
+        effects: [],
+    };
+}
+
 export const Animations: Record<
     string,
     {
         keyframes: Array<{
             time: number;
             bones: Partial<Record<Bones, Pose>>;
+            easing?: (t: number) => number;
         }>;
         effects: Effect[];
         images?: AnimImage[];
+        leftHandOntop?: boolean;
     }
 > = {
     none: {
@@ -366,6 +471,103 @@ export const Animations: Record<
             }),
         ],
         effects: [],
+    },
+    katanaInspect: bladeSlide("katana", v2.create(8, 17), -1.15, 12, 42, 0.98),
+    macheteInspect: bladeSlide("machete", v2.create(10, 17), -1.15, 12, 34, 0.9),
+    sawInspect: bladeSlide("saw", v2.create(10, 17), -1.15, 12, 36, 0.9),
+    cutlassInspect: bladeSlide("cutlass", v2.create(8, 18), -1.25, 16, 40, 0.95),
+    knifeInspect: bladeSlide("bayonet", v2.create(20, 12), -1.75, 12, 23, 0.8),
+    huntsmanInspect: bladeSlide("huntsman", v2.create(20, 12), -1.75, 12, 23, 0.8),
+    axeReady: shaftSlide("fireaxe", 0.6, 0.9),
+    naginataReady: shaftSlide("naginata", 0.55, 0.9),
+    crowbarTap: palmTap("crowbar", 24),
+    spadeTap: palmTap("spade", 26),
+    hookTap: palmTap("hook", 20),
+    knuckles_slam: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandL]: new Pose(v2.create(14, -12.25)),
+                [Bones.MeleeR]: new Pose(v2.create(-5, 24))
+                    .rotate(-Math.PI * 3)
+                    .offset(v2.create(-20, 0)),
+            }),
+            frame(0.3, {
+                [Bones.HandL]: new Pose(v2.create(18, -6)),
+                [Bones.HandR]: new Pose(v2.create(14, 12.25)),
+                [Bones.MeleeR]: new Pose(v2.create(-10, 18))
+                    .rotate(-Math.PI * 0.4)
+                    .offset(v2.create(-20, 0)),
+            }),
+            frame(0.35, {
+                [Bones.HandL]: new Pose(v2.create(18, -6)),
+                [Bones.HandR]: new Pose(v2.create(23, -6)),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(-Math.PI * 0.4)
+                    .offset(v2.create(0, 0)),
+            }),
+            frame(
+                0.45,
+                {
+                    [Bones.HandL]: new Pose(v2.create(18, -6)),
+                    [Bones.HandR]: new Pose(v2.create(27, -13)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(-Math.PI * 0.4)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeOutQuart,
+            ),
+            frame(
+                0.65,
+                {
+                    [Bones.HandL]: new Pose(v2.create(14, -12.25)),
+                    [Bones.HandR]: new Pose(v2.create(14, 12.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(0)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInSine,
+            ),
+        ],
+        effects: [],
+    },
+    knuckles_spin: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandL]: new Pose(v2.create(20, 6.25)).rotate(-Math.PI * 0.4),
+                [Bones.MeleeR]: new Pose(v2.create(0, 32))
+                    .rotate(-Math.PI * 3.5)
+                    .offset(v2.create(20, 10)),
+            }),
+            frame(0.2, {
+                [Bones.HandL]: new Pose(v2.create(20, 6.25)).rotate(-Math.PI * 0.2),
+                [Bones.HandR]: new Pose(v2.create(14, 12.25)),
+                [Bones.MeleeR]: new Pose(v2.create(-14, 16))
+                    .rotate(-Math.PI * 1.75)
+                    .offset(v2.create(20, 10)),
+            }),
+            frame(0.4, {
+                [Bones.HandL]: new Pose(v2.create(20, 6.25)),
+                [Bones.HandR]: new Pose(v2.create(19, 12.25)),
+                [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                    .rotate(-Math.PI * 0.25)
+                    .offset(v2.create(0, 0)),
+            }),
+            frame(
+                0.525,
+                {
+                    [Bones.HandL]: new Pose(v2.create(17, -3.25)),
+                    [Bones.HandR]: new Pose(v2.create(14, 12.25)),
+                    [Bones.MeleeR]: new Pose(v2.create(0, 0))
+                        .rotate(0)
+                        .offset(v2.create(0, 0)),
+                },
+                math.easeInOutSine,
+            ),
+        ],
+        effects: [
+            effect(0.35, "animPlaySound", { sound: "deploy" }),
+            effect(0.8, "animPlaySound", { sound: "deploy" }),
+        ],
     },
     butterflyFlip: {
         keyframes: [

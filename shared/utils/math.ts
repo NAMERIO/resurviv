@@ -83,6 +83,18 @@ export const math = {
         return 1 - Math.pow(1 - e, 4);
     },
 
+    easeInSine(x: number): number {
+        return 1 - Math.cos((x * Math.PI) / 2);
+    },
+
+    easeOutSine(x: number): number {
+        return Math.sin((x * Math.PI) / 2);
+    },
+
+    easeInOutSine(x: number): number {
+        return -(Math.cos(Math.PI * x) - 1) / 2;
+    },
+
     remap(v: number, a: number, b: number, x: number, y: number) {
         const t = math.clamp((v - a) / (b - a), 0.0, 1.0);
         return math.lerp(t, x, y);

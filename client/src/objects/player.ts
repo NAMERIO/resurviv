@@ -2611,17 +2611,10 @@ export class Player implements AbstractObject {
             if (img && img.sprite) {
                 this.meleeSprite.texture = PIXI.Texture.from(img.sprite);
 
-                let pos = img.pos;
-                if (this.m_netData.m_animType === Anim.DeployMelee && img.deployPos) {
-                    pos = img.deployPos;
-                }
-
-                this.meleeSprite.pivot.set(-pos.x, -pos.y);
                 this.meleeSprite.scale.set(
                     img.scale.x / bodyScale,
                     img.scale.y / bodyScale,
                 );
-                this.meleeSprite.rotation = img.rot;
                 this.meleeSprite.tint = img.tint;
                 this.meleeSprite.visible = true;
                 const handRSpriteIdx = this.handRContainer.getChildIndex(
@@ -2637,8 +2630,12 @@ export class Player implements AbstractObject {
                 const handRContainerIdx = this.bodyContainer.getChildIndex(
                     this.handRContainer,
                 );
+                const leftHandOntop =
+                    img.leftHandOntop ||
+                    (this.anim.type === Anim.DeployMelee &&
+                        Animations[this.anim.data.type]?.leftHandOntop);
                 const maxHandRCIdx = math.max(
-                    img.leftHandOntop ? handRContainerIdx + 1 : handRContainerIdx - 1,
+                    leftHandOntop ? handRContainerIdx + 1 : handRContainerIdx - 1,
                     0,
                 );
                 if (
@@ -2953,6 +2950,7 @@ export class Player implements AbstractObject {
         e(this.handRContainer, this.bones[Bones.HandR]);
         e(this.footLContainer, this.bones[Bones.FootL]);
         e(this.footRContainer, this.bones[Bones.FootR]);
+        this.updateMeleeBone();
         const t = GameObjectDefs[this.m_netData.m_activeWeapon] as GunDef;
         if (!this.downed && this.currentAnim() != Anim.Revive && t.type == "gun") {
             if (t.worldImg.leftHandOffset) {
@@ -3234,10 +3232,11 @@ export class Player implements AbstractObject {
                 const meleeDef = GameObjectDefs[
                     this.m_netData.m_activeWeapon
                 ] as MeleeDef;
-                if (!meleeDef.anim?.deploy) {
+                const deployAnim = util.randomItem(meleeDef.anim?.deployAnims ?? []);
+                if (!deployAnim) {
                     return makeAnim("fists", true);
                 }
-                return makeAnim(meleeDef.anim.deploy, false);
+                return makeAnim(deployAnim, false);
             }
             default:
                 return makeAnim("none", false);
@@ -3369,6 +3368,22 @@ export class Player implements AbstractObject {
         }
     }
 
+    updateMeleeBone() {
+        const def = GameObjectDefs[this.m_netData.m_activeWeapon] as MeleeDef | undefined;
+        const img = def?.type === "melee" ? def.worldImg : undefined;
+        if (!img) return;
+
+        const bone = this.bones[Bones.MeleeR];
+        const basePos =
+            this.m_netData.m_animType === Anim.DeployMelee && img.deployPos
+                ? img.deployPos
+                : img.pos;
+        const pos = v2.add(bone.pos, basePos);
+        this.meleeSprite.pivot.set(-pos.x, -pos.y);
+        this.meleeSprite.position.set(-bone.pivot.x, -bone.pivot.y);
+        this.meleeSprite.rotation = img.rot + bone.rot;
+    }
+
     updateMeleeDeployFrames() {
         const def = GameObjectDefs[this.m_netData.m_activeWeapon] as MeleeDef | undefined;
         const img = def?.type === "melee" ? def.worldImg : undefined;
@@ -3489,6 +3504,8 @@ export class Player implements AbstractObject {
             );
             const frameABones = frames[frameAIdx].bones;
             const frameBBones = frames[frameBIdx].bones;
+            const easing = frames[frameBIdx].easing;
+            const lerpT = easing ? easing(t) : t;
             const mirror = this.anim.data.mirror;
             for (let i = 0; i < this.anim.bones.length; i++) {
                 const bones = this.anim.bones[i];
@@ -3498,7 +3515,9 @@ export class Player implements AbstractObject {
                 }
                 if (frameABones[bone] !== undefined && frameBBones[bone] !== undefined) {
                     bones.weight = frameAIdx == frameBIdx ? t : 1;
-                    bones.pose.copy(Pose.lerp(t, frameABones[bone]!, frameBBones[bone]!));
+                    bones.pose.copy(
+                        Pose.lerp(lerpT, frameABones[bone]!, frameBBones[bone]!),
+                    );
                     if (mirror) {
                         bones.pose.pos.y *= -1;
                         bones.pose.pivot.y *= -1;

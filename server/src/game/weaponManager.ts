@@ -217,7 +217,7 @@ export class WeaponManager {
             this.offHand = false;
         }
 
-        if (nextWeaponDef.type === "melee" && nextWeaponDef.anim.deploy) {
+        if (nextWeaponDef.type === "melee" && nextWeaponDef.anim.deployAnims?.length) {
             this.player.playAnim(GameConfig.Anim.DeployMelee, 1);
         }
 
