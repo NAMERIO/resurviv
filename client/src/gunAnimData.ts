@@ -3,9 +3,9 @@ import type { GunDef } from "../../shared/defs/gameObjects/gunDefs";
 import { math } from "../../shared/utils/math";
 import { type Vec2, v2 } from "../../shared/utils/v2";
 import {
+    Animations,
     type AnimDef,
     type AnimImage,
-    Animations,
     Bones,
     effect,
     frame,

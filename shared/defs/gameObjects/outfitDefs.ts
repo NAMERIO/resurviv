@@ -6559,7 +6559,7 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
-        outfitSunPharaoh: defineOutfitSkin("outfitBase", {
+    outfitSunPharaoh: defineOutfitSkin("outfitBase", {
         name: "Sun Pharaoh",
         noDropOnDeath: true,
         moveEmitter: "pharaohParticle",
