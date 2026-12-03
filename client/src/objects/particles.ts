@@ -2432,6 +2432,12 @@ const ParticleDefs: Record<string, ParticleDef> = {
             "part-pharaoh-spark.img",
         ],
     }),
+    headlinerParticle: createSkinTrail({
+        image: ["part-note-01.img", "part-note-02.img"],
+        color: function () {
+            return util.randomItem([0xd3132f, 0xf4c542, 0xffffff]);
+        },
+    }),
     diamondParticle: createSkinTrail({
         image: ["part-armor-diamond-01.img", "part-armor-diamond-02.img"],
     }),
@@ -2707,6 +2713,9 @@ const EmitterDefs: Record<string, EmitterDef> = {
     }),
     pharaohParticle: createSkinTrailEmitter({
         particle: "pharaohParticle",
+    }),
+    headlinerParticle: createSkinTrailEmitter({
+        particle: "headlinerParticle",
     }),
     windwalk: createHealEmitter({
         particle: "leafStim",
