@@ -6559,6 +6559,32 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
+        outfitSunPharaoh: defineOutfitSkin("outfitBase", {
+        name: "Sun Pharaoh",
+        noDropOnDeath: true,
+        moveEmitter: "pharaohParticle",
+
+        rarity: 5,
+        lore: "For those who rule long after the sands settle.",
+
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-sun-pharaoh.img",
+            aboveHand: true,
+            handTint: 0xffffff,
+            handSprite: "player-hands-sun-pharaoh.img",
+            footTint: 0xe8b13c,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-sun-pharaoh.img",
+            frontSpritePos: { x: 0, y: 0 },
+            frontSprite: "player-accessory-sun-pharaoh.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
     outfitCosmicCollide: defineOutfitSkin("outfitBase", {
         name: "Cosmic Collide",
         noDropOnDeath: true,
