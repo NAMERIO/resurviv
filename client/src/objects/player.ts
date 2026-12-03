@@ -2013,6 +2013,7 @@ export class Player implements AbstractObject {
             this.updateVisuals(playerBarn, map);
         }
         this.visualsDirty = false;
+        this.updateMeleeDeployFrames();
 
         this.updateAura(dt, isActivePlayer, activePlayer, camera.m_ppu);
 
@@ -3365,6 +3366,30 @@ export class Player implements AbstractObject {
             };
             slash(-1);
             slash(1);
+        }
+    }
+
+    updateMeleeDeployFrames() {
+        const def = GameObjectDefs[this.m_netData.m_activeWeapon] as MeleeDef | undefined;
+        const img = def?.type === "melee" ? def.worldImg : undefined;
+        if (!img?.deployFrames?.length || !this.meleeSprite.visible) return;
+
+        let sprite = img.sprite;
+        if (this.anim.type === Anim.DeployMelee) {
+            const keyframes = Animations[this.anim.data.type]?.keyframes;
+            const duration = keyframes?.length ? keyframes[keyframes.length - 1].time : 0;
+            const t = duration > 0 ? this.anim.ticker / duration : 1;
+            const idx = math.clamp(
+                Math.floor(t * img.deployFrames.length),
+                0,
+                img.deployFrames.length - 1,
+            );
+            sprite = img.deployFrames[idx];
+        }
+
+        const texture = PIXI.Texture.from(sprite);
+        if (this.meleeSprite.texture !== texture) {
+            this.meleeSprite.texture = texture;
         }
     }
 

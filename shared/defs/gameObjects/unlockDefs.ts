@@ -873,7 +873,6 @@ const _allowedEmotes = [
     "emote_flaggay",
     "emote_flagasexual",
     "emote_flagnonbinary",
-    "emote_uno_2_4",
     // pass 1
     // "emote_bandagedface",
     // "emote_nooblet",
@@ -895,6 +894,8 @@ const _allowedEmotes = [
     // "emote_son",
     // "emote_stop",
     // "emote_tuff",
+    // pass 4
+    //"emote_uno_2_4",
 ];
 
 export interface UnlockDef {

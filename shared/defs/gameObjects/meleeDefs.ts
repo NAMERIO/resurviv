@@ -106,6 +106,7 @@ export interface Img {
     sprite: string;
     pos: Vec2;
     deployPos?: Vec2;
+    deployFrames?: string[];
     rot: number;
     scale: Vec2;
     tint: number;
@@ -403,6 +404,69 @@ const BaseDefs: Record<string, MeleeDef> = {
             scale: {
                 x: 0.35,
                 y: 0.35,
+            },
+            tint: 0xffffff,
+        },
+    },
+    butterfly: {
+        name: "Butterfly Knife",
+        type: "melee",
+        quality: 0,
+        autoAttack: false,
+        switchDelay: 0.25,
+        damage: 24,
+        obstacleDamage: 1,
+        noPotatoSwap: true,
+        noDropOnDeath: true,
+        attack: {
+            offset: {
+                x: 1.35,
+                y: 0,
+            },
+            rad: 0.9,
+            damageTimes: [0.1],
+            cooldownTime: 0.25,
+        },
+        speed: {
+            equip: 1,
+        },
+        anim: {
+            idlePose: "fists",
+            attackAnims: ["cut", "thrust"],
+            deploy: "butterflyFlip",
+        },
+        sound: {
+            pickup: "frag_pickup_01",
+            swing: "knife_swing_01",
+            deploy: "knife_deploy_01",
+            playerHit: "knife_hit_01",
+        },
+        lootImg: {
+            sprite: "loot-melee-butterfly-zero.img",
+            tint: 0xffffff,
+            border: "loot-circle-outer-02.img",
+            borderTint: 0xffffff,
+            scale: 0.36,
+            rot: 0.785,
+        },
+        worldImg: {
+            sprite: "loot-melee-butterfly-zero.img",
+            deployFrames: [
+                ...Array.from(
+                    { length: 24 },
+                    (_, i) =>
+                        `loot-melee-butterfly-zero-flip-${String(i + 1).padStart(2, "0")}.img`,
+                ),
+                "loot-melee-butterfly-zero.img",
+            ],
+            pos: {
+                x: -0.5,
+                y: -28,
+            },
+            rot: 0.785,
+            scale: {
+                x: 0.42,
+                y: 0.42,
             },
             tint: 0xffffff,
         },
@@ -3130,6 +3194,17 @@ const SkinDefs: Record<string, MeleeDef> = {
         },
         worldImg: {
             sprite: "loot-melee-bayonet-rugged.img",
+        },
+    }),
+    butterfly_zero: defineMeleeSkin("butterfly", {
+        name: "Butterfly Zero",
+        rarity: Rarity.Mythic,
+        noPotatoSwap: false,
+        lootImg: {
+            sprite: "loot-melee-butterfly-zero.img",
+        },
+        worldImg: {
+            sprite: "loot-melee-butterfly-zero.img",
         },
     }),
     m9bayonet_rugged: defineMeleeSkin("bayonet", {

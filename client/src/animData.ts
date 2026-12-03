@@ -367,6 +367,23 @@ export const Animations: Record<
         ],
         effects: [],
     },
+    butterflyFlip: {
+        keyframes: [
+            frame(0, {
+                [Bones.HandR]: new Pose(v2.create(11, 14.5)).rotate(-Math.PI * 0.08),
+            }),
+            frame(0.2, {
+                [Bones.HandR]: new Pose(v2.create(12.5, 13.5)).rotate(Math.PI * 0.08),
+            }),
+            frame(0.4, {
+                [Bones.HandR]: new Pose(v2.create(14, 12.5)).rotate(-Math.PI * 0.04),
+            }),
+            frame(0.6, {
+                [Bones.HandR]: new Pose(v2.create(14, 12.25)),
+            }),
+        ],
+        effects: [],
+    },
     hook: {
         keyframes: [
             frame(0, { [Bones.HandR]: new Pose(v2.create(14, 12.25)) }),
