@@ -2398,6 +2398,13 @@ const ParticleDefs: Record<string, ParticleDef> = {
     cosmicParticle: createSkinTrail({
         image: ["part-asteroid-blue.img", "part-asteroid-red.img"],
     }),
+        pharaohParticle: createSkinTrail({
+        image: [
+            "part-pharaoh-ankh.img",
+            "part-pharaoh-bug.img",
+            "part-pharaoh-spark.img",
+        ],
+    }),
     diamondParticle: createSkinTrail({
         image: ["part-armor-diamond-01.img", "part-armor-diamond-02.img"],
     }),
@@ -2670,6 +2677,9 @@ const EmitterDefs: Record<string, EmitterDef> = {
     }),
     cosmicParticle: createSkinTrailEmitter({
         particle: "cosmicParticle",
+    }),
+        pharaohParticle: createSkinTrailEmitter({
+        particle: "pharaohParticle",
     }),
     windwalk: createHealEmitter({
         particle: "leafStim",
