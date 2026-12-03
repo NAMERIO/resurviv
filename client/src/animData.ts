@@ -6,7 +6,7 @@ import { assert } from "../../shared/utils/util";
 import { type Vec2, v2 } from "../../shared/utils/v2";
 import type { AnimCtx, Player } from "./objects/player";
 
-function frame(
+export function frame(
     time: number,
     bones: Partial<Record<Bones, Pose>>,
     easing?: (t: number) => number,
@@ -28,7 +28,7 @@ type AnimKeys = {
         : never;
 }[keyof Player];
 
-function effect<K extends AnimKeys>(
+export function effect<K extends AnimKeys>(
     time: number,
     fn: K,
     args?: Parameters<Player[K]>[1],
@@ -274,19 +274,19 @@ function palmTap(type: string, reach: number) {
     };
 }
 
-export const Animations: Record<
-    string,
-    {
-        keyframes: Array<{
-            time: number;
-            bones: Partial<Record<Bones, Pose>>;
-            easing?: (t: number) => number;
-        }>;
-        effects: Effect[];
-        images?: AnimImage[];
-        leftHandOntop?: boolean;
-    }
-> = {
+export interface AnimDef {
+    keyframes: Array<{
+        time: number;
+        bones: Partial<Record<Bones, Pose>>;
+        easing?: (t: number) => number;
+    }>;
+    effects: Effect[];
+    images?: AnimImage[];
+    leftHandOntop?: boolean;
+    hideGunMag?: { start: number; end: number };
+}
+
+export const Animations: Record<string, AnimDef> = {
     none: {
         keyframes: [],
         effects: [],

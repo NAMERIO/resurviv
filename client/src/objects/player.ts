@@ -44,6 +44,7 @@ import type { River } from "../../../shared/utils/river";
 import { util } from "../../../shared/utils/util";
 import { type Vec2, v2 } from "../../../shared/utils/v2";
 import { Animations, Bones, IdlePoses, Pose } from "../animData";
+import { gunCycleAnimName, gunReloadAnimName, isGunAnim } from "../gunAnimData";
 import type { AudioManager } from "../audioManager";
 import type { Camera } from "../camera";
 import type { DebugRenderOpts } from "../config";
@@ -885,9 +886,10 @@ export class Player implements AbstractObject {
 
         if (fullUpdate) {
             const actionChanged = data.actionSeq !== this.m_action.seq;
-            const wasPlayingBazookaReload =
+            const wasPlayingReloadAnim =
                 this.currentAnim() === Anim.ChangePose &&
-                this.anim.data.type === "bazooka_reload";
+                (this.anim.data.type === "bazooka_reload" ||
+                    isGunAnim(this.anim.data.type));
             this.m_netData.m_outfit = data.outfit;
             this.m_netData.m_meleeSkin = data.meleeSkin;
             this.m_netData.m_backpack = data.backpack;
@@ -931,7 +933,7 @@ export class Player implements AbstractObject {
             }
 
             this.m_netData.m_perks = data.perks;
-            if (actionChanged && wasPlayingBazookaReload) {
+            if (actionChanged && wasPlayingReloadAnim) {
                 this.playAnim(Anim.None, data.animSeq);
             }
             if (data.animSeq != this.anim.seq) {
@@ -949,6 +951,17 @@ export class Player implements AbstractObject {
                         data.actionType === Action.ReloadAlt);
                 if (isBazookaReload) {
                     this.playAnimation(Anim.ChangePose, data.actionSeq, "bazooka_reload");
+                } else if (
+                    data.actionType === Action.Reload ||
+                    data.actionType === Action.ReloadAlt
+                ) {
+                    const reloadAnim = gunReloadAnimName(
+                        data.actionItem,
+                        data.actionType === Action.ReloadAlt,
+                    );
+                    if (reloadAnim) {
+                        this.playAnimation(Anim.ChangePose, this.anim.seq, reloadAnim);
+                    }
                 }
             }
             this.visualsDirty = true;
@@ -1977,6 +1990,13 @@ export class Player implements AbstractObject {
             particleBarn,
         };
         this.updateAnim(dt, xe);
+        if (
+            this.currentAnim() === Anim.ChangePose &&
+            isGunAnim(this.anim.data.type) &&
+            this.anim.data.type.split(":")[1] !== this.m_netData.m_activeWeapon
+        ) {
+            this.playAnim(Anim.None, this.anim.seq);
+        }
         if (this.currentAnim() == Anim.None) {
             this.throwableState = "equip";
         }
@@ -2952,6 +2972,7 @@ export class Player implements AbstractObject {
         e(this.footLContainer, this.bones[Bones.FootL]);
         e(this.footRContainer, this.bones[Bones.FootR]);
         this.updateMeleeBone();
+        this.updateGunMag();
         const t = GameObjectDefs[this.m_netData.m_activeWeapon] as GunDef;
         if (!this.downed && this.currentAnim() != Anim.Revive && t.type == "gun") {
             if (t.worldImg.leftHandOffset) {
@@ -3391,6 +3412,27 @@ export class Player implements AbstractObject {
         this.meleeSprite.rotation = img.rot + bone.rot;
     }
 
+    updateGunMag() {
+        const def = GameObjectDefs[this.m_netData.m_activeWeapon] as GunDef | undefined;
+        if (def?.type !== "gun" || !def.worldImg.magImg) return;
+
+        const hide =
+            this.currentAnim() === Anim.ChangePose
+                ? Animations[this.anim.data.type]?.hideGunMag
+                : undefined;
+        this.gunRSprites.gunMag.visible =
+            !hide || this.anim.ticker < hide.start || this.anim.ticker > hide.end;
+    }
+
+    playGunCycleAnim(type: string) {
+        if (this.currentAnim() !== Anim.None) return;
+        if (this.m_netData.m_activeWeapon !== type) return;
+        const cycleAnim = gunCycleAnimName(type);
+        if (cycleAnim) {
+            this.playAnimation(Anim.ChangePose, this.anim.seq, cycleAnim);
+        }
+    }
+
     updateMeleeDeployFrames() {
         const def = GameObjectDefs[this.m_netData.m_activeWeapon] as MeleeDef | undefined;
         const img = def?.type === "melee" ? def.worldImg : undefined;
@@ -3592,6 +3634,47 @@ export class Player implements AbstractObject {
                 layer: this.layer,
                 filter: "muffled",
             });
+        }
+    }
+
+    animDropMag(animCtx: Partial<AnimCtx>, args: { sprite: string; fromGrip?: boolean }) {
+        const hand = args.fromGrip ? this.handRContainer : this.handLContainer;
+        const bodyScale = this.m_bodyRad / GameConfig.player.radius;
+        const toWorld = bodyScale / 16;
+        const angle = Math.atan2(this.m_dir.y, this.m_dir.x);
+        const offset = v2.rotate(
+            v2.create(hand.position.x * toWorld, -hand.position.y * toWorld),
+            angle,
+        );
+        const vel = v2.rotate(
+            v2.create(util.random(-2, -0.5), -util.random(2.5, 4)),
+            angle,
+        );
+        animCtx.particleBarn?.addParticle(
+            `droppedMag:${args.sprite}`,
+            this.renderLayer,
+            v2.add(this.m_pos, offset),
+            vel,
+            bodyScale,
+            -angle - Math.PI / 2 + util.random(-0.3, 0.3),
+            null,
+            this.renderZOrd - 1,
+        );
+    }
+
+    animEjectCasings(animCtx: Partial<AnimCtx>, args: { count: number }) {
+        if (!animCtx.particleBarn) return;
+        for (let i = 0; i < args.count; i++) {
+            createCasingParticle(
+                this.m_netData.m_activeWeapon,
+                Math.PI * 0.5 + util.random(-0.6, 0.6),
+                util.random(0.4, 0.8),
+                this.m_pos,
+                this.m_dir,
+                this.renderLayer,
+                this.renderZOrd + 1,
+                animCtx.particleBarn,
+            );
         }
     }
 

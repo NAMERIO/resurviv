@@ -3,6 +3,7 @@ import { math } from "../../../shared/utils/math";
 import { type DeepPartial, util } from "../../../shared/utils/util";
 import { type Vec2, v2 } from "../../../shared/utils/v2";
 import type { Camera } from "../camera";
+import { DroppedMagSprites } from "../gunAnimData";
 import { graphicsSettings } from "../graphics";
 import type { Map } from "../map";
 import type { Renderer } from "../renderer";
@@ -881,7 +882,33 @@ function createSkinTrail(overrides: DeepPartial<ParticleDef>): ParticleDef {
     return util.mergeDeep(baseDef, overrides);
 }
 
+function createDroppedMag(image: string): ParticleDef {
+    return {
+        image: [image],
+        life: new Range(2.5, 3),
+        drag: new Range(5, 6),
+        rotVel: new Range(-Math.PI * 2, Math.PI * 2),
+        scale: {
+            start: 0.25,
+            end: 0.25,
+            lerp: new Range(0, 1),
+        },
+        alpha: {
+            start: 1,
+            end: 0,
+            lerp: new Range(0.8, 1),
+        },
+        color: 0xffffff,
+    };
+}
+
 const ParticleDefs: Record<string, ParticleDef> = {
+    ...Object.fromEntries(
+        DroppedMagSprites.map((sprite) => [
+            `droppedMag:${sprite}`,
+            createDroppedMag(sprite),
+        ]),
+    ),
     archwayBreak: createLargeBreak({
         scale: {
             start: new Range(0.2, 0.35),
@@ -2398,7 +2425,7 @@ const ParticleDefs: Record<string, ParticleDef> = {
     cosmicParticle: createSkinTrail({
         image: ["part-asteroid-blue.img", "part-asteroid-red.img"],
     }),
-        pharaohParticle: createSkinTrail({
+    pharaohParticle: createSkinTrail({
         image: [
             "part-pharaoh-ankh.img",
             "part-pharaoh-bug.img",
@@ -2678,7 +2705,7 @@ const EmitterDefs: Record<string, EmitterDef> = {
     cosmicParticle: createSkinTrailEmitter({
         particle: "cosmicParticle",
     }),
-        pharaohParticle: createSkinTrailEmitter({
+    pharaohParticle: createSkinTrailEmitter({
         particle: "pharaohParticle",
     }),
     windwalk: createHealEmitter({

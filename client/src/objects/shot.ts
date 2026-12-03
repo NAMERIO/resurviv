@@ -226,6 +226,10 @@ export class ShotBarn {
                             );
                         }
 
+                        if (weaponDef.fireMode == "single" && weaponDef.pullDelay) {
+                            player.playGunCycleAnim(shot.weaponType);
+                        }
+
                         // Hands and gun recoil
                         const leftHand = shot.offhand || !weaponDef.isDual;
                         const rightHand = !shot.offhand || !weaponDef.isDual;
