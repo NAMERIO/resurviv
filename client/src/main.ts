@@ -44,6 +44,7 @@ import { math } from "../../shared/utils/math";
 import { Account } from "./account";
 import { type GoogleH5AdPlacementInfo, googleH5Ads } from "./ads/googleH5Ads";
 import { Ambiance } from "./ambiance";
+import { antiCheat } from "./antiCheat";
 import { api } from "./api";
 import { AudioManager } from "./audioManager";
 import { ConfigManager, type ConfigType } from "./config";
@@ -4553,6 +4554,14 @@ export class Application {
             this.game.free();
         }
 
+        antiCheat.setMatch({
+            gameId: matchData.gameId,
+            region:
+                (this.teamMenu.active && this.teamMenu.roomData.region) ||
+                this.config.get("region"),
+            playerName: this.config.get("playerName"),
+        });
+
         const hosts = matchData.hosts || [];
         const urls: string[] = [];
         for (let i = 0; i < hosts.length; i++) {
@@ -4859,7 +4868,9 @@ export class Application {
 }
 
 await prepareNativeClient();
+antiCheat.start();
 const App = new Application();
+antiCheat.setMatch({ region: App.config.get("region") });
 if (isNativeMobile()) {
     void import("./native").then(({ attachNativeApp }) =>
         attachNativeApp(

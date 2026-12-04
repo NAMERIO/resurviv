@@ -327,6 +327,11 @@ export interface ConfigType {
          * Webhook URL to log tournament GP bets.
          */
         tournamentBets?: string;
+
+        /**
+         * Webhook URL for client anti-cheat reports (hooked functions, injected scripts, x-ray).
+         */
+        cheatReports?: string;
     };
 
     /**

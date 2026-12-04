@@ -24,6 +24,7 @@ import { math } from "../../shared/utils/math";
 import { util } from "../../shared/utils/util";
 import { type Vec2, v2 } from "../../shared/utils/v2";
 import type { Ambiance } from "./ambiance";
+import { antiCheat } from "./antiCheat";
 import type { AudioManager } from "./audioManager";
 import { Camera } from "./camera";
 import type { ConfigManager, DebugRenderOpts } from "./config";
@@ -449,6 +450,7 @@ export class Game {
                         this.onQuit(errMsg);
                     }
                 };
+                antiCheat.watchSocket(this.m_ws);
             } catch (err) {
                 console.error(err);
                 this.connecting = false;
@@ -709,6 +711,7 @@ export class Game {
         const activePlayer = this.m_playerBarn.getPlayerById(this.m_activeId);
         if (!activePlayer) return;
         this.m_activePlayer = activePlayer;
+        antiCheat.checkRender(this);
         if (
             this.m_uiManager.perkMenuMode &&
             this.m_uiManager.roleMenuActive &&
@@ -4184,6 +4187,11 @@ export class Game {
                 msg.deserialize(stream);
                 this.onJoin();
                 this.teamMode = msg.teamMode;
+                antiCheat.setMatch({
+                    teamMode: msg.teamMode,
+                    matchStart: Date.now(),
+                    playerId: msg.playerId,
+                });
                 this.m_arenaPrivate = !!msg.arenaPrivate;
                 this.m_spectatorOnly = !!msg.spectatorOnly;
                 this.m_privateMiniGame = msg.miniGame;

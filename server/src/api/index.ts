@@ -3,6 +3,7 @@ import { createNodeWebSocket } from "@hono/node-ws";
 import { Cron } from "croner";
 import { randomUUID } from "crypto";
 import { Hono, type Context as HonoContext, type Next } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { getCookie } from "hono/cookie";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
@@ -16,6 +17,7 @@ import {
 } from "../../../shared/types/api";
 import { Config } from "../config";
 import { startBundleRotationLogging } from "../utils/bundleLogging";
+import { postCheatReport, zCheatReport } from "../utils/cheatReports";
 import { GIT_VERSION } from "../utils/gitRevision";
 import { getFindGamePlayerData } from "../utils/playerData";
 import {
@@ -31,7 +33,7 @@ import { authMiddleware, rateLimitMiddleware, validateParams } from "./auth/midd
 import type { SessionTableSelect, UsersTableSelect } from "./db/schema";
 import { ClanRouter } from "./routes/clan/ClanRouter";
 import { NewsRouter } from "./routes/NewsRouter";
-import { cleanupOldLogs, isBanned } from "./routes/private/ModerationRouter";
+import { cleanupOldLogs, hashIp, isBanned } from "./routes/private/ModerationRouter";
 import { PrivateRouter } from "./routes/private/private";
 import { StatsRouter } from "./routes/stats/StatsRouter";
 import { TournamentRouter } from "./routes/tournament/TournamentRouter";
@@ -312,6 +314,45 @@ app.post(
         }
 
         logErrorToWebhook("client", content, stackTrace);
+
+        return c.json({ success: true }, 200);
+    },
+);
+
+app.post(
+    "/api/report_cheat",
+    bodyLimit({
+        maxSize: 1024 * 1024,
+        onError: (c) => c.json({ error: "too_large" }, 413),
+    }),
+    rateLimitMiddleware(4, 10 * 60 * 1000),
+    validateParams(zCheatReport),
+    async (c) => {
+        const ip = getHonoIp(c, Config.apiServer.proxyIPHeader);
+        if (!ip) {
+            return c.json({ error: "invalid_ip" }, 500);
+        }
+
+        let user: UsersTableSelect | null = null;
+        const sessionId = getCookie(c, "session") ?? null;
+        if (sessionId && Config.database.enabled) {
+            try {
+                user = (await validateSessionToken(sessionId)).user;
+            } catch {
+                user = null;
+            }
+        }
+
+        if (user && Config.debug.developerSlugs.includes(user.slug)) {
+            return c.json({ success: true }, 200);
+        }
+
+        void postCheatReport(c.req.valid("json"), {
+            encodedIp: hashIp(ip),
+            userId: user?.id,
+            username: user?.username,
+            slug: user?.slug,
+        });
 
         return c.json({ success: true }, 200);
     },
