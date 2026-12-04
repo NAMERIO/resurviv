@@ -86,9 +86,9 @@ function evidenceFor(d: Detection) {
         case "hooked_function":
             if (/WebSocket/.test(d.detail)) return SOCKET_EVIDENCE;
             if (/Canvas|WebGL|getContext|requestAnimationFrame/.test(d.detail))
-                return "A script hooked into how the game draws the screen";
+                return "A script with cheat words in it hooked into how the game draws the screen";
             if (/Math|performance|Date/.test(d.detail))
-                return "A script changed the game's math or timing (used by aim and speed cheats)";
+                return "A script with cheat words in it changed the game's math or timing";
             return "A script changed parts of the game's code";
         case "userscript_stack": {
             const name = scriptNameOf(d);
@@ -118,8 +118,6 @@ function cheatFeatures(detections: Detection[]) {
         if (d.check === "hooked_socket") found.add(aimbot);
         if (d.check === "hooked_function" && /WebSocket/.test(d.detail))
             found.add(aimbot);
-        if (d.check === "hooked_function" && /Canvas|WebGL/.test(d.detail))
-            found.add(esp);
         if (d.check === "overlay_canvas") found.add(esp);
         if (d.check === "xray") found.add(xray);
     }

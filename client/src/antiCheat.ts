@@ -51,14 +51,14 @@ const HOOK_TARGETS: Array<[string, () => unknown, boolean]> = [
     ["Array.prototype.push", () => Array.prototype.push, true],
     ["Object.defineProperty", () => Object.defineProperty, true],
     ["Object.keys", () => Object.keys, true],
-    ["window.requestAnimationFrame", () => window.requestAnimationFrame, true],
-    ["performance.now", () => performance.now, true],
-    ["Date.now", () => Date.now, true],
+    ["window.requestAnimationFrame", () => window.requestAnimationFrame, false],
+    ["performance.now", () => performance.now, false],
+    ["Date.now", () => Date.now, false],
     ["Math.atan2", () => Math.atan2, true],
     [
         "HTMLCanvasElement.prototype.getContext",
         () => HTMLCanvasElement.prototype.getContext,
-        true,
+        false,
     ],
     ...(
         [
@@ -76,7 +76,7 @@ const HOOK_TARGETS: Array<[string, () => unknown, boolean]> = [
             [
                 `CanvasRenderingContext2D.prototype.${name}`,
                 () => CanvasRenderingContext2D.prototype[name],
-                true,
+                false,
             ] as [string, () => unknown, boolean],
     ),
     ...(
@@ -87,12 +87,12 @@ const HOOK_TARGETS: Array<[string, () => unknown, boolean]> = [
                 [
                     `WebGLRenderingContext.prototype.${name}`,
                     () => window.WebGLRenderingContext?.prototype[name],
-                    true,
+                    false,
                 ],
                 [
                     `WebGL2RenderingContext.prototype.${name}`,
                     () => window.WebGL2RenderingContext?.prototype[name],
-                    true,
+                    false,
                 ],
             ] as Array<[string, () => unknown, boolean]>,
     ),
@@ -131,6 +131,267 @@ function visibleText(root: Node) {
     return parts.join(" ").replace(/\s+/g, " ").trim();
 }
 
+const XHTML = "http://www.w3.org/1999/xhtml";
+const SKIP_TAGS = new Set([
+    "SCRIPT",
+    "STYLE",
+    "LINK",
+    "META",
+    "NOSCRIPT",
+    "TEMPLATE",
+    "IFRAME",
+    "OBJECT",
+    "EMBED",
+    "VIDEO",
+    "AUDIO",
+]);
+const SIDES = ["top", "right", "bottom", "left"];
+const STYLE_PROPS = [
+    "display",
+    "position",
+    ...SIDES,
+    "z-index",
+    "box-sizing",
+    "width",
+    "height",
+    "min-width",
+    "min-height",
+    "max-width",
+    "max-height",
+    ...SIDES.map((side) => `margin-${side}`),
+    ...SIDES.map((side) => `padding-${side}`),
+    ...SIDES.flatMap((side) => [
+        `border-${side}-width`,
+        `border-${side}-style`,
+        `border-${side}-color`,
+    ]),
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-collapse",
+    "overflow-x",
+    "overflow-y",
+    "opacity",
+    "visibility",
+    "transform",
+    "transform-origin",
+    "background-color",
+    "background-image",
+    "background-size",
+    "background-position",
+    "background-repeat",
+    "background-clip",
+    "color",
+    "font-family",
+    "font-size",
+    "font-weight",
+    "font-style",
+    "line-height",
+    "letter-spacing",
+    "text-align",
+    "text-transform",
+    "text-decoration-line",
+    "text-shadow",
+    "text-overflow",
+    "white-space",
+    "word-break",
+    "vertical-align",
+    "flex-direction",
+    "flex-wrap",
+    "flex-grow",
+    "flex-shrink",
+    "flex-basis",
+    "justify-content",
+    "align-items",
+    "align-self",
+    "align-content",
+    "order",
+    "row-gap",
+    "column-gap",
+    "grid-template-columns",
+    "grid-template-rows",
+    "grid-column-start",
+    "grid-column-end",
+    "grid-row-start",
+    "grid-row-end",
+    "box-shadow",
+    "filter",
+    "backdrop-filter",
+    "clip-path",
+    "mask-image",
+    "-webkit-mask-image",
+    "object-fit",
+    "float",
+    "clear",
+    "list-style-type",
+    "outline-width",
+    "outline-style",
+    "outline-color",
+    "image-rendering",
+    "mix-blend-mode",
+    "-webkit-text-stroke-width",
+    "-webkit-text-stroke-color",
+];
+const URL_PATTERN = /url\(\s*["']?([^"')]+)["']?\s*\)/g;
+const urlCache = new Map<string, string>();
+
+function styleText(style: CSSStyleDeclaration, urls: Set<string>) {
+    let css = "";
+    for (const prop of STYLE_PROPS) {
+        const value = style.getPropertyValue(prop);
+        if (!value) continue;
+        css += `${prop}:${value};`;
+        if (value.includes("url(")) {
+            for (const match of value.matchAll(URL_PATTERN)) urls.add(match[1]);
+        }
+    }
+    return css;
+}
+
+function canvasImage(canvas: HTMLCanvasElement) {
+    try {
+        return canvas.toDataURL("image/png");
+    } catch {
+        return "";
+    }
+}
+
+function clonePseudo(el: Element, pseudo: "::before" | "::after", urls: Set<string>) {
+    const style = getComputedStyle(el, pseudo);
+    const content = style.content;
+    if (!content || content === "none" || content === "normal") return null;
+    if (style.display === "none") return null;
+    const span = document.createElementNS(XHTML, "span");
+    span.setAttribute("style", styleText(style, urls));
+    const text = /^"(.*)"$/s.exec(content)?.[1];
+    if (text) span.textContent = text.replace(/\\(.)/g, "$1");
+    return span;
+}
+
+function clonePage(
+    node: Node,
+    urls: Set<string>,
+    replace: Map<Element, string>,
+): Node | null {
+    if (node.nodeType === Node.TEXT_NODE) {
+        return document.createTextNode(node.textContent ?? "");
+    }
+    if (!(node instanceof Element) || SKIP_TAGS.has(node.tagName)) return null;
+    const style = getComputedStyle(node);
+    if (style.display === "none") return null;
+    const css = styleText(style, urls);
+
+    if (node instanceof SVGElement) {
+        const svg = node.cloneNode(true) as Element;
+        svg.setAttribute("style", css);
+        return svg;
+    }
+
+    let out: Element;
+    if (node instanceof HTMLCanvasElement || node instanceof HTMLImageElement) {
+        out = document.createElementNS(XHTML, "img");
+        const src =
+            replace.get(node) ??
+            (node instanceof HTMLCanvasElement
+                ? canvasImage(node)
+                : node.currentSrc || node.src);
+        if (src) {
+            out.setAttribute("src", src);
+            if (!src.startsWith("data:")) urls.add(src);
+        }
+        out.setAttribute("style", css);
+        return out;
+    }
+
+    out = document.createElementNS(XHTML, node.tagName.toLowerCase());
+    out.setAttribute("style", css);
+    if (node instanceof HTMLInputElement) out.setAttribute("value", node.value);
+    const before = clonePseudo(node, "::before", urls);
+    if (before) out.appendChild(before);
+    const children = node.shadowRoot ? node.shadowRoot.childNodes : node.childNodes;
+    for (const child of Array.from(children)) {
+        const nodes =
+            child instanceof HTMLSlotElement
+                ? child.assignedNodes({ flatten: true })
+                : [child];
+        for (const item of nodes) {
+            const copy = clonePage(item, urls, replace);
+            if (copy) out.appendChild(copy);
+        }
+    }
+    const after = clonePseudo(node, "::after", urls);
+    if (after) out.appendChild(after);
+    return out;
+}
+
+async function inlineUrl(url: string) {
+    const cached = urlCache.get(url);
+    if (cached !== undefined) return cached;
+    let data = "";
+    try {
+        const absolute = new URL(url, location.href);
+        if (absolute.origin === location.origin) {
+            const res = await fetch(absolute.href);
+            const blob = await res.blob();
+            if (res.ok && blob.size < 400000) {
+                data = await new Promise<string>((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(String(reader.result));
+                    reader.onerror = () => resolve("");
+                    reader.readAsDataURL(blob);
+                });
+            }
+        }
+    } catch {}
+    urlCache.set(url, data);
+    return data;
+}
+
+function escapeXml(text: string) {
+    return text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+function allCanvases() {
+    const found: HTMLCanvasElement[] = [];
+    const visit = (root: Document | ShadowRoot) => {
+        for (const el of Array.from(root.querySelectorAll("*"))) {
+            if (el instanceof HTMLCanvasElement) found.push(el);
+            if (el.shadowRoot) visit(el.shadowRoot);
+        }
+    };
+    visit(document);
+    return found;
+}
+
+function drawCursor(ctx: CanvasRenderingContext2D, x: number, y: number) {
+    ctx.save();
+    ctx.lineCap = "round";
+    for (const [color, width] of [
+        ["rgba(0,0,0,0.85)", 4],
+        ["#ffffff", 2],
+    ] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.arc(x, y, 9, 0, Math.PI * 2);
+        ctx.moveTo(x - 15, y);
+        ctx.lineTo(x - 5, y);
+        ctx.moveTo(x + 5, y);
+        ctx.lineTo(x + 15, y);
+        ctx.moveTo(x, y - 15);
+        ctx.lineTo(x, y - 5);
+        ctx.moveTo(x, y + 5);
+        ctx.lineTo(x, y + 15);
+        ctx.stroke();
+    }
+    ctx.fillStyle = "#ff2d2d";
+    ctx.beginPath();
+    ctx.arc(x, y, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
 function cheatWords(text: string) {
     const words = new Set<string>();
     for (const match of text.matchAll(new RegExp(CHEAT_TEXT.source, "gi"))) {
@@ -165,6 +426,7 @@ class AntiCheat {
     private game: Game | null = null;
     private lastGameFrame = 0;
     private firstPendingAt = 0;
+    private mouse: { x: number; y: number } | null = null;
 
     start() {
         if (this.started) return;
@@ -205,6 +467,14 @@ class AntiCheat {
             const reason = e.reason as Error | undefined;
             this.inspectStack(reason?.stack ?? "", "rejection");
         });
+
+        window.addEventListener(
+            "pointermove",
+            (e) => {
+                if (e.isTrusted) this.mouse = { x: e.clientX, y: e.clientY };
+            },
+            { capture: true, passive: true },
+        );
 
         this.scan();
         setInterval(() => this.scan(), SCAN_INTERVAL);
@@ -519,22 +789,27 @@ class AntiCheat {
         this.add({ check: "overlay_canvas", detail, strong: true });
     }
 
-    private snapshot(game: Game) {
+    private async snapshot(game: Game | null) {
         try {
             const width = window.innerWidth;
             const height = window.innerHeight;
             const scale = Math.min(1, SCREENSHOT_SIZE / Math.max(width, height, 1));
-            const copy = document.createElement("canvas");
-            copy.width = Math.max(1, Math.round(width * scale));
-            copy.height = Math.max(1, Math.round(height * scale));
-            const ctx = copy.getContext("2d");
-            if (!ctx) return undefined;
-            ctx.fillStyle = "#1b1b1f";
-            ctx.fillRect(0, 0, copy.width, copy.height);
+            const outWidth = Math.max(1, Math.round(width * scale));
+            const outHeight = Math.max(1, Math.round(height * scale));
+            const makeCanvas = () => {
+                const canvas = document.createElement("canvas");
+                canvas.width = outWidth;
+                canvas.height = outHeight;
+                const ctx = canvas.getContext("2d")!;
+                ctx.fillStyle = "#1b1b1f";
+                ctx.fillRect(0, 0, outWidth, outHeight);
+                return { canvas, ctx };
+            };
 
+            const fallback = makeCanvas();
             const drawAt = (source: HTMLCanvasElement) => {
                 const rect = source.getBoundingClientRect();
-                ctx.drawImage(
+                fallback.ctx.drawImage(
                     source,
                     rect.left * scale,
                     rect.top * scale,
@@ -543,12 +818,23 @@ class AntiCheat {
                 );
             };
 
-            const view = game.m_pixi.view as HTMLCanvasElement;
-            try {
-                game.m_pixi.renderer.render(game.m_pixi.stage);
-                drawAt(view);
-            } catch {}
-            for (const canvas of Array.from(document.querySelectorAll("canvas"))) {
+            const replace = new Map<Element, string>();
+            const view = game?.m_pixi.view as HTMLCanvasElement | undefined;
+            if (game && view) {
+                try {
+                    game.m_pixi.renderer.render(game.m_pixi.stage);
+                    drawAt(view);
+                    const rect = view.getBoundingClientRect();
+                    const frame = document.createElement("canvas");
+                    frame.width = Math.max(1, Math.round(rect.width * scale));
+                    frame.height = Math.max(1, Math.round(rect.height * scale));
+                    frame
+                        .getContext("2d")!
+                        .drawImage(view, 0, 0, frame.width, frame.height);
+                    replace.set(view, frame.toDataURL("image/jpeg", 0.9));
+                } catch {}
+            }
+            for (const canvas of allCanvases()) {
                 if (canvas === view || canvas.matches(OWN_CANVAS_SELECTOR)) continue;
                 if (!canvas.isConnected || canvas.width === 0 || canvas.height === 0)
                     continue;
@@ -559,8 +845,51 @@ class AntiCheat {
                 } catch {}
             }
 
+            const urls = new Set<string>();
+            let page: Node | null = null;
+            try {
+                page = clonePage(document.body, urls, replace);
+            } catch {}
+            const mouse = this.mouse;
+
+            let result = fallback;
+            if (page) {
+                try {
+                    const inlined = new Map<string, string>();
+                    await Promise.race([
+                        Promise.all(
+                            [...urls].slice(0, 150).map(async (url) => {
+                                inlined.set(url, await inlineUrl(url));
+                            }),
+                        ),
+                        new Promise((resolve) => setTimeout(resolve, 4000)),
+                    ]);
+                    const root = document.createElementNS(XHTML, "div");
+                    root.setAttribute(
+                        "style",
+                        `position:relative;overflow:hidden;width:${width}px;height:${height}px;background:#1b1b1f;`,
+                    );
+                    root.appendChild(page);
+                    let markup = new XMLSerializer().serializeToString(root);
+                    for (const [url, data] of inlined) {
+                        if (!data) continue;
+                        markup = markup.split(escapeXml(url)).join(data);
+                    }
+                    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject x="0" y="0" width="100%" height="100%">${markup}</foreignObject></svg>`;
+                    const img = new Image();
+                    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+                    await img.decode();
+                    const rendered = makeCanvas();
+                    rendered.ctx.drawImage(img, 0, 0, outWidth, outHeight);
+                    rendered.ctx.getImageData(0, 0, 1, 1);
+                    result = rendered;
+                } catch {}
+            }
+
+            if (mouse) drawCursor(result.ctx, mouse.x * scale, mouse.y * scale);
+
             for (const quality of [0.8, 0.6, 0.4]) {
-                const url = copy.toDataURL("image/jpeg", quality);
+                const url = result.canvas.toDataURL("image/jpeg", quality);
                 if (url.length < SCREENSHOT_MAX_CHARS) return url;
             }
             return undefined;
@@ -629,12 +958,16 @@ class AntiCheat {
             }, 1000);
             return;
         }
-        const screenshot = inMatch && this.game ? this.snapshot(this.game) : undefined;
+        const snapshot = this.snapshot(inMatch ? this.game : null);
 
         this.detections.clear();
         for (const [key] of pending) this.reported.add(key);
         this.reportsSent++;
 
+        void snapshot.then((screenshot) => this.send(pending, screenshot));
+    }
+
+    private send(pending: Array<[string, Detection]>, screenshot: string | undefined) {
         const body = {
             context: {
                 ...this.context,
