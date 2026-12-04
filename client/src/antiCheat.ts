@@ -116,6 +116,7 @@ const MAX_REPORTS = 4;
 const SCAN_INTERVAL = 5000;
 const RENDER_CHECK_INTERVAL = 3000;
 const MENU_WAIT = 30000;
+const MATCH_REPORT_DELAY = 8000;
 const IN_MATCH_WINDOW = 2000;
 const SCREENSHOT_SIZE = 960;
 const SCREENSHOT_MAX_CHARS = 550000;
@@ -233,6 +234,24 @@ const STYLE_PROPS = [
     "-webkit-text-stroke-width",
     "-webkit-text-stroke-color",
 ];
+const earlyShadowRoots = (
+    window as unknown as { __shadowRoots?: WeakMap<Element, ShadowRoot> }
+).__shadowRoots;
+const shadowRoots = earlyShadowRoots ?? new WeakMap<Element, ShadowRoot>();
+if (!earlyShadowRoots)
+    try {
+        const attachShadow = Element.prototype.attachShadow;
+        Element.prototype.attachShadow = function (this: Element, init: ShadowRootInit) {
+            const root = attachShadow.call(this, init);
+            shadowRoots.set(this, root);
+            return root;
+        };
+    } catch {}
+
+function shadowOf(el: Element) {
+    return el.shadowRoot ?? shadowRoots.get(el) ?? null;
+}
+
 const URL_PATTERN = /url\(\s*["']?([^"')]+)["']?\s*\)/g;
 const urlCache = new Map<string, string>();
 
@@ -309,7 +328,8 @@ function clonePage(
     if (node instanceof HTMLInputElement) out.setAttribute("value", node.value);
     const before = clonePseudo(node, "::before", urls);
     if (before) out.appendChild(before);
-    const children = node.shadowRoot ? node.shadowRoot.childNodes : node.childNodes;
+    const shadow = shadowOf(node);
+    const children = shadow ? shadow.childNodes : node.childNodes;
     for (const child of Array.from(children)) {
         const nodes =
             child instanceof HTMLSlotElement
@@ -357,7 +377,8 @@ function allCanvases() {
     const visit = (root: Document | ShadowRoot) => {
         for (const el of Array.from(root.querySelectorAll("*"))) {
             if (el instanceof HTMLCanvasElement) found.push(el);
-            if (el.shadowRoot) visit(el.shadowRoot);
+            const shadow = shadowOf(el);
+            if (shadow) visit(shadow);
         }
     };
     visit(document);
@@ -412,6 +433,7 @@ class AntiCheat {
         Function.prototype.toString.call(fn);
     private sendFetch: typeof fetch = (...args) => window.fetch(...args);
     private detections = new Map<string, Detection>();
+    private history = new Map<string, Detection>();
     private reported = new Set<string>();
     private reportsSent = 0;
     private sendTimer = 0;
@@ -482,6 +504,22 @@ class AntiCheat {
 
     setMatch(context: ReportContext) {
         this.context = { ...this.context, ...context };
+        if (context.matchStart) this.newMatch();
+    }
+
+    private newMatch() {
+        this.reported.clear();
+        this.reportsSent = 0;
+        for (const [key, detection] of this.history) {
+            if (!this.detections.has(key)) this.detections.set(key, { ...detection });
+        }
+        if (![...this.detections.values()].some((d) => d.strong)) return;
+        this.firstPendingAt = Date.now();
+        window.clearTimeout(this.sendTimer);
+        this.sendTimer = window.setTimeout(() => {
+            this.sendTimer = 0;
+            this.flush();
+        }, MATCH_REPORT_DELAY);
     }
 
     watchSocket(ws: WebSocket) {
@@ -669,13 +707,14 @@ class AntiCheat {
             });
         }
 
-        for (const canvas of Array.from(document.querySelectorAll("canvas"))) {
+        for (const canvas of allCanvases()) {
             this.inspectCanvas(canvas);
         }
 
         for (const el of Array.from(document.body?.children ?? [])) {
-            if (el.shadowRoot) {
-                const text = visibleText(el.shadowRoot);
+            const shadow = shadowOf(el);
+            if (shadow) {
+                const text = visibleText(shadow);
                 const words = cheatWords(text);
                 if (words.length) {
                     this.add({
@@ -922,6 +961,7 @@ class AntiCheat {
         detection.detail = detection.detail.slice(0, 500);
         if (detection.code) detection.code = clip(detection.code, CODE_LIMIT);
         const key = `${detection.check}|${detection.detail}`;
+        if (!this.history.has(key)) this.history.set(key, { ...detection });
         if (this.detections.has(key) || this.reported.has(key)) return;
         if (!this.detections.size) this.firstPendingAt = Date.now();
         this.detections.set(key, detection);

@@ -325,7 +325,7 @@ app.post(
         maxSize: 1024 * 1024,
         onError: (c) => c.json({ error: "too_large" }, 413),
     }),
-    rateLimitMiddleware(4, 10 * 60 * 1000),
+    rateLimitMiddleware(12, 10 * 60 * 1000),
     validateParams(zCheatReport),
     async (c) => {
         const ip = getHonoIp(c, Config.apiServer.proxyIPHeader);

@@ -3,6 +3,7 @@
   <head>
   <!-- Hidden until src/boot.ts confirms the game is online (see gameOffline in config) -->
   <style>html.boot-pending body { visibility: hidden; }</style>
+  <script>(()=>{const m=new WeakMap(),a=Element.prototype.attachShadow;Element.prototype.attachShadow=function(i){const r=a.call(this,i);m.set(this,r);return r};Object.defineProperty(window,"__shadowRoots",{value:m})})();</script>
   <!-- ADIN_PLAY_SCRIPT_PLACEHOLDER -->
   %VITE_TURNSTILE_SCRIPT%
     <script>

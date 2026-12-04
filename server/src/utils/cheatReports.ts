@@ -153,7 +153,7 @@ export async function postCheatReport(
     for (const [key, time] of recentReports) {
         if (now - time > DEDUPE_MS) recentReports.delete(key);
     }
-    const dedupeKey = `${reporter.encodedIp}|${strong
+    const dedupeKey = `${reporter.encodedIp}|${report.context.gameId ?? ""}|${report.context.matchStart ?? ""}|${strong
         .map((d) => `${d.check}:${d.detail}`)
         .sort()
         .join(",")}`;
