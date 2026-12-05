@@ -123,7 +123,7 @@ export class GameModeManager {
                     (a, b) =>
                         Number(b === manager.matchWinner) -
                             Number(a === manager.matchWinner) ||
-                        manager.getRoundWins(b) - manager.getRoundWins(a) ||
+                        manager.getHalfPoints(b) - manager.getHalfPoints(a) ||
                         this.game.playerBarn.getTrackedKills(b) -
                             this.game.playerBarn.getTrackedKills(a),
                 )

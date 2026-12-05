@@ -9,17 +9,17 @@ import { ZoneDeathmatchSettings } from "./privateLobbyMiniGames";
 
 export class ZoneDeathmatchManager {
     readonly enabled: boolean;
-    readonly firstTo;
-    readonly wins = new Map<string, { name: string; wins: number }>();
-    readonly roundKills = new Map<string, number>();
-    readonly roundResults: { name: string; wins: number }[] = [];
+    readonly totalGames;
+    readonly halfPoints = new Map<string, { name: string; halfPoints: number }>();
     roundNumber = 1;
     roundTime = 0;
     respawnsClosed = false;
     roundOver = false;
+    matchOver = false;
     nextRoundIn = 0;
     roundWinner?: Player;
     matchWinner?: Player;
+    matchWinnerName = "";
     private broadcastTicker = 0;
 
     constructor(readonly game: Game) {
@@ -27,7 +27,7 @@ export class ZoneDeathmatchManager {
             game.arenaPrivate &&
             game.miniGame === "zone_deathmatch" &&
             !isBattleRoyaleMapName(game.mapName);
-        this.firstTo = normalizeDeathmatchFirstTo(game.config.deathmatchFirstTo);
+        this.totalGames = normalizeDeathmatchFirstTo(game.config.deathmatchFirstTo);
     }
 
     private getContenders(): Player[] {
@@ -57,26 +57,61 @@ export class ZoneDeathmatchManager {
         }
     }
 
+    private addHalfPoints(player: Player, amount: number): void {
+        const key = player.getMatchParticipantKey();
+        const entry = this.halfPoints.get(key) ?? { name: player.name, halfPoints: 0 };
+        entry.name = player.name;
+        entry.halfPoints += amount;
+        this.halfPoints.set(key, entry);
+    }
+
     onKill(killer: Player): void {
         if (!this.enabled || !this.game.started || this.roundOver) return;
-        const key = killer.getLeaderboardKey();
-        this.roundKills.set(key, (this.roundKills.get(key) ?? 0) + 1);
+        this.addHalfPoints(killer, ZoneDeathmatchSettings.killHalfPoints);
+        this.broadcast();
+    }
+
+    getHalfPoints(player: Player): number {
+        return this.halfPoints.get(player.getMatchParticipantKey())?.halfPoints ?? 0;
+    }
+
+    private getStandings(): { key: string; name: string; halfPoints: number }[] {
+        const standings = new Map<string, { name: string; halfPoints: number }>();
+        for (const player of this.getContenders()) {
+            standings.set(player.getMatchParticipantKey(), {
+                name: player.name,
+                halfPoints: 0,
+            });
+        }
+        for (const [key, entry] of this.halfPoints) {
+            standings.set(key, { ...entry });
+        }
+        return [...standings]
+            .map(([key, entry]) => ({ key, ...entry }))
+            .sort((a, b) => b.halfPoints - a.halfPoints || a.name.localeCompare(b.name));
     }
 
     getLeaderboard(): LeaderboardMsg {
         const msg = new LeaderboardMsg();
-        msg.players = this.getContenders()
-            .map((p) => ({
-                name: p.name,
-                kills: this.roundKills.get(p.getLeaderboardKey()) ?? 0,
-            }))
-            .sort((a, b) => b.kills - a.kills || a.name.localeCompare(b.name))
-            .slice(0, 6);
+        msg.players = this.getStandings()
+            .slice(0, 5)
+            .map(({ name, halfPoints }) => ({ name, kills: Math.min(halfPoints, 255) }));
         return msg;
     }
 
     isMatchOver(): boolean {
-        return this.roundOver && !!this.matchWinner;
+        return this.matchOver;
+    }
+
+    private finishMatch(): void {
+        this.matchOver = true;
+        const top = this.getStandings()[0];
+        this.matchWinnerName = top?.name ?? "";
+        this.matchWinner = top
+            ? this.game.playerBarn.players.find(
+                  (p) => p.getMatchParticipantKey() === top.key,
+              )
+            : undefined;
     }
 
     update(dt: number): void {
@@ -122,16 +157,9 @@ export class ZoneDeathmatchManager {
         this.roundWinner = alive[0];
 
         if (this.roundWinner) {
-            const key = this.roundWinner.getMatchParticipantKey();
-            const entry = this.wins.get(key) ?? { name: this.roundWinner.name, wins: 0 };
-            entry.name = this.roundWinner.name;
-            entry.wins++;
-            this.wins.set(key, entry);
-            if (entry.wins >= this.firstTo) this.matchWinner = this.roundWinner;
-            this.roundResults.push({ name: entry.name, wins: entry.wins });
-        } else {
-            this.roundResults.push({ name: "", wins: 0 });
+            this.addHalfPoints(this.roundWinner, ZoneDeathmatchSettings.winHalfPoints);
         }
+        if (this.roundNumber >= this.totalGames) this.finishMatch();
 
         for (const player of this.game.playerBarn.livingPlayers) {
             player.cancelAction();
@@ -147,7 +175,8 @@ export class ZoneDeathmatchManager {
     private beginNextRound(): void {
         const contenders = this.getContenders();
         if (contenders.length <= 1) {
-            this.matchWinner = contenders[0];
+            this.finishMatch();
+            this.broadcast();
             this.game.checkGameOver();
             return;
         }
@@ -177,7 +206,6 @@ export class ZoneDeathmatchManager {
         this.respawnsClosed = false;
         this.roundOver = false;
         this.roundWinner = undefined;
-        this.roundKills.clear();
         for (const player of contenders) {
             player.captureTheFlagRespawnTicker = 0;
             player.resetEliminationRound();
@@ -198,21 +226,19 @@ export class ZoneDeathmatchManager {
         return true;
     }
 
-    getRoundWins(player: Player): number {
-        return this.wins.get(player.getMatchParticipantKey())?.wins ?? 0;
-    }
-
     getState(): ZoneDeathmatchMsg {
         const msg = new ZoneDeathmatchMsg();
-        msg.firstTo = this.firstTo;
+        msg.totalGames = this.totalGames;
         msg.roundNumber = this.roundNumber;
         msg.respawnsClosed = this.respawnsClosed;
         msg.roundOver = this.roundOver;
         msg.matchOver = this.isMatchOver();
         msg.nextRoundIn = this.nextRoundIn;
         msg.roundWinner = this.roundWinner?.name ?? "";
-        msg.roundResults = this.roundResults.slice(-9);
-        msg.firstRoundShown = this.roundResults.length - msg.roundResults.length + 1;
+        msg.matchWinner = this.matchWinnerName;
+        msg.standings = this.getStandings()
+            .slice(0, 5)
+            .map(({ name, halfPoints }) => ({ name, halfPoints }));
         return msg;
     }
 

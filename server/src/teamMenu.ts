@@ -11,6 +11,7 @@ import {
     DefaultAmongUsImpostorCount,
     DefaultArenaTeamCount,
     DefaultPrivateLobbyMiniGame,
+    FreeForAllLobbyCapacity,
     isFreeForAllMiniGame,
     isPrivateLobbyMiniGame,
     normalizeAmongUsImpostorCount,
@@ -880,7 +881,7 @@ class Room {
     findGameCooldown = 0;
 
     getArenaTeamCapacity() {
-        if (isFreeForAllMiniGame(this.data.miniGame)) return 15;
+        if (isFreeForAllMiniGame(this.data.miniGame)) return FreeForAllLobbyCapacity;
         const mode = this.teamMenu.server.modes[this.data.gameModeIdx];
         const cap = Math.max(1, mode?.teamMode ?? 2);
         const miniGameMapName = getPrivateLobbyMiniGameMapName(this.data.miniGame);

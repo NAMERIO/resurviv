@@ -1003,7 +1003,7 @@ export class UiManager {
             this.game.m_privateMiniGame === "gun_game"
                 ? "Gun Game · Weapons completed"
                 : this.game.m_privateMiniGame === "zone_deathmatch"
-                  ? "Zone Deathmatch · Round kills"
+                  ? "Respawn Deathmatch · Points"
                   : "Leaderboard",
         );
         $("#ui-kill-leaderboard").css("display", displayLeaderboard ? "" : "none");
@@ -2267,11 +2267,13 @@ export class UiManager {
         this.zoneDeathmatchState = msg;
 
         if (prev && msg.roundNumber > prev.roundNumber) {
-            this.displayAnnouncement(`Round ${msg.roundNumber} - fight!`, 2500);
-        } else if (msg.roundOver && !prev?.roundOver) {
-            const winner = msg.roundWinner || "Nobody";
             this.displayAnnouncement(
-                msg.matchOver ? `${winner} wins the match!` : `${winner} wins the round!`,
+                `Game ${msg.roundNumber} of ${msg.totalGames} - fight!`,
+                2500,
+            );
+        } else if (msg.matchOver && !prev?.matchOver) {
+            this.displayAnnouncement(
+                `${msg.matchWinner || "Nobody"} wins the match!`,
                 3500,
             );
         } else if (msg.respawnsClosed && prev && !prev.respawnsClosed) {
@@ -2279,44 +2281,37 @@ export class UiManager {
         }
 
         $("#ui-kill-leaderboard-title").text(
-            `Round ${msg.roundNumber} · First to ${msg.firstTo} · Round kills`,
+            `Game ${msg.roundNumber} / ${msg.totalGames} · Points`,
         );
         this.renderZoneDeathmatchStatus();
     }
 
     renderZoneDeathmatchStatus() {
         const msg = this.zoneDeathmatchState;
-        const container = $("#ui-kill-leaderboard");
-        container.find(".zone-deathmatch-extra").remove();
         if (!msg || this.game.m_privateMiniGame !== "zone_deathmatch") return;
+        const container = $("#ui-kill-leaderboard").empty().removeClass("hide-on-mobile");
 
-        let status = msg.respawnsClosed ? "Respawns closed" : "Respawns on";
-        if (msg.roundOver) {
-            const winner = msg.roundWinner || "Nobody";
-            status = msg.matchOver
-                ? `${winner} wins the match`
-                : `${winner} wins the round · Next in ${msg.nextRoundIn}s`;
-        }
-        container.removeClass("hide-on-mobile");
-        $("<div>", {
-            class: "deathmatch-round-status zone-deathmatch-extra",
-            text: status,
-        }).appendTo(container);
-
-        msg.roundResults.forEach(({ name, wins }, index) => {
-            const row = $("<div>", {
-                class: "leaderboard-item zone-deathmatch-extra zone-deathmatch-wins",
-            });
-            $("<div>", { text: `Round ${msg.firstRoundShown + index}` }).appendTo(row);
-            $("<div>", {
-                text: name ? `${name} (${wins}/${msg.firstTo})` : "Draw",
-            }).appendTo(row);
+        msg.standings.slice(0, 5).forEach(({ name, halfPoints }, index) => {
+            const row = $("<div>", { class: "leaderboard-item" });
+            $("<div>", { text: `${index + 1}. ${name}` }).appendTo(row);
+            $("<div>", { text: `${halfPoints / 2} pts` }).appendTo(row);
             container.append(row);
         });
+
+        let status = msg.respawnsClosed ? "Respawns closed" : "Respawns on";
+        if (msg.matchOver) {
+            status = `${msg.matchWinner || "Nobody"} wins the match`;
+        } else if (msg.roundOver) {
+            status = `Next game in ${msg.nextRoundIn}s`;
+        }
+        $("<div>", { class: "deathmatch-round-status", text: status }).appendTo(
+            container,
+        );
     }
 
     updateLeaderboard(players: LeaderboardMsg["players"]) {
         if (this.game.m_deathmatchFirstTo > 0) return;
+        if (this.game.m_privateMiniGame === "zone_deathmatch") return;
         if (!players.length) return;
 
         const container = $("#ui-kill-leaderboard");
@@ -2349,7 +2344,6 @@ export class UiManager {
             }
             container.append(item);
         });
-        this.renderZoneDeathmatchStatus();
     }
 
     clearLeaderboard() {

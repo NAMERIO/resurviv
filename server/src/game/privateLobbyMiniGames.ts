@@ -102,6 +102,8 @@ export interface ZoneDeathmatchSettings {
     respawnDelay: number;
     noGasRespawnWindow: number;
     roundEndDelay: number;
+    killHalfPoints: number;
+    winHalfPoints: number;
 }
 
 interface PrivateLobbyMiniGameServerSettings {
@@ -208,6 +210,8 @@ export const ZoneDeathmatchSettings: ZoneDeathmatchSettings = {
     respawnDelay: 3,
     noGasRespawnWindow: 300,
     roundEndDelay: 5,
+    killHalfPoints: 1,
+    winHalfPoints: 2,
 };
 
 export const PrivateLobbyMiniGameServerSettings: Record<

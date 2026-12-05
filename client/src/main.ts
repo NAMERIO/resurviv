@@ -10,6 +10,7 @@ import {
     DefaultAmongUsImpostorCount,
     DefaultArenaTeamCount,
     DefaultPrivateLobbyMiniGame,
+    FreeForAllLobbyCapacity,
     getPrivateLobbyMiniGameDef,
     isFreeForAllMiniGame,
     normalizeAmongUsImpostorCount,
@@ -319,7 +320,7 @@ export class Application {
     }
 
     getArenaTeamModeDisplayName(teamMode: number, miniGame?: PrivateLobbyMiniGame) {
-        if (isFreeForAllMiniGame(miniGame)) return "15 players";
+        if (isFreeForAllMiniGame(miniGame)) return `${FreeForAllLobbyCapacity} players`;
         if (this.isBattleRoyaleMiniGame(miniGame)) {
             const teamModeMap: Record<number, string> = {
                 1: "Solo",
@@ -2916,6 +2917,18 @@ export class Application {
             "hide",
             !canSelectFirstTo,
         );
+        const gameCount = miniGame === "zone_deathmatch";
+        $(".create-game-first-to, .battle-game-first-to").text(
+            gameCount ? "Games" : "First to",
+        );
+        $("#create-first-to option, #battle-first-to option").each((_, option) => {
+            const value = $(option).val();
+            $(option).text(
+                gameCount
+                    ? `${value} ${value === "1" ? "game" : "games"}`
+                    : `FT ${value}`,
+            );
+        });
         $("#create-first-to, #battle-first-to")
             .val(String(this.teamMenu.roomData.deathmatchFirstTo || 1))
             .prop(
@@ -3130,7 +3143,7 @@ export class Application {
 
         const mode = this.siteInfo.info.modes?.[this.teamMenu.roomData.gameModeIdx];
         const teamSize = isFreeForAllMiniGame(this.teamMenu.roomData.miniGame)
-            ? 15
+            ? FreeForAllLobbyCapacity
             : Math.max(1, mode?.teamMode ?? 2);
         const miniGameDef = getPrivateLobbyMiniGameDef(this.teamMenu.roomData.miniGame);
         const battleRoyaleLobby = !!miniGameDef.battleRoyale;

@@ -157,7 +157,7 @@ export const PrivateLobbyMiniGameDefs = {
     },
     zone_deathmatch: {
         id: "zone_deathmatch",
-        name: "Zone Deathmatch",
+        name: "Respawn Deathmatch",
         icon: "/img/gui/gas.svg",
         singleTeam: true,
         teamNames: { A: "Players", B: "", C: "", D: "" },
@@ -208,6 +208,8 @@ export const PrivateLobbyZoneMiniGames: readonly PrivateLobbyMiniGame[] = [
 export function privateLobbyMiniGameUsesZone(miniGame: PrivateLobbyMiniGame | undefined) {
     return !!miniGame && PrivateLobbyZoneMiniGames.includes(miniGame);
 }
+
+export const FreeForAllLobbyCapacity = 30;
 
 export function isFreeForAllMiniGame(miniGame: PrivateLobbyMiniGame | undefined) {
     return miniGame === "gun_game" || miniGame === "zone_deathmatch";
