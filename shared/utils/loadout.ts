@@ -42,7 +42,7 @@ export const loadoutSchema = z.object({
         stroke: z.string(),
         thickness: z.string().default("0.00"),
     }),
-    emotes: z.array(z.string()).length(6),
+    emotes: z.array(z.string()).min(6).max(10),
 });
 
 export type Loadout = z.infer<typeof loadoutSchema>;

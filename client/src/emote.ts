@@ -99,6 +99,10 @@ function vectorToDegreeAngle(vector: Vec2) {
     return angle;
 }
 
+function dirVec(deg: number): Vec2 {
+    const rad = (deg * Math.PI) / 180;
+    return v2.create(Math.cos(rad), Math.sin(rad));
+}
 function isAngleBetween(target: number, angle1: number, angle2: number) {
     if (angle1 <= angle2) {
         if (angle2 - angle1 <= 180) {
@@ -339,35 +343,67 @@ export class EmoteBarn {
             },
             top: {
                 parent: $("#ui-emote-top"),
-                vA: v2.create(-1, 1),
-                vC: v2.create(1, 1),
+                vA: dirVec(112.5),
+                vC: dirVec(67.5),
                 ping: "",
                 emote: "",
                 emoteSlot: EmoteSlot.Top,
             },
+            topRight: {
+                parent: $("#ui-emote-ne"),
+                vA: dirVec(67.5),
+                vC: dirVec(22.5),
+                ping: "",
+                emote: "",
+                emoteSlot: EmoteSlot.TopRight,
+            },
             right: {
                 parent: $("#ui-emote-right"),
-                vA: v2.create(1, 1),
-                vC: v2.create(1, -1),
+                vA: dirVec(22.5),
+                vC: dirVec(-22.5),
                 ping: "",
                 emote: "",
                 emoteSlot: EmoteSlot.Right,
             },
+            bottomRight: {
+                parent: $("#ui-emote-se"),
+                vA: dirVec(-22.5),
+                vC: dirVec(-67.5),
+                ping: "",
+                emote: "",
+                emoteSlot: EmoteSlot.BottomRight,
+            },
             bottom: {
                 parent: $("#ui-emote-bottom"),
-                vA: v2.create(1, -1),
-                vC: v2.create(-1, -1),
+                vA: dirVec(-67.5),
+                vC: dirVec(-112.5),
                 ping: "",
                 emote: "",
                 emoteSlot: EmoteSlot.Bottom,
             },
+            bottomLeft: {
+                parent: $("#ui-emote-sw"),
+                vA: dirVec(-112.5),
+                vC: dirVec(-157.5),
+                ping: "",
+                emote: "",
+                emoteSlot: EmoteSlot.BottomLeft,
+            },
             left: {
                 parent: $("#ui-emote-left"),
-                vA: v2.create(-1, -1),
-                vC: v2.create(-1, 1),
+                vA: dirVec(-157.5),
+                vC: dirVec(157.5),
                 ping: "",
                 emote: "",
                 emoteSlot: EmoteSlot.Left,
+            },
+            topLeft: {
+                parent: $("#ui-emote-nw"),
+                vA: dirVec(157.5),
+                vC: dirVec(112.5),
+                ping: "",
+                emote: "",
+                emoteSlot: EmoteSlot.TopLeft,
             },
         };
 
@@ -1052,6 +1088,7 @@ export class EmoteBarn {
                             const disableInSolo = teamOnly && teamMode == 1;
                             if (
                                 distToCenter <= distMinLength &&
+                                s.displayCloseIcon &&
                                 !highlight &&
                                 this.emoteHardTicker <= 0.0 &&
                                 !disableInSolo
@@ -1313,6 +1350,10 @@ export class EmoteBarn {
             right: emoteLoadout[EmoteSlot.Right],
             bottom: emoteLoadout[EmoteSlot.Bottom],
             left: emoteLoadout[EmoteSlot.Left],
+            topRight: emoteLoadout[EmoteSlot.TopRight],
+            bottomRight: emoteLoadout[EmoteSlot.BottomRight],
+            bottomLeft: emoteLoadout[EmoteSlot.BottomLeft],
+            topLeft: emoteLoadout[EmoteSlot.TopLeft],
         };
 
         for (const key in emotes) {
