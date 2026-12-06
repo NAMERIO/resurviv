@@ -166,7 +166,7 @@ export class Game {
     objectRegister: ObjectRegister;
 
     joinTokens = new Map<string, JoinTokenData>();
-    joinSpamRateLimit = new HTTPRateLimit(3, 10000);
+    joinSpamRateLimit = new HTTPRateLimit(5, 10000);
     autoBanningIps = new Set<string>();
 
     get aliveCount(): number {

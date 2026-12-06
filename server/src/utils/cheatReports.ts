@@ -64,6 +64,10 @@ const SOCKET_EVIDENCE =
 
 type Detection = CheatReport["detections"][number];
 
+// Checks that mean the game's own code was changed. The others also fire on ads,
+// browser extensions and text on the page, so they can't cause a report.
+const CODE_CHECKS = new Set(["hooked_function", "hooked_socket", "xray", "tamper"]);
+
 function clean(text: string, limit: number) {
     const safe = text.replaceAll("@", "(at)").replaceAll("`", "'");
     return safe.length > limit ? `${safe.slice(0, limit - 1)}…` : safe;
@@ -146,7 +150,7 @@ export async function postCheatReport(
     const webhook = Config.webhooks?.cheatReports;
     if (!webhook) return;
 
-    const strong = report.detections.filter((d) => d.strong);
+    const strong = report.detections.filter((d) => d.strong && CODE_CHECKS.has(d.check));
     if (!strong.length) return;
 
     const now = Date.now();
@@ -161,7 +165,7 @@ export async function postCheatReport(
     recentReports.set(dedupeKey, now);
 
     const { context } = report;
-    const features = cheatFeatures(report.detections);
+    const features = cheatFeatures(strong);
     const evidence = [...new Set(strong.map(evidenceFor))];
     const confidence = confidenceOf(evidence, features, strong);
 

@@ -4,6 +4,7 @@ import type { Game } from "./game";
 interface Detection {
     check: string;
     detail: string;
+    /** Only set when the game's own code was changed; weak detections never send a report */
     strong: boolean;
     code?: string;
 }
@@ -18,7 +19,7 @@ interface ReportContext {
 }
 
 const CHEAT_TEXT =
-    /aim ?bot|aim ?assist|aim ?lock|trigger ?bot|wall ?hack|x-?ray|\besp\b|tracers?\b|no ?recoil|auto ?loot|zoom ?hack|speed ?hack|unsafeWindow|GM_info|GM_xmlhttpRequest|tampermonkey|greasemonkey|violentmonkey/i;
+    /aim ?bot|aim ?assist|aim ?lock|trigger ?bot|wall ?hack|no ?recoil|auto ?loot|zoom ?hack|speed ?hack/i;
 
 const CHEAT_GLOBAL =
     /aim ?bot|trigger ?bot|wall ?hack|xray|cheat|hack(?!athon)|unsafeWindow|^GM_|^GM$|^esp$/i;
@@ -44,7 +45,8 @@ const OWN_CANVAS_SELECTOR = "#cvs, .among-us-camera-canvas";
 const HOOK_TARGETS: Array<[string, () => unknown, boolean]> = [
     ["WebSocket", () => window.WebSocket, true],
     ["WebSocket.prototype.send", () => WebSocket.prototype.send, true],
-    ["Function.prototype.toString", () => Function.prototype.toString, true],
+    // Replaced by common polyfills, and we check hooks with a clean copy anyway
+    ["Function.prototype.toString", () => Function.prototype.toString, false],
     ["Function.prototype.call", () => Function.prototype.call, true],
     ["Function.prototype.apply", () => Function.prototype.apply, true],
     ["Function.prototype.bind", () => Function.prototype.bind, true],
@@ -120,17 +122,6 @@ const MATCH_REPORT_DELAY = 8000;
 const IN_MATCH_WINDOW = 2000;
 const SCREENSHOT_SIZE = 960;
 const SCREENSHOT_MAX_CHARS = 550000;
-
-function visibleText(root: Node) {
-    const parts: string[] = [];
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const tag = node.parentElement?.tagName;
-        if (tag === "STYLE" || tag === "SCRIPT") continue;
-        parts.push(node.textContent ?? "");
-    }
-    return parts.join(" ").replace(/\s+/g, " ").trim();
-}
 
 const XHTML = "http://www.w3.org/1999/xhtml";
 const SKIP_TAGS = new Set([
@@ -413,14 +404,6 @@ function drawCursor(ctx: CanvasRenderingContext2D, x: number, y: number) {
     ctx.restore();
 }
 
-function cheatWords(text: string) {
-    const words = new Set<string>();
-    for (const match of text.matchAll(new RegExp(CHEAT_TEXT.source, "gi"))) {
-        words.add(match[0].toLowerCase());
-    }
-    return [...words].sort().slice(0, 12);
-}
-
 function clip(text: string, limit: number) {
     return text.length > limit
         ? `${text.slice(0, limit)}\n/* ...truncated ${text.length - limit} chars */`
@@ -443,6 +426,7 @@ class AntiCheat {
         {};
     private lastRenderCheck = 0;
     private renderStrikes = 0;
+    private lastSmokeZIdx = new WeakMap<Game["m_smokeBarn"], number>();
     private knownScripts = new WeakSet<Node>();
     private started = false;
     private game: Game | null = null;
@@ -461,7 +445,7 @@ class AntiCheat {
                 this.add({
                     check: "injected_script",
                     detail: "Inline script with cheat keywords present at startup",
-                    strong: true,
+                    strong: false,
                     code: clip(script.textContent ?? "", CODE_LIMIT),
                 });
             }
@@ -538,6 +522,8 @@ class AntiCheat {
             const name = game.m_playerBarn.getPlayerInfo(this.context.playerId)?.name;
             if (name) this.context.playerName = name;
         }
+        const newSmokeZIdx = this.lastSmokeZIdx.get(game.m_smokeBarn) ?? Infinity;
+        this.lastSmokeZIdx.set(game.m_smokeBarn, game.m_smokeBarn.zIdx);
         const now = performance.timeOrigin + performance.now();
         if (now - this.lastRenderCheck < RENDER_CHECK_INTERVAL) return;
         this.lastRenderCheck = now;
@@ -579,7 +565,7 @@ class AntiCheat {
         }
 
         for (const p of game.m_smokeBarn?.m_particles ?? []) {
-            if (!p.active || p.isPoison || p.fade) continue;
+            if (!p.active || p.isPoison || p.fade || p.zIdx <= newSmokeZIdx) continue;
             const expected = p.isFoam ? 0.4 : 0.9;
             if (!p.sprite.visible || p.sprite.alpha < expected - 0.05) {
                 findings.push(
@@ -702,29 +688,13 @@ class AntiCheat {
             this.add({
                 check: "cheat_globals",
                 detail: globals.slice(0, 20).join(", "),
-                strong: true,
+                strong: false,
                 code: samples,
             });
         }
 
         for (const canvas of allCanvases()) {
             this.inspectCanvas(canvas);
-        }
-
-        for (const el of Array.from(document.body?.children ?? [])) {
-            const shadow = shadowOf(el);
-            if (shadow) {
-                const text = visibleText(shadow);
-                const words = cheatWords(text);
-                if (words.length) {
-                    this.add({
-                        check: "cheat_menu",
-                        detail: `Hidden cheat menu mentioning: ${words.join(", ")}`,
-                        strong: true,
-                        code: clip(text, 6000),
-                    });
-                }
-            }
         }
     }
 
@@ -749,16 +719,6 @@ class AntiCheat {
             node.parentElement === document.body ||
             node.parentElement === document.documentElement;
         if (!topLevel) return;
-        const text = `${node.id} ${node.className} ${visibleText(node).slice(0, 6000)}`;
-        const words = cheatWords(text);
-        if (words.length) {
-            this.add({
-                check: "cheat_menu",
-                detail: `Cheat menu <${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ""}> mentioning: ${words.join(", ")}`,
-                strong: true,
-                code: clip(text, 6000),
-            });
-        }
         for (const script of Array.from(node.querySelectorAll("script"))) {
             this.inspectNode(script);
         }
@@ -772,7 +732,7 @@ class AntiCheat {
             this.add({
                 check: "injected_script",
                 detail: "Inline script injected into the page",
-                strong: true,
+                strong: false,
                 code: clip(code, CODE_LIMIT),
             });
             return;
@@ -786,14 +746,10 @@ class AntiCheat {
         if (url.origin === location.origin) return;
         if (ALLOWED_SCRIPT_HOSTS.includes(url.hostname)) return;
         const isBlob = url.protocol === "blob:" || url.protocol === "data:";
-        const isExtension = /-extension:$/.test(url.protocol);
         this.add({
             check: "injected_script",
             detail: `Script loaded from ${isBlob ? url.protocol : url.href.slice(0, 200)}`,
-            strong:
-                isBlob ||
-                CHEAT_TEXT.test(url.href) ||
-                (!isExtension && /userscript|cheat|hack/i.test(url.href)),
+            strong: false,
         });
         if (isBlob) {
             this.sendFetch(url.href)
@@ -825,7 +781,7 @@ class AntiCheat {
         const detail = `Overlay canvas ${Math.round(rect.width)}x${Math.round(rect.height)} position=${style.position} z-index=${style.zIndex} pointer-events=${style.pointerEvents}`;
         const key = `overlay_canvas|${detail}`;
         if (this.detections.has(key) || this.reported.has(key)) return;
-        this.add({ check: "overlay_canvas", detail, strong: true });
+        this.add({ check: "overlay_canvas", detail, strong: false });
     }
 
     private async snapshot(game: Game | null) {
@@ -946,13 +902,12 @@ class AntiCheat {
         } catch {
             scriptName = name ?? "";
         }
-        const isUserscript = /userscript\.html|\.user\.js/i.test(stack);
         this.add({
             check: "userscript_stack",
             detail: scriptName
                 ? `Tampermonkey script "${scriptName}" (${source})`
                 : `Extension code in stack (${source})`,
-            strong: isUserscript || CHEAT_TEXT.test(stack),
+            strong: false,
             code: clip(stack, 4000),
         });
     }
