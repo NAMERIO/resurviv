@@ -66,7 +66,7 @@ type Detection = CheatReport["detections"][number];
 
 // Checks that mean the game's own code was changed. The others also fire on ads,
 // browser extensions and text on the page, so they can't cause a report.
-const CODE_CHECKS = new Set(["hooked_function", "hooked_socket", "xray", "tamper"]);
+const CODE_CHECKS = new Set(["hooked_function", "hooked_socket", "xray"]);
 
 function clean(text: string, limit: number) {
     const safe = text.replaceAll("@", "(at)").replaceAll("`", "'");

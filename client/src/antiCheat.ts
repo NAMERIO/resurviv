@@ -625,7 +625,7 @@ class AntiCheat {
             this.add({
                 check: "tamper",
                 detail: "Anti-cheat probe frame was removed from the page",
-                strong: true,
+                strong: false,
             });
             this.createPristineRealm();
         }
