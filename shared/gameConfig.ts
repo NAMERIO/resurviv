@@ -13,6 +13,10 @@ export enum EmoteSlot {
     Left,
     Win,
     Death,
+    TopRight,
+    BottomRight,
+    BottomLeft,
+    TopLeft,
     Count,
 }
 
@@ -273,6 +277,10 @@ export const GameConfig = {
         "emote_sadface",
         "",
         "",
+        "emote_heartface",
+        "emote_gg",
+        "emote_tongues_out",
+        "emote_sunglassface",
     ],
     airdrop: {
         actionOffset: 0,

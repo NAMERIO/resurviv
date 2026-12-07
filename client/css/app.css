@@ -9821,6 +9821,15 @@ input [type="image"]:focus {
   margin-left: -78px;
 }
 
+.ui-emote8-n .customize-col { margin-left: 0px; margin-top: -86px; }
+.ui-emote8-ne .customize-col { margin-left: 61px; margin-top: -61px; }
+.ui-emote8-e .customize-col { margin-left: 86px; margin-top: 0px; }
+.ui-emote8-se .customize-col { margin-left: 61px; margin-top: 61px; }
+.ui-emote8-s .customize-col { margin-left: 0px; margin-top: 86px; }
+.ui-emote8-sw .customize-col { margin-left: -61px; margin-top: 61px; }
+.ui-emote8-w .customize-col { margin-left: -86px; margin-top: 0px; }
+.ui-emote8-nw .customize-col { margin-left: -61px; margin-top: -61px; }
+
 #modal-customize-list {
   background-color: #555555;
   flex: 1;

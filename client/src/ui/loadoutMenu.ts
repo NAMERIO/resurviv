@@ -42,6 +42,10 @@ function emoteSlotToDomElem(e: Exclude<EmoteSlot, EmoteSlot.Count>) {
         [EmoteSlot.Left]: "customize-emote-left",
         [EmoteSlot.Win]: "customize-emote-win",
         [EmoteSlot.Death]: "customize-emote-death",
+        [EmoteSlot.TopRight]: "customize-emote-ne",
+        [EmoteSlot.BottomRight]: "customize-emote-se",
+        [EmoteSlot.BottomLeft]: "customize-emote-sw",
+        [EmoteSlot.TopLeft]: "customize-emote-nw",
     };
     const domId = emoteSlotToDomId[e] || emoteSlotToDomId[EmoteSlot.Top];
     return $(`#${domId}`);

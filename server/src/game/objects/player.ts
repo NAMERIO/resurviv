@@ -8354,7 +8354,19 @@ export class Player extends BaseGameObject {
 
         const emoteMsg = msg as net.EmoteMsg;
 
-        const emoteIdx = this.loadout.emotes.indexOf(emoteMsg.type);
+        const wheelSlots = [
+            EmoteSlot.Top,
+            EmoteSlot.Right,
+            EmoteSlot.Bottom,
+            EmoteSlot.Left,
+            EmoteSlot.TopRight,
+            EmoteSlot.BottomRight,
+            EmoteSlot.BottomLeft,
+            EmoteSlot.TopLeft,
+        ];
+        const emoteIdx = (wheelSlots.find(
+            (slot) => this.loadout.emotes[slot] === emoteMsg.type,
+        ) ?? -1) as number;
         const emoteDef = GameObjectDefs[emoteMsg.type];
 
         if (emoteMsg.isPing) {
@@ -8377,7 +8389,7 @@ export class Player extends BaseGameObject {
                 return;
             }
 
-            if (!emoteDef.teamOnly && (emoteIdx < 0 || emoteIdx > 3)) {
+            if (!emoteDef.teamOnly && emoteIdx < 0) {
                 return;
             }
 
