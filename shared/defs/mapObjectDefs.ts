@@ -30493,6 +30493,693 @@ export const MapObjectDefs: Record<string, MapObjectDef> = {
             },
         ],
     },
+    casino_door_01: createDoor({
+        material: "wood",
+        hinge: v2.create(0, 2),
+        extents: v2.create(0.3, 2),
+        img: { tint: 0xc9a13b },
+    }),
+    casino_vault_wall_5: createWall({
+        material: "metal",
+        extents: v2.create(1, 2.5),
+    }),
+    casino_slot_01: {
+        type: "obstacle",
+        obstacleType: "vending",
+        scale: { createMin: 1, createMax: 1, destroy: 0.75 },
+        collision: collider.createAabbExtents(v2.create(0, 0.15), v2.create(1.7, 1.25)),
+        height: 0.5,
+        collidable: true,
+        destructible: true,
+        health: 150,
+        hitParticle: "goldChip",
+        explodeParticle: ["windowBreak", "lockerBreak"],
+        reflectBullets: true,
+        loot: [tierLoot("tier_world", 1, 2)],
+        map: { display: false, color: 0x7a1424, scale: 0.875 },
+        terrain: { grass: true, beach: true },
+        img: {
+            sprite: "map-casino-slot-01.img",
+            residue: "map-casino-slot-res-01.img",
+            scale: 0.5,
+            alpha: 1,
+            tint: 0xffffff,
+            zIdx: 10,
+        },
+        sound: {
+            bullet: "wall_bullet",
+            punch: "metal_punch",
+            explode: "vending_break_01",
+            enter: "none",
+        },
+    },
+    casino_slot_02: {
+        type: "obstacle",
+        obstacleType: "vending",
+        scale: { createMin: 1, createMax: 1, destroy: 0.75 },
+        collision: collider.createAabbExtents(v2.create(0, 0.15), v2.create(1.7, 1.25)),
+        height: 0.5,
+        collidable: true,
+        destructible: true,
+        health: 200,
+        hitParticle: "goldChip",
+        explodeParticle: ["windowBreak", "lockerBreak"],
+        reflectBullets: true,
+        loot: [tierLoot("tier_soviet", 1, 2), tierLoot("tier_guns", 1, 1)],
+        map: { display: false, color: 0xc9971f, scale: 0.875 },
+        terrain: { grass: true, beach: true },
+        img: {
+            sprite: "map-casino-slot-02.img",
+            residue: "map-casino-slot-res-01.img",
+            scale: 0.5,
+            alpha: 1,
+            tint: 0xffffff,
+            zIdx: 10,
+        },
+        sound: {
+            bullet: "wall_bullet",
+            punch: "metal_punch",
+            explode: "vending_break_01",
+            enter: "none",
+        },
+    },
+    casino_locker_wall_10: createWall({
+        material: "metal",
+        extents: v2.create(1, 5),
+    }),
+    casino_locker_wall_16: createWall({
+        material: "metal",
+        extents: v2.create(1, 8),
+    }),
+    casino_table_01: createTable({
+        collision: collider.createAabbExtents(v2.create(0, 0), v2.create(4.5, 2.5)),
+        health: 125,
+        loot: [tierLoot("tier_world", 1, 1)],
+        img: {
+            sprite: "map-casino-table-01.img",
+            residue: "map-table-res-01.img",
+            scale: 0.5,
+            alpha: 1,
+            tint: 0xffffff,
+            zIdx: 60,
+        },
+    }),
+    casino_roulette_01: createTable({
+        collision: collider.createCircle(v2.create(0, 0), 2.5),
+        health: 125,
+        loot: [tierLoot("tier_world", 1, 1)],
+        img: {
+            sprite: "map-casino-roulette-01.img",
+            residue: "map-table-res-01.img",
+            scale: 0.5,
+            alpha: 1,
+            tint: 0xffffff,
+            zIdx: 60,
+        },
+    }),
+    casino_stool_01: createTable({
+        collision: collider.createCircle(v2.create(0, 0), 0.75),
+        collidable: true,
+        health: 50,
+        img: {
+            sprite: "map-casino-stool-01.img",
+            residue: "map-casino-stool-res-01.img",
+            scale: 0.5,
+            alpha: 1,
+            tint: 0xffffff,
+            zIdx: 10,
+        },
+    }),
+    casino_vault_01: {
+        type: "building",
+        map: { display: false, color: 0x3c4046, scale: 1 },
+        terrain: { grass: true, beach: false },
+        zIdx: 2,
+        floor: {
+            surfaces: [
+                {
+                    type: "container",
+                    collision: [
+                        collider.createAabbExtents(v2.create(0, 0), v2.create(8, 6)),
+                    ],
+                },
+            ],
+            imgs: [
+                {
+                    sprite: "",
+                    scale: 0.5,
+                    alpha: 1,
+                    tint: 0xffffff,
+                },
+            ],
+        },
+        ceiling: {
+            zoomRegions: [
+                {
+                    zoomIn: collider.createAabbExtents(v2.create(0, 0), v2.create(8, 6)),
+                },
+            ],
+            vision: {
+                dist: 7.25,
+                width: 2.75,
+                linger: 0.5,
+                fadeRate: 6,
+            },
+            imgs: [
+                {
+                    sprite: "map-building-casino-vault-ceiling-01.img",
+                    pos: v2.create(0, 0.5),
+                    scale: 1,
+                    alpha: 1,
+                    tint: 0xffffff,
+                },
+            ],
+        },
+        mapObjects: [
+            { type: "casino_vault_wall_5", pos: v2.create(-5.95, -7), scale: 1, ori: 1 },
+            { type: "casino_vault_wall_5", pos: v2.create(5.95, -7), scale: 1, ori: 1 },
+            { type: "vault_door_main", pos: v2.create(3.5, -8), scale: 1, ori: 1 },
+            { type: "casino_locker_wall_16", pos: v2.create(0, 5), scale: 1, ori: 1 },
+            { type: "casino_locker_wall_10", pos: v2.create(-7, -1), scale: 1, ori: 0 },
+            { type: "casino_locker_wall_10", pos: v2.create(7, -1), scale: 1, ori: 0 },
+            ...[-2.5, 2.5].map((x) => ({
+                type: randomObstacleType({ deposit_box_01: 1, deposit_box_02: 1 }),
+                pos: v2.create(x, 4.8),
+                scale: 1,
+                ori: 0,
+            })),
+            ...[-3.5, 1.5].flatMap((y) => [
+                {
+                    type: randomObstacleType({ deposit_box_01: 1, deposit_box_02: 1 }),
+                    pos: v2.create(-6.8, y),
+                    scale: 1,
+                    ori: 1,
+                },
+                {
+                    type: randomObstacleType({ deposit_box_01: 1, deposit_box_02: 1 }),
+                    pos: v2.create(6.8, y),
+                    scale: 1,
+                    ori: 3,
+                },
+            ]),
+            { type: "loot_tier_vault_floor", pos: v2.create(0, -1), scale: 1, ori: 0 },
+        ],
+    },
+    casino_01: {
+        type: "building",
+        map: {
+            display: true,
+            shapes: [
+                {
+                    collider: collider.createAabbExtents(
+                        v2.create(-8.5, 0),
+                        v2.create(19.5, 20),
+                    ),
+                    color: 0x6b1d2a,
+                },
+                {
+                    collider: collider.createAabbExtents(
+                        v2.create(19.5, 2),
+                        v2.create(8.5, 18),
+                    ),
+                    color: 0x3f3a36,
+                },
+                {
+                    collider: collider.createAabbExtents(
+                        v2.create(-2, 25.5),
+                        v2.create(12, 6.5),
+                    ),
+                    color: 0x2e1238,
+                },
+                {
+                    collider: collider.createAabbExtents(
+                        v2.create(-8, -23),
+                        v2.create(6, 3),
+                    ),
+                    color: 0xc9a13b,
+                },
+            ],
+        },
+        terrain: { grass: true, beach: false },
+        zIdx: 1,
+        floor: {
+            surfaces: [
+                {
+                    type: "carpet",
+                    collision: [
+                        collider.createAabbExtents(
+                            v2.create(-8.5, 0),
+                            v2.create(18.5, 19),
+                        ),
+                        collider.createAabbExtents(
+                            v2.create(-8, -22.5),
+                            v2.create(5, 3.5),
+                        ),
+                        collider.createAabbExtents(
+                            v2.create(-4, 25.5),
+                            v2.create(9, 5.5),
+                        ),
+                    ],
+                },
+                {
+                    type: "house",
+                    collision: [
+                        collider.createAabbExtents(v2.create(7, 25), v2.create(2, 5)),
+                    ],
+                },
+                {
+                    type: "tile",
+                    collision: [
+                        collider.createAabbExtents(
+                            v2.create(19, -10.5),
+                            v2.create(8, 4.5),
+                        ),
+                        collider.createAabbExtents(v2.create(19, 0), v2.create(8, 5)),
+                    ],
+                },
+                {
+                    type: "stone",
+                    collision: [
+                        collider.createAabbExtents(
+                            v2.create(-8, -27.5),
+                            v2.create(8, 1.5),
+                        ),
+                    ],
+                },
+            ],
+            imgs: [
+                {
+                    sprite: "map-building-casino-floor-01.img",
+                    pos: v2.create(0, 1.5),
+                    scale: 0.5,
+                    alpha: 1,
+                    tint: 0xffffff,
+                },
+            ],
+        },
+        ceiling: {
+            zoomRegions: [
+                {
+                    zoomIn: collider.createAabbExtents(
+                        v2.create(-8.5, 0),
+                        v2.create(19, 19.5),
+                    ),
+                },
+                {
+                    zoomIn: collider.createAabbExtents(
+                        v2.create(19.5, 2),
+                        v2.create(8, 17.5),
+                    ),
+                },
+                {
+                    zoomIn: collider.createAabbExtents(
+                        v2.create(-2, 25.5),
+                        v2.create(11.5, 6),
+                    ),
+                },
+                {
+                    zoomIn: collider.createAabbExtents(
+                        v2.create(-8, -22.5),
+                        v2.create(5.5, 3),
+                    ),
+                },
+            ],
+            vision: {
+                dist: 5.5,
+                width: 2.75,
+                linger: 0.5,
+                fadeRate: 6,
+            },
+            imgs: [
+                {
+                    sprite: "map-building-casino-ceiling-01.img",
+                    pos: v2.create(0, 1.5),
+                    scale: 1,
+                    alpha: 1,
+                    tint: 0xffffff,
+                },
+            ],
+        },
+        mapObjects: [
+            {
+                type: "concrete_wall_ext_5",
+                pos: v2.create(-25.5, -19.5),
+                scale: 1,
+                ori: 1,
+            },
+            { type: "house_window_01", pos: v2.create(-21.5, -19.75), scale: 1, ori: 1 },
+            { type: "concrete_wall_ext_6", pos: v2.create(-17, -19.5), scale: 1, ori: 1 },
+            { type: "concrete_wall_ext_4", pos: v2.create(0, -19.5), scale: 1, ori: 1 },
+            { type: "house_window_01", pos: v2.create(3.5, -19.75), scale: 1, ori: 1 },
+            { type: "concrete_wall_ext_6", pos: v2.create(8, -19.5), scale: 1, ori: 1 },
+            {
+                type: "concrete_wall_ext_7",
+                pos: v2.create(-13.5, -22.5),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_7",
+                pos: v2.create(-2.5, -22.5),
+                scale: 1,
+                ori: 0,
+            },
+            { type: "concrete_wall_ext_2", pos: v2.create(-13, -25.5), scale: 1, ori: 1 },
+            { type: "concrete_wall_ext_2", pos: v2.create(-3, -25.5), scale: 1, ori: 1 },
+            { type: "casino_door_01", pos: v2.create(-12, -25.5), scale: 1, ori: 3 },
+            { type: "casino_door_01", pos: v2.create(-4, -25.5), scale: 1, ori: 1 },
+            {
+                type: "concrete_wall_ext_7",
+                pos: v2.create(10.5, -16.5),
+                scale: 1,
+                ori: 0,
+            },
+            { type: "house_window_01", pos: v2.create(10.5, -11.5), scale: 1, ori: 0 },
+            { type: "concrete_wall_ext_8", pos: v2.create(10.5, -6), scale: 1, ori: 0 },
+            { type: "house_door_01", pos: v2.create(10.5, -2), scale: 1, ori: 0 },
+            {
+                type: "concrete_wall_ext_17",
+                pos: v2.create(10.5, 10.5),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_17",
+                pos: v2.create(19.5, -15.5),
+                scale: 1,
+                ori: 1,
+            },
+            {
+                type: "concrete_wall_ext_23",
+                pos: v2.create(27.5, -4.5),
+                scale: 1,
+                ori: 0,
+            },
+            {
+                type: "concrete_wall_ext_13",
+                pos: v2.create(27.5, 13.5),
+                scale: 1,
+                ori: 0,
+            },
+            { type: "concrete_wall_ext_24", pos: v2.create(-27.5, -8), scale: 1, ori: 0 },
+            { type: "house_window_01", pos: v2.create(-27.75, 5.5), scale: 1, ori: 0 },
+            {
+                type: "concrete_wall_ext_13",
+                pos: v2.create(-27.5, 13.5),
+                scale: 1,
+                ori: 0,
+            },
+            { type: "concrete_wall_ext_4", pos: v2.create(-26, 19.5), scale: 1, ori: 1 },
+            { type: "house_door_02", pos: v2.create(-24, 19.5), scale: 1, ori: 3 },
+            {
+                type: "concrete_wall_ext_9",
+                pos: v2.create(-15.5, 19.5),
+                scale: 1,
+                ori: 1,
+            },
+            { type: "concrete_wall_ext_9", pos: v2.create(-6.5, 19.5), scale: 1, ori: 1 },
+            { type: "casino_door_01", pos: v2.create(-2, 19.5), scale: 1, ori: 3 },
+            { type: "concrete_wall_ext_9", pos: v2.create(6.5, 19.5), scale: 1, ori: 1 },
+            {
+                type: "concrete_wall_ext_17",
+                pos: v2.create(19.5, 19.5),
+                scale: 1,
+                ori: 1,
+            },
+            {
+                type: "concrete_wall_ext_5",
+                pos: v2.create(-13.5, 21.5),
+                scale: 1,
+                ori: 0,
+            },
+            { type: "house_window_01", pos: v2.create(-13.75, 25.5), scale: 1, ori: 0 },
+            {
+                type: "concrete_wall_ext_5",
+                pos: v2.create(-13.5, 29.5),
+                scale: 1,
+                ori: 0,
+            },
+            { type: "concrete_wall_ext_4", pos: v2.create(-12, 31.5), scale: 1, ori: 1 },
+            { type: "house_window_01", pos: v2.create(-8.5, 31.75), scale: 1, ori: 1 },
+            { type: "concrete_wall_ext_8", pos: v2.create(-3, 31.5), scale: 1, ori: 1 },
+            { type: "house_window_01", pos: v2.create(2.5, 31.75), scale: 1, ori: 1 },
+            { type: "concrete_wall_ext_6", pos: v2.create(7, 31.5), scale: 1, ori: 1 },
+            { type: "concrete_wall_ext_8", pos: v2.create(9.5, 23), scale: 1, ori: 0 },
+            { type: "house_window_01", pos: v2.create(9.75, 28.5), scale: 1, ori: 0 },
+            { type: "concrete_wall_ext_2", pos: v2.create(9.5, 31), scale: 1, ori: 0 },
+            { type: "concrete_wall_ext_7", pos: v2.create(4.5, 23.5), scale: 1, ori: 0 },
+            { type: "concrete_wall_ext_8", pos: v2.create(15, -5.5), scale: 1, ori: 1 },
+            { type: "concrete_wall_ext_4", pos: v2.create(25, -5.5), scale: 1, ori: 1 },
+            { type: "house_door_01", pos: v2.create(19, -5.5), scale: 1, ori: 3 },
+            { type: "casino_vault_01", pos: v2.create(19, 13), scale: 1, ori: 0 },
+            { type: "club_bar_large", pos: v2.create(-12, 12.5), scale: 1, ori: 1 },
+            { type: "club_bar_back_large", pos: v2.create(-12, 18.25), scale: 1, ori: 1 },
+            ...[-17.5, -14.5, -11.5, -8.5, -5.5].map((x) => ({
+                type: "casino_stool_01",
+                pos: v2.create(x, 9.9),
+                scale: 1,
+                ori: 0,
+            })),
+            { type: "vending_01", pos: v2.create(-25.6, 14), scale: 1, ori: 1 },
+            ...[-16, -12, -8, -4, 0].map((y) => ({
+                type: randomObstacleType({ casino_slot_01: 9, casino_slot_02: 1 }),
+                pos: v2.create(-25.6, y),
+                scale: 1,
+                ori: 1,
+            })),
+            ...[-15, -11.5, -8].flatMap((y) => [
+                {
+                    type: randomObstacleType({ casino_slot_01: 9, casino_slot_02: 1 }),
+                    pos: v2.create(-19.1, y),
+                    scale: 1,
+                    ori: 3,
+                },
+                {
+                    type: randomObstacleType({ casino_slot_01: 9, casino_slot_02: 1 }),
+                    pos: v2.create(-16.6, y),
+                    scale: 1,
+                    ori: 1,
+                },
+            ]),
+            { type: "casino_roulette_01", pos: v2.create(-19, 4), scale: 1, ori: 0 },
+            { type: "casino_roulette_01", pos: v2.create(-9, 4), scale: 1, ori: 0 },
+            { type: "casino_roulette_01", pos: v2.create(3, 6), scale: 1, ori: 0 },
+            { type: "casino_table_01", pos: v2.create(3, -13), scale: 1, ori: 0 },
+            { type: "casino_table_01", pos: v2.create(3, -4), scale: 1, ori: 0 },
+            { type: "casino_table_01", pos: v2.create(-6, 26), scale: 1, ori: 0 },
+            ...[
+                [-8.5, 22.4],
+                [-3.5, 22.4],
+                [-8.5, 29.6],
+                [-3.5, 29.6],
+            ].map(([x, y]) => ({
+                type: "casino_stool_01",
+                pos: v2.create(x, y),
+                scale: 1,
+                ori: 0,
+            })),
+            { type: "casino_locker_wall_16", pos: v2.create(19, -14), scale: 1, ori: 1 },
+            ...[14, 19, 24].map((x) => ({
+                type: randomObstacleType({ deposit_box_01: 3, deposit_box_02: 1 }),
+                pos: v2.create(x, -13.8),
+                scale: 1,
+                ori: 2,
+            })),
+            {
+                type: randomObstacleType({ drawers_01: 7, drawers_02: 1 }),
+                pos: v2.create(25.75, -8.5),
+                scale: 1,
+                ori: 3,
+            },
+            {
+                type: randomObstacleType({ drawers_01: 7, drawers_02: 1 }),
+                pos: v2.create(25.75, 2),
+                scale: 1,
+                ori: 3,
+            },
+            { type: "stand_01", pos: v2.create(25.5, -3.5), scale: 1, ori: 0 },
+        ],
+    },
+    casino_basement_01: {
+        type: "building",
+        map: { display: false },
+        terrain: { grass: true, beach: false },
+        zIdx: 0,
+        floor: {
+            surfaces: [
+                {
+                    type: "carpet",
+                    collision: [
+                        collider.createAabbExtents(v2.create(-1, 12), v2.create(11, 8)),
+                    ],
+                },
+                {
+                    type: "house",
+                    collision: [
+                        collider.createAabbExtents(
+                            v2.create(-19.5, 12),
+                            v2.create(6.5, 8),
+                        ),
+                        collider.createAabbExtents(v2.create(7, 23.5), v2.create(2, 3.5)),
+                    ],
+                },
+                {
+                    type: "brick",
+                    collision: [
+                        collider.createAabbExtents(
+                            v2.create(-8, -3.5),
+                            v2.create(18, 6.5),
+                        ),
+                    ],
+                },
+            ],
+            imgs: [
+                {
+                    sprite: "map-building-casino-basement-01.img",
+                    pos: v2.create(-8, 8.5),
+                    scale: 0.5,
+                    alpha: 1,
+                    tint: 0xffffff,
+                },
+            ],
+        },
+        ceiling: {
+            zoomRegions: [
+                {
+                    zoomIn: collider.createAabbExtents(
+                        v2.create(-8, 5),
+                        v2.create(18, 15),
+                    ),
+                },
+                {
+                    zoomIn: collider.createAabbExtents(v2.create(7, 24), v2.create(2, 4)),
+                },
+            ],
+            vision: {
+                dist: 5.5,
+                width: 2.75,
+                linger: 0.5,
+                fadeRate: 6,
+            },
+            imgs: [],
+        },
+        mapObjects: [
+            { type: "concrete_wall_ext_16", pos: v2.create(-26.5, -3), scale: 1, ori: 0 },
+            { type: "concrete_wall_ext_16", pos: v2.create(-26.5, 13), scale: 1, ori: 0 },
+            { type: "concrete_wall_ext_16", pos: v2.create(10.5, -3), scale: 1, ori: 0 },
+            { type: "concrete_wall_ext_16", pos: v2.create(10.5, 13), scale: 1, ori: 0 },
+            {
+                type: "concrete_wall_ext_24",
+                pos: v2.create(-15, -10.5),
+                scale: 1,
+                ori: 1,
+            },
+            { type: "concrete_wall_ext_14", pos: v2.create(4, -10.5), scale: 1, ori: 1 },
+            { type: "concrete_wall_ext_16", pos: v2.create(-19, 20.5), scale: 1, ori: 1 },
+            { type: "concrete_wall_ext_16", pos: v2.create(-3, 20.5), scale: 1, ori: 1 },
+            { type: "concrete_wall_ext_2", pos: v2.create(10, 20.5), scale: 1, ori: 1 },
+            { type: "concrete_wall_ext_8", pos: v2.create(4.5, 24), scale: 1, ori: 0 },
+            { type: "concrete_wall_ext_8", pos: v2.create(9.5, 24), scale: 1, ori: 0 },
+            { type: "concrete_wall_ext_6", pos: v2.create(7, 27.5), scale: 1, ori: 1 },
+            { type: "concrete_wall_ext_7", pos: v2.create(-12.5, 7.5), scale: 1, ori: 0 },
+            { type: "house_door_01", pos: v2.create(-12.5, 11), scale: 1, ori: 0 },
+            {
+                type: "concrete_wall_ext_5",
+                pos: v2.create(-12.5, 17.5),
+                scale: 1,
+                ori: 0,
+            },
+            { type: "concrete_wall_ext_24", pos: v2.create(-14, 3.5), scale: 1, ori: 1 },
+            { type: "house_door_01", pos: v2.create(-2, 3.5), scale: 1, ori: 3 },
+            { type: "concrete_wall_ext_8", pos: v2.create(6, 3.5), scale: 1, ori: 1 },
+            { type: "casino_table_01", pos: v2.create(-4, 15.5), scale: 1, ori: 0 },
+            ...[
+                [-6.5, 12.9],
+                [-1.5, 12.9],
+                [-6.5, 18.1],
+                [-1.5, 18.1],
+            ].map(([x, y]) => ({
+                type: "casino_stool_01",
+                pos: v2.create(x, y),
+                scale: 1,
+                ori: 0,
+            })),
+            { type: "casino_roulette_01", pos: v2.create(-5, 7.5), scale: 1, ori: 0 },
+            { type: "casino_table_01", pos: v2.create(3, 10), scale: 1, ori: 1 },
+            { type: "case_01", pos: v2.create(8.2, 7.5), scale: 1, ori: 3 },
+            {
+                type: "metal_wall_ext_thick_12",
+                pos: v2.create(-25, 12),
+                scale: 1,
+                ori: 0,
+            },
+            ...[9, 15].map((y) => ({
+                type: randomObstacleType({ deposit_box_01: 2, deposit_box_02: 1 }),
+                pos: v2.create(-24.8, y),
+                scale: 1,
+                ori: 1,
+            })),
+            { type: "crate_05", pos: v2.create(-19, 16), scale: 1, ori: 0 },
+            { type: "crate_05", pos: v2.create(-19, 8), scale: 1, ori: 0 },
+            { type: "table_01", pos: v2.create(-19, 12), scale: 1, ori: 0 },
+            { type: "crate_01", pos: v2.create(-22, -6), scale: 1, ori: 0 },
+            { type: "crate_01", pos: v2.create(-17.5, -6), scale: 1, ori: 0 },
+            { type: "crate_01", pos: v2.create(-22, -1.5), scale: 1, ori: 0 },
+            { type: "barrel_01", pos: v2.create(7, -7.5), scale: 1, ori: 0 },
+            { type: "barrel_01", pos: v2.create(3.5, -7.5), scale: 1, ori: 0 },
+        ],
+    },
+    casino_structure_01: {
+        type: "structure",
+        terrain: { grass: true, beach: false },
+        layers: [
+            {
+                type: "casino_01",
+                pos: v2.create(0, 0),
+                ori: 0,
+            },
+            {
+                type: "casino_basement_01",
+                pos: v2.create(0, 0),
+                ori: 0,
+            },
+        ],
+        stairs: [
+            {
+                collision: collider.createAabbExtents(
+                    v2.create(7, 23.5),
+                    v2.create(2, 3.5),
+                ),
+                downDir: v2.create(0, -1),
+            },
+        ],
+        mask: [collider.createAabbExtents(v2.create(-8, 4.5), v2.create(19, 15.49))],
+    },
+    casino_complex_01: {
+        type: "building",
+        map: { display: true, shapes: [] },
+        terrain: {
+            grass: true,
+            beach: false,
+            spawnPriority: 10,
+        },
+        mapObstacleBounds: [
+            collider.createAabbExtents(v2.create(0, 1.5), v2.create(31, 32)),
+        ],
+        mapGroundPatches: [],
+        floor: { surfaces: [], imgs: [] },
+        ceiling: { zoomRegions: [], imgs: [] },
+        mapObjects: [
+            { type: "casino_structure_01", pos: v2.create(0, 0), scale: 1, ori: 0 },
+            { type: "bollard_01", pos: v2.create(-15.5, -27.5), scale: 1, ori: 0 },
+            { type: "bollard_01", pos: v2.create(-0.5, -27.5), scale: 1, ori: 0 },
+            { type: "bush_01", pos: v2.create(-19, -23), scale: 1, ori: 0 },
+            { type: "bush_01", pos: v2.create(3, -23), scale: 1, ori: 0 },
+            { type: "crate_01", pos: v2.create(20, -18.75), scale: 1, ori: 0 },
+            { type: "barrel_01", pos: v2.create(-17, 22), scale: 1, ori: 0 },
+            { type: "crate_01", pos: v2.create(-28.5, 24.5), scale: 1, ori: 0 },
+        ],
+    },
     bunker_egg_01: {
         type: "building",
         map: { display: false, color: 0x665a4e, scale: 1 },

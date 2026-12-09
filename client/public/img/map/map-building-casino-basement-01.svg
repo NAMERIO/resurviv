@@ -1,0 +1,574 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="1216"
+   height="1248"
+   viewBox="-27 -28 38 39"
+   version="1.1"
+   id="svg68"
+   sodipodi:docname="map-building-casino-basement-01.svg"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview68"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="5.1730769"
+     inkscape:cx="1096.4461"
+     inkscape:cy="53.449814"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="1912"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg68" />
+  <defs
+     id="defs22">
+    <pattern
+       id="carpet"
+       patternUnits="userSpaceOnUse"
+       width="3"
+       height="3"
+       x="-28"
+       y="-20">
+      <rect
+         width="3"
+         height="3"
+         fill="#4b1417"
+         id="rect1" />
+      <polygon
+         points="1.5,0 3,1.5 1.5,3 0,1.5"
+         fill="none"
+         stroke="#5a1c20"
+         stroke-width="0.18"
+         id="polygon1" />
+      <circle
+         cx="1.5"
+         cy="1.5"
+         r="0.35"
+         fill="#5a1c20"
+         id="circle1" />
+    </pattern>
+    <pattern
+       id="vipcarpet"
+       patternUnits="userSpaceOnUse"
+       width="2"
+       height="2"
+       x="0"
+       y="0">
+      <rect
+         width="2"
+         height="2"
+         fill="#2b1530"
+         id="rect2" />
+      <circle
+         cx="1"
+         cy="1"
+         r="0.6"
+         fill="none"
+         stroke="#36203c"
+         stroke-width="0.15"
+         id="circle2" />
+    </pattern>
+    <pattern
+       id="wood"
+       patternUnits="userSpaceOnUse"
+       width="4"
+       height="1"
+       x="0"
+       y="0">
+      <rect
+         width="4"
+         height="1"
+         fill="#4e3220"
+         id="rect3" />
+      <rect
+         y="0.9"
+         width="4"
+         height="0.1"
+         fill="#3e2718"
+         id="rect4" />
+      <rect
+         x="2.6"
+         width="0.1"
+         height="1"
+         fill="#3e2718"
+         id="rect5" />
+    </pattern>
+    <pattern
+       id="parquet"
+       patternUnits="userSpaceOnUse"
+       width="2"
+       height="2"
+       x="0"
+       y="0">
+      <rect
+         width="2"
+         height="2"
+         fill="#5e4026"
+         id="rect6" />
+      <rect
+         width="1"
+         height="1"
+         fill="#684830"
+         id="rect7" />
+      <rect
+         x="1"
+         y="1"
+         width="1"
+         height="1"
+         fill="#684830"
+         id="rect8" />
+    </pattern>
+    <pattern
+       id="tile"
+       patternUnits="userSpaceOnUse"
+       width="2"
+       height="2"
+       x="0"
+       y="0">
+      <rect
+         width="2"
+         height="2"
+         fill="#7d776c"
+         id="rect9" />
+      <rect
+         width="1"
+         height="1"
+         fill="#66615a"
+         id="rect10" />
+      <rect
+         x="1"
+         y="1"
+         width="1"
+         height="1"
+         fill="#66615a"
+         id="rect11" />
+    </pattern>
+    <pattern
+       id="steel"
+       patternUnits="userSpaceOnUse"
+       width="2"
+       height="2"
+       x="0"
+       y="0">
+      <rect
+         width="2"
+         height="2"
+         fill="#5a5d62"
+         id="rect12" />
+      <rect
+         width="2"
+         height="2"
+         fill="none"
+         stroke="#4b4e53"
+         stroke-width="0.12"
+         id="rect13" />
+    </pattern>
+    <pattern
+       id="marble"
+       patternUnits="userSpaceOnUse"
+       width="2"
+       height="2"
+       x="0"
+       y="0">
+      <rect
+         width="2"
+         height="2"
+         fill="#9c958a"
+         id="rect14" />
+      <rect
+         width="1"
+         height="1"
+         fill="#918a7f"
+         id="rect15" />
+      <rect
+         x="1"
+         y="1"
+         width="1"
+         height="1"
+         fill="#918a7f"
+         id="rect16" />
+    </pattern>
+    <pattern
+       id="stone"
+       patternUnits="userSpaceOnUse"
+       width="2"
+       height="2"
+       x="0"
+       y="0">
+      <rect
+         width="2"
+         height="2"
+         fill="#8c857a"
+         id="rect17" />
+      <rect
+         width="2"
+         height="2"
+         fill="none"
+         stroke="#7a7368"
+         stroke-width="0.1"
+         id="rect18" />
+    </pattern>
+    <pattern
+       id="concrete"
+       patternUnits="userSpaceOnUse"
+       width="4"
+       height="4"
+       x="0"
+       y="0">
+      <rect
+         width="4"
+         height="4"
+         fill="#4a4643"
+         id="rect19" />
+      <rect
+         width="4"
+         height="4"
+         fill="none"
+         stroke="#403c39"
+         stroke-width="0.12"
+         id="rect20" />
+    </pattern>
+    <pattern
+       id="barstripe"
+       patternUnits="userSpaceOnUse"
+       width="1.4"
+       height="1.4"
+       patternTransform="rotate(45)">
+      <rect
+         width="1.4"
+         height="1.4"
+         fill="#3d1a08"
+         id="rect21" />
+      <rect
+         width="0.7"
+         height="1.4"
+         fill="#2c1206"
+         id="rect22" />
+    </pattern>
+  </defs>
+  <rect
+     x="-27"
+     y="-21"
+     width="38"
+     height="32"
+     fill="url(#concrete)"
+     id="rect23" />
+  <rect
+     x="-12.5"
+     y="-20.5"
+     width="23"
+     height="16.5"
+     fill="#3f1416"
+     id="rect24" />
+  <rect
+     x="-11"
+     y="-19"
+     width="20"
+     height="13.5"
+     fill="none"
+     stroke="#4e1b1e"
+     stroke-width="0.3"
+     id="rect25" />
+  <rect
+     x="-26.5"
+     y="-20.5"
+     width="14"
+     height="16.5"
+     fill="url(#wood)"
+     id="rect26" />
+  <rect
+     x="5"
+     y="-21"
+     width="4"
+     height="1"
+     fill="rgb(48,48,48)"
+     id="rect27" />
+  <rect
+     x="5"
+     y="-21"
+     width="4"
+     height="0.1"
+     fill="#151515"
+     id="rect28" />
+  <rect
+     x="5"
+     y="-22"
+     width="4"
+     height="1"
+     fill="rgb(57,57,57)"
+     id="rect29" />
+  <rect
+     x="5"
+     y="-22"
+     width="4"
+     height="0.1"
+     fill="#151515"
+     id="rect30" />
+  <rect
+     x="5"
+     y="-23"
+     width="4"
+     height="1"
+     fill="rgb(67,67,67)"
+     id="rect31" />
+  <rect
+     x="5"
+     y="-23"
+     width="4"
+     height="0.1"
+     fill="#151515"
+     id="rect32" />
+  <rect
+     x="5"
+     y="-24"
+     width="4"
+     height="1"
+     fill="rgb(76,76,76)"
+     id="rect33" />
+  <rect
+     x="5"
+     y="-24"
+     width="4"
+     height="0.1"
+     fill="#151515"
+     id="rect34" />
+  <rect
+     x="5"
+     y="-25"
+     width="4"
+     height="1"
+     fill="rgb(85,85,85)"
+     id="rect35" />
+  <rect
+     x="5"
+     y="-25"
+     width="4"
+     height="0.1"
+     fill="#151515"
+     id="rect36" />
+  <rect
+     x="5"
+     y="-26"
+     width="4"
+     height="1"
+     fill="rgb(95,95,95)"
+     id="rect37" />
+  <rect
+     x="5"
+     y="-26"
+     width="4"
+     height="0.1"
+     fill="#151515"
+     id="rect38" />
+  <rect
+     x="5"
+     y="-27"
+     width="4"
+     height="1"
+     fill="rgb(104,104,104)"
+     id="rect39" />
+  <rect
+     x="5"
+     y="-27"
+     width="4"
+     height="0.1"
+     fill="#151515"
+     id="rect40" />
+  <rect
+     x="-26"
+     y="-18"
+     width="2"
+     height="12"
+     fill="#404040"
+     id="rect41" />
+  <rect
+     x="-25.9"
+     y="-11.4"
+     width="1.8"
+     height="4.8"
+     fill="#232323"
+     id="rect42" />
+  <rect
+     x="-25.9"
+     y="-17.4"
+     width="1.8"
+     height="4.8"
+     fill="#232323"
+     id="rect43" />
+  <rect
+     x="-26"
+     y="-18"
+     width="2"
+     height="12"
+     fill="none"
+     stroke="#000000"
+     stroke-width="0.15"
+     id="rect44" />
+  <rect
+     x="-27"
+     y="-21"
+     width="1"
+     height="32"
+     fill="#000000"
+     id="rect45" />
+  <rect
+     x="10"
+     y="-21"
+     width="1"
+     height="32"
+     fill="#000000"
+     id="rect46" />
+  <rect
+     x="-27"
+     y="10"
+     width="38"
+     height="1"
+     fill="#000000"
+     id="rect47" />
+  <rect
+     x="-27"
+     y="-21"
+     width="32"
+     height="1"
+     fill="#000000"
+     id="rect48" />
+  <rect
+     x="9"
+     y="-21"
+     width="2"
+     height="1"
+     fill="#000000"
+     id="rect49" />
+  <rect
+     x="4"
+     y="-27.006926"
+     width="1"
+     height="7.0069261"
+     fill="#000000"
+     id="rect50"
+     style="stroke-width:0.935877" />
+  <rect
+     x="9"
+     y="-26.996918"
+     width="1"
+     height="6.9969172"
+     fill="#000000"
+     id="rect51"
+     style="stroke-width:0.935208" />
+  <rect
+     x="-13"
+     y="-11"
+     width="1"
+     height="8"
+     fill="#000000"
+     id="rect53" />
+  <rect
+     x="-13"
+     y="-21"
+     width="1"
+     height="6"
+     fill="#000000"
+     id="rect54" />
+  <rect
+     x="-27"
+     y="-4"
+     width="25"
+     height="1"
+     fill="#000000"
+     id="rect55" />
+  <rect
+     x="2"
+     y="-4"
+     width="9"
+     height="1"
+     fill="#000000"
+     id="rect56" />
+  <rect
+     x="-26.813"
+     y="-20.813"
+     width="0.625"
+     height="31.625"
+     fill="#2e1a14"
+     id="rect57" />
+  <rect
+     x="10.188"
+     y="-20.813"
+     width="0.625"
+     height="31.625"
+     fill="#2e1a14"
+     id="rect58" />
+  <rect
+     x="-26.813"
+     y="10.188"
+     width="37.625"
+     height="0.625"
+     fill="#2e1a14"
+     id="rect59" />
+  <rect
+     x="-26.813"
+     y="-20.813"
+     width="31.625"
+     height="0.625"
+     fill="#2e1a14"
+     id="rect60" />
+  <rect
+     x="9.188"
+     y="-20.813"
+     width="1.625"
+     height="0.625"
+     fill="#2e1a14"
+     id="rect61" />
+  <rect
+     x="4.1880002"
+     y="-26.843138"
+     width="0.625"
+     height="6.6784763"
+     fill="#2e1a14"
+     id="rect62"
+     style="stroke-width:0.935877" />
+  <rect
+     x="9.1879997"
+     y="-26.833364"
+     width="0.625"
+     height="6.6689367"
+     fill="#2e1a14"
+     id="rect63"
+     style="stroke-width:0.935208" />
+  <rect
+     x="-12.813"
+     y="-10.813"
+     width="0.625"
+     height="7.625"
+     fill="#2e1a14"
+     id="rect65" />
+  <rect
+     x="-12.813"
+     y="-20.813"
+     width="0.625"
+     height="5.625"
+     fill="#2e1a14"
+     id="rect66" />
+  <rect
+     x="-26.813"
+     y="-3.813"
+     width="24.625"
+     height="0.625"
+     fill="#2e1a14"
+     id="rect67" />
+  <rect
+     x="2.188"
+     y="-3.813"
+     width="8.625"
+     height="0.625"
+     fill="#2e1a14"
+     id="rect68" />
+</svg>

@@ -799,14 +799,7 @@ export const Main: MapDef = {
             xlarge: "",
         },
         customSpawnRules: {
-            locationSpawns: [
-                {
-                    type: "club_complex_01",
-                    pos: v2.create(0.5, 0.5),
-                    rad: 150,
-                    retryOnFailure: true,
-                },
-            ],
+            locationSpawns: [],
             placeSpawns: ["warehouse_01", "house_red_01", "house_red_02", "barn_01"],
         },
         densitySpawns: [
@@ -872,9 +865,13 @@ export const Main: MapDef = {
                 spawns: ["mansion_structure_01", "police_01", "bank_01"],
                 choose: 2,
             },
+            {
+                spawns: ["club_complex_01", "casino_complex_01"],
+                choose: 1,
+            },
         ],
         spawnReplacements: [{}],
-        importantSpawns: ["club_complex_01"],
+        importantSpawns: ["club_complex_01", "casino_complex_01"],
     },
     /* STRIP_FROM_PROD_CLIENT:END */
 };

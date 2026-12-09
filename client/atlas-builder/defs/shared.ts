@@ -8,6 +8,7 @@ export const SharedAtlas: AtlasDef = {
         ...BuildingSprites.barn,
         ...BuildingSprites.cabin,
         ...BuildingSprites.club,
+        ...BuildingSprites.casino,
         ...BuildingSprites.container,
         ...BuildingSprites.house_red,
         ...BuildingSprites.dock,

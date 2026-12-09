@@ -91,7 +91,7 @@ const mapDef = {
 
         randomSpawns: [
             {
-                spawns: ["club_complex_01", "memorial_park_01"],
+                spawns: ["club_complex_01", "casino_complex_01", "memorial_park_01"],
                 choose: 1,
             },
             {

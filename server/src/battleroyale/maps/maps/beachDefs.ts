@@ -253,7 +253,8 @@ const mapDef: PartialMapDef = {
         ],
         randomSpawns: [
             {
-                spawns: [],
+                spawns: ["club_complex_01", "casino_complex_01"],
+                choose: 1,
             },
         ],
         spawnReplacements: [
@@ -262,7 +263,7 @@ const mapDef: PartialMapDef = {
                 stone_03: "stone_03bh",
             },
         ],
-        importantSpawns: ["club_complex_01", "warehouse_complex_01"],
+        importantSpawns: ["club_complex_01", "casino_complex_01", "warehouse_complex_01"],
     },
     /* STRIP_FROM_PROD_CLIENT:END */
 };

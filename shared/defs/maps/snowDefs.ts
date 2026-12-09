@@ -274,6 +274,10 @@ const mapDef: PartialMapDef = {
                 spawns: ["mansion_structure_01x", "police_01x", "bank_01x"],
                 choose: 2,
             },
+            {
+                spawns: ["club_complex_01", "casino_complex_01"],
+                choose: 1,
+            },
         ],
         spawnReplacements: [
             {

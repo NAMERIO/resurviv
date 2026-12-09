@@ -215,7 +215,6 @@ const mapDef: PartialMapDef = {
                 tree_02: 3,
                 teahouse_complex_01s: { small: 1, large: 2 },
                 stone_04: 1,
-                club_complex_01: 1,
             },
         ],
         randomSpawns: [
@@ -223,8 +222,12 @@ const mapDef: PartialMapDef = {
                 spawns: ["mansion_structure_01", "police_01", "bank_01"],
                 choose: 2,
             },
+            {
+                spawns: ["club_complex_01", "casino_complex_01"],
+                choose: 1,
+            },
         ],
-        importantSpawns: ["club_complex_01"],
+        importantSpawns: ["club_complex_01", "casino_complex_01"],
     },
     /* STRIP_FROM_PROD_CLIENT:END */
 };

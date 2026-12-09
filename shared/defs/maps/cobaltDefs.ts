@@ -154,7 +154,6 @@ const mapDef: PartialMapDef = {
                     large: 2,
                 },
                 stone_04: 1,
-                club_complex_01: 1,
                 class_shell_01: 40,
                 cache_log_13: 1, // recorder crate
             },
@@ -170,6 +169,7 @@ const mapDef: PartialMapDef = {
         ],
         importantSpawns: [
             "club_complex_01",
+            "casino_complex_01",
             "warehouse_complex_01",
             "bunker_structure_09",
         ],

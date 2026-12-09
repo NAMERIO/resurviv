@@ -61,6 +61,20 @@ export const BuildingSprites = {
         "map/map-bathhouse-pool-01.svg",
     ],
 
+    casino: [
+        "map/map-building-casino-basement-01.svg",
+        "map/map-building-casino-ceiling-01.svg",
+        "map/map-building-casino-floor-01.svg",
+        "map/map-building-casino-vault-ceiling-01.svg",
+        "map/map-casino-roulette-01.svg",
+        "map/map-casino-slot-01.svg",
+        "map/map-casino-slot-02.svg",
+        "map/map-casino-slot-res-01.svg",
+        "map/map-casino-stool-01.svg",
+        "map/map-casino-stool-res-01.svg",
+        "map/map-casino-table-01.svg",
+    ],
+
     container: [
         "map/map-building-container-ceiling-01.svg",
         "map/map-building-container-ceiling-02.svg",
