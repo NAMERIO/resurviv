@@ -3380,6 +3380,35 @@ const SkinDefs: Record<string, MeleeDef> = {
             sprite: "loot-melee-karambit-pharaoh.img",
         },
     }),
+    knife_joker: defineMeleeSkin("bowie", {
+        name: "Joker's Switchblade",
+        rarity: Rarity.Epic,
+        lore: "Wanna know how I got these scars?",
+        noPotatoSwap: false,
+        lootImg: {
+            sprite: "loot-melee-knife-joker.img",
+        },
+        worldImg: {
+            sprite: "loot-melee-knife-joker.img",
+        },
+    }),
+    bat_harley: defineMeleeSkin("stonehammer", {
+        name: "Good Night",
+        rarity: Rarity.Epic,
+        lore: "Batter up, puddin'.",
+        noPotatoSwap: false,
+        anim: {
+            idleAnims: ["batTap"],
+            idleAnimTime: 0.9,
+        },
+        lootImg: {
+            sprite: "loot-melee-bat-harley.img",
+        },
+        worldImg: {
+            sprite: "loot-melee-bat-harley.img",
+            pos: { x: 26, y: 0 },
+        },
+    }),
     bayonet_rugged: defineMeleeSkin("bayonet", {
         name: "Bayonet Rugged",
         rarity: Rarity.Rare,

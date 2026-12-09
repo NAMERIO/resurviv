@@ -244,6 +244,8 @@ const _featuredBundleUnlocks = [
     "outfitMeruem",
     "outfitBlueEnforcer",
     "outfitJinglyJester",
+    "outfitJoker",
+    "outfitHarleyQuinn",
     "outfitHachiware",
     "outfitOldArt",
     "outfitUnoReverse",

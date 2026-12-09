@@ -1,20 +1,20 @@
 export type FeaturedBundleSize = "small" | "large";
 
 export interface FeaturedBundleDef {
-    /** Player-facing bundle name shown on its card. */
     name: string;
     size: FeaturedBundleSize;
-    /** The exact cosmetics sold together in this bundle. */
     items: string[];
-    /** Total bundle price in GP. */
     price: number;
-    /** Days before this bundle starts a new purchase cycle. */
     durationDays: number;
     seasonal?: {
         start: string;
         end: string;
     };
 }
+
+export const PinnedFeaturedBundles: Partial<Record<FeaturedBundleSize, string>> = {
+    large: "bundle_gotham",
+};
 
 export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
     bundle_galaxy: {
@@ -371,6 +371,14 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
         size: "small",
         items: ["outfitJinglyJester", "m9bayonet_pink"],
         price: 1700,
+        durationDays: 7,
+    },
+
+    bundle_gotham: {
+        name: "Joker & Harley Set",
+        size: "large",
+        items: ["outfitJoker", "outfitHarleyQuinn", "knife_joker", "bat_harley"],
+        price: 3500,
         durationDays: 7,
     },
 

@@ -541,6 +541,45 @@ export const Animations: Record<string, AnimDef> = {
     crowbarTap: palmTap("crowbar", 24),
     spadeTap: palmTap("spade", 26),
     hookTap: palmTap("hook", 20),
+    batTap: (() => {
+        const img = def.bat_harley.worldImg!;
+        const end = def.bat_harley.anim.idleAnimTime!;
+        const t = (f: number) => end * f;
+        const idle = IdlePoses.meleeTwoHanded;
+        const rest = {
+            [Bones.HandL]: idle[Bones.HandL]!,
+            [Bones.HandR]: idle[Bones.HandR]!,
+            [Bones.MeleeR]: new Pose(),
+        };
+        const hand = v2.create(8, 16);
+        const regrip = new Pose(v2.create(0, 0), 0, v2.create(58 - img.pos.x, 0));
+        const tapAngle = -1.05;
+        const reach = 38;
+        const palm = grip(
+            v2.add(
+                hand,
+                v2.create(Math.cos(tapAngle) * reach, Math.sin(tapAngle) * reach),
+            ),
+        );
+        const hold = (angle: number) => ({
+            [Bones.HandL]: palm,
+            [Bones.HandR]: grip(hand, angle - img.rot),
+            [Bones.MeleeR]: regrip,
+        });
+        return {
+            keyframes: [
+                frame(0, rest),
+                frame(t(0.22), hold(-0.7), math.easeOutSine),
+                frame(t(0.32), hold(tapAngle), math.easeInSine),
+                frame(t(0.44), hold(-0.7), math.easeOutSine),
+                frame(t(0.54), hold(tapAngle), math.easeInSine),
+                frame(t(0.66), hold(-0.7), math.easeOutSine),
+                frame(t(0.76), hold(tapAngle), math.easeInSine),
+                frame(end, rest, math.easeInOutSine),
+            ],
+            effects: [],
+        };
+    })(),
     nunchucksStrike: (() => {
         const hit = nunchucksDef.attack.damageTimes[0];
         const end = nunchucksDef.attack.cooldownTime;

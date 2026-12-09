@@ -2423,6 +2423,12 @@ const ParticleDefs: Record<string, ParticleDef> = {
     jesterParticle: createSkinTrail({
         image: ["part-armor-jester-01.img", "part-armor-jester-02.img"],
     }),
+    jokerParticle: createSkinTrail({
+        image: ["part-joker-card.img"],
+    }),
+    harleyParticle: createSkinTrail({
+        image: ["part-harley-diamond-01.img", "part-harley-diamond-02.img"],
+    }),
     gonParticle: createSkinTrail({
         image: ["part-armor-gon-01.img", "part-armor-gon-02.img"],
     }),
@@ -2729,6 +2735,12 @@ const EmitterDefs: Record<string, EmitterDef> = {
     }),
     jesterParticle: createSkinTrailEmitter({
         particle: "jesterParticle",
+    }),
+    jokerParticle: createSkinTrailEmitter({
+        particle: "jokerParticle",
+    }),
+    harleyParticle: createSkinTrailEmitter({
+        particle: "harleyParticle",
     }),
     silverParticle: createSkinTrailEmitter({
         particle: "silverParticle",

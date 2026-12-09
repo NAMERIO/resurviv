@@ -3,6 +3,7 @@ import {
     type FeaturedBundleDef,
     FeaturedBundleDefs,
     type FeaturedBundleSize,
+    PinnedFeaturedBundles,
 } from "../defs/gameObjects/featuredBundleDefs";
 import { Rarity } from "../gameConfig";
 import { getMarketItemRarity } from "./marketPricing";
@@ -478,10 +479,24 @@ function avoidListedBundles(
     });
 }
 
+function getPinnedBundle(size: FeaturedBundleSize): Bundle | undefined {
+    const id = PinnedFeaturedBundles[size];
+    const def = id ? FeaturedBundleDefs[id] : undefined;
+    if (!id || !def) return undefined;
+    if (def.size !== size) {
+        throw new Error(`Pinned featured bundle ${id} is not a ${size} bundle`);
+    }
+    return { id, ...def };
+}
+
 export function getFeaturedBundleOffers(now = Date.now(), resetAt?: number) {
     const premadeWindow = getBundleWindow(PREMADE_ROTATION_MS, now, resetAt);
 
-    const premadeRotation = getPremadeRotation(premadeWindow.cycle);
+    const rotation = getPremadeRotation(premadeWindow.cycle);
+    const premadeRotation = {
+        small: getPinnedBundle("small") ?? rotation.small,
+        large: getPinnedBundle("large") ?? rotation.large,
+    };
 
     const generatedWindow = getBundleWindow(GENERATED_ROTATION_MS, now);
 
