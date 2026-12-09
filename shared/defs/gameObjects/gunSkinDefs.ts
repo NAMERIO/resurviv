@@ -62,4 +62,44 @@ export const GunSkinDefs: Record<string, GunSkinDef> = {
             sprite: "gun-spas16-crimson.img",
         },
     },
+    mp220_candycane: {
+        type: "gun_skin",
+        name: "Candy Cane MP220",
+        lore: "Two barrels, twice the sugar.",
+        rarity: Rarity.Rare,
+        gunType: "mp220",
+        worldImg: {
+            sprite: "gun-mp220-candycane.img",
+        },
+    },
+    mosin_frostbite: {
+        type: "gun_skin",
+        name: "Frostbite Mosin",
+        lore: "One shot and they're out cold.",
+        rarity: Rarity.Epic,
+        gunType: "mosin",
+        worldImg: {
+            sprite: "gun-mosin-frostbite.img",
+        },
+    },
+    vector_kitsune: {
+        type: "gun_skin",
+        name: "Kitsune Vector",
+        lore: "Quick, clever and always hungry.",
+        rarity: Rarity.Epic,
+        gunType: "vector",
+        worldImg: {
+            sprite: "gun-vector-kitsune.img",
+        },
+    },
+    scar_pharaoh: {
+        type: "gun_skin",
+        name: "Pharaoh SCAR-H",
+        lore: "Buried with a king. Dug up for you.",
+        rarity: Rarity.Mythic,
+        gunType: "scar",
+        worldImg: {
+            sprite: "gun-scar-pharaoh.img",
+        },
+    },
 };

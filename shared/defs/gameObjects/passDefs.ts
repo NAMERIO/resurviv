@@ -705,6 +705,10 @@ export const PassDefs: Record<string, PassDef> = {
                 gp: 50,
             },
             {
+                level: 17,
+                item: "mp220_candycane",
+            },
+            {
                 level: 20,
                 item: "guitar",
             },
@@ -719,6 +723,10 @@ export const PassDefs: Record<string, PassDef> = {
             {
                 level: 50,
                 gp: 200,
+            },
+            {
+                level: 60,
+                item: "vector_kitsune",
             },
             {
                 level: 65,
@@ -767,6 +775,10 @@ export const PassDefs: Record<string, PassDef> = {
                 item: "outfitHeadliner",
             },
             {
+                level: 25,
+                item: "mosin_frostbite",
+            },
+            {
                 level: 30,
                 gp: 145,
             },
@@ -779,8 +791,16 @@ export const PassDefs: Record<string, PassDef> = {
                 item: "outfitKraken",
             },
             {
+                level: 65,
+                item: "karambit_pharaoh",
+            },
+            {
                 level: 70,
                 gp: 150,
+            },
+            {
+                level: 75,
+                item: "scar_pharaoh",
             },
             {
                 level: 80,

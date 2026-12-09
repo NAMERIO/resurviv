@@ -3291,6 +3291,19 @@ const SkinDefs: Record<string, MeleeDef> = {
             sprite: "loot-melee-karambit-gilded.img",
         },
     }),
+    karambit_pharaoh: defineMeleeSkin("karambit", {
+        name: "Karambit Pharaoh",
+        rarity: Rarity.Mythic,
+        lore: "Sealed in the tomb beside its king.",
+
+        noPotatoSwap: false,
+        lootImg: {
+            sprite: "loot-melee-karambit-pharaoh.img",
+        },
+        worldImg: {
+            sprite: "loot-melee-karambit-pharaoh.img",
+        },
+    }),
     bayonet_rugged: defineMeleeSkin("bayonet", {
         name: "Bayonet Rugged",
         rarity: Rarity.Rare,
