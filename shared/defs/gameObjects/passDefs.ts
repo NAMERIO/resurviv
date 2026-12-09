@@ -812,7 +812,7 @@ export const PassDefs: Record<string, PassDef> = {
             },
             {
                 level: 50,
-                item: "outfitKraken",
+                item: "outfitBlackOps",
             },
             {
                 level: 65,
