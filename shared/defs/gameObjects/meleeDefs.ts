@@ -952,7 +952,9 @@ const BaseDefs: Record<string, MeleeDef> = {
     guitar: {
         name: "Guitar",
         type: "melee",
+        rarity: Rarity.Epic,
         quality: 1,
+        noDropOnDeath: true,
         autoAttack: false,
         switchDelay: 0.25,
         damage: 24,

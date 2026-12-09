@@ -2438,6 +2438,15 @@ const ParticleDefs: Record<string, ParticleDef> = {
             return util.randomItem([0xd3132f, 0xf4c542, 0xffffff]);
         },
     }),
+    nutcrackerParticle: createSkinTrail({
+        image: ["part-nutcracker-cane.img", "part-nutcracker-flake.img"],
+    }),
+    archmageParticle: createSkinTrail({
+        image: ["part-archmage-spark.img", "part-archmage-moon.img"],
+    }),
+    krakenParticle: createSkinTrail({
+        image: ["part-kraken-ink.img", "part-kraken-coin.img"],
+    }),
     diamondParticle: createSkinTrail({
         image: ["part-armor-diamond-01.img", "part-armor-diamond-02.img"],
     }),
@@ -2716,6 +2725,15 @@ const EmitterDefs: Record<string, EmitterDef> = {
     }),
     headlinerParticle: createSkinTrailEmitter({
         particle: "headlinerParticle",
+    }),
+    nutcrackerParticle: createSkinTrailEmitter({
+        particle: "nutcrackerParticle",
+    }),
+    archmageParticle: createSkinTrailEmitter({
+        particle: "archmageParticle",
+    }),
+    krakenParticle: createSkinTrailEmitter({
+        particle: "krakenParticle",
     }),
     windwalk: createHealEmitter({
         particle: "leafStim",

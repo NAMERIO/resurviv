@@ -18,7 +18,7 @@ export type PassRewardDef =
           gp: number;
       };
 
-export const CurrentPassType = "pass_survivr4";
+export const CurrentPassType = "pass_survivr5";
 
 export const PassDefs: Record<string, PassDef> = {
     pass_survivr1: {
@@ -668,6 +668,99 @@ export const PassDefs: Record<string, PassDef> = {
             {
                 level: 80,
                 item: "outfitPlaqueDoctor",
+            },
+        ],
+    },
+    pass_survivr5: {
+        type: "pass",
+        premiumPrice: 1500,
+        unlockAllPrice: 3000,
+        xp: [
+            50, 50, 50, 50, 50, 50, 50, 50, 75, 75, 75, 75, 75, 75, 100, 100, 100, 125,
+            125, 150, 75, 75, 75,
+        ],
+        items: [
+            {
+                level: 5,
+                gp: 25,
+            },
+            {
+                level: 10,
+                gp: 50,
+            },
+            {
+                level: 12,
+                item: "outfitMushroom",
+            },
+            {
+                level: 15,
+                gp: 50,
+            },
+            {
+                level: 20,
+                gp: 75,
+            },
+            {
+                level: 30,
+                item: "guitar",
+            },
+            {
+                level: 40,
+                item: "outfitNutcracker",
+            },
+            {
+                level: 50,
+                gp: 200,
+            },
+            {
+                level: 75,
+                gp: 250,
+            },
+            {
+                level: 80,
+                item: "outfitKitsune",
+            },
+        ],
+        premiumItems: [
+            {
+                level: 3,
+                gp: 100,
+            },
+            {
+                level: 6,
+                gp: 120,
+            },
+            {
+                level: 10,
+                gp: 130,
+            },
+            {
+                level: 15,
+                gp: 140,
+            },
+            {
+                level: 20,
+                item: "outfitKraken",
+            },
+            {
+                level: 30,
+                gp: 145,
+            },
+            {
+                level: 40,
+                item: "butterfly_zero",
+            },
+            {
+                level: 65,
+                item: "outfitArchmage",
+            },
+            {
+                level: 70,
+                gp: 150,
+            },
+            {
+                level: 80,
+                item: "outfitSunPharaoh",
             },
         ],
     },
