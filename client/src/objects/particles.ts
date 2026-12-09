@@ -2501,6 +2501,11 @@ const ParticleDefs: Record<string, ParticleDef> = {
     }),
     santaParticle: createSkinTrail({
         image: ["part-santa-gift.img", "part-nutcracker-flake.img"],
+        life: new Range(2.4, 3.2),
+        rotVel: new Range(Math.PI * 0.02, Math.PI * 0.06),
+        alphaIn: {
+            lerp: new Range(0, 0.3),
+        },
     }),
     diamondParticle: createSkinTrail({
         image: ["part-armor-diamond-01.img", "part-armor-diamond-02.img"],
@@ -2798,6 +2803,8 @@ const EmitterDefs: Record<string, EmitterDef> = {
     }),
     santaParticle: createSkinTrailEmitter({
         particle: "santaParticle",
+        rate: new Range(0.55, 0.75),
+        speed: new Range(0.05, 0.15),
     }),
     windwalk: createHealEmitter({
         particle: "leafStim",

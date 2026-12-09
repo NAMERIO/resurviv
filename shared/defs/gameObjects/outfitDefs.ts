@@ -6834,9 +6834,9 @@ const SkinDefs: Record<string, OutfitDef> = {
             footSprite: "player-feet-01.img",
             backpackTint: 0xffffff,
             backpackSprite: "player-back-santa.img",
-            frontSpritePos: { x: 0, y: 0 },
+            frontSpritePos: { x: 4, y: 0 },
             frontSprite: "player-accessory-santa.img",
-            aboveHand: true,
+            handsBelowBody: true,
         },
         lootImg: {
             skinLootImg: true,
