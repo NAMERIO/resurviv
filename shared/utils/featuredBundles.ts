@@ -4,8 +4,6 @@ import {
     FeaturedBundleDefs,
     type FeaturedBundleSize,
 } from "../defs/gameObjects/featuredBundleDefs";
-import { PassDefs } from "../defs/gameObjects/passDefs";
-import { UnlockDefs } from "../defs/gameObjects/unlockDefs";
 import { Rarity } from "../gameConfig";
 import { getMarketItemRarity } from "./marketPricing";
 
@@ -42,12 +40,7 @@ type BundleWindow = {
 
 type Bundle = Omit<FeaturedBundleDef, "durationDays"> & {
     id: string;
-};
-
-type GeneratedSlot = {
-    page: number;
-    size: FeaturedBundleSize;
-    count: number;
+    sourceId?: string;
 };
 
 type RotationSelection = {
@@ -80,23 +73,6 @@ export const bundleMinPrice: Record<Rarity, number> = {
     [Rarity.Epic]: 750,
     [Rarity.Mythic]: 1000,
 };
-
-function isOutfit(itemType: string): boolean {
-    const def = GameObjectDefs[itemType] as { type?: string } | undefined;
-
-    return def?.type === "outfit";
-}
-
-const ALLOWED_OUTFITS: ReadonlySet<string> = new Set(
-    UnlockDefs.unlock_featured_bundles.unlocks,
-);
-
-const BATTLE_PASS_OUTFITS: ReadonlySet<string> = new Set(
-    Object.values(PassDefs)
-        .flatMap((pass) => [...pass.items, ...(pass.premiumItems ?? [])])
-        .flatMap((reward) => ("item" in reward ? [reward.item] : []))
-        .filter(isOutfit),
-);
 
 function getBundleWindow(
     durationMs: number,
@@ -197,7 +173,7 @@ function buildOffer(
     const itemPrices = itemTypes.map((itemType) => getBundleMinPrice(itemType));
 
     const originalPrice =
-        bundle.id === "bundle_galaxy" ||
+        (bundle.sourceId ?? bundle.id) === "bundle_galaxy" ||
         itemPrices.some((price) => price === null || price === undefined)
             ? Math.max(1, Math.round(bundle.price))
             : Math.max(
@@ -398,57 +374,43 @@ function getPremadeRotation(cycle: number): RotationSelection {
     return premadeHistory.get(targetCycle)!;
 }
 
-function getGeneratedOutfitPool(excluded: ReadonlySet<string>): string[] {
-    return [...ALLOWED_OUTFITS]
-        .filter(
-            (itemType) =>
-                isOutfit(itemType) &&
-                getMarketItemRarity(itemType) !== null &&
-                !BATTLE_PASS_OUTFITS.has(itemType) &&
-                !excluded.has(itemType),
-        )
-        .sort();
-}
-
-function createGeneratedBundle({ page, size }: GeneratedSlot, items: string[]): Bundle {
-    const price = items.reduce(
-        (total, itemType) => total + (getBundleMinPrice(itemType) ?? 0),
-        0,
-    );
-
-    return {
-        id: `generated-page-${page + 1}-${size}`,
-        name: size === "small" ? "Random Mini" : "Random Large",
-        size,
-        items,
-        price: Math.max(1, price),
-    };
-}
-
 function getPremadeCycleAt(timestamp: number): number {
     return getBundleWindow(PREMADE_ROTATION_MS, timestamp).cycle;
 }
 
-function getPremadeExclusions(generatedCycle: number): Set<string> {
-    const excluded = new Set<string>();
-
+function getListedPremadeIds(generatedCycle: number): Set<string> {
     const timestamp = ROTATION_ANCHOR_MS + generatedCycle * GENERATED_ROTATION_MS;
 
-    const premadeCycle = getPremadeCycleAt(timestamp);
+    const rotation = getPremadeRotation(getPremadeCycleAt(timestamp));
 
-    // Exclude current Page 1 skins and those from
-    // the previous 3 weekly Page 1 rotations.
-    for (
-        let cycle = Math.max(0, premadeCycle - ROTATION_COOLDOWN);
-        cycle <= premadeCycle;
-        cycle++
-    ) {
-        const rotation = getPremadeRotation(cycle);
+    return new Set([rotation.small.id, rotation.large.id]);
+}
 
-        addItemsToSet(excluded, [rotation.small, rotation.large]);
+function toRandomBundle(bundle: Bundle): Bundle {
+    return {
+        ...bundle,
+        id: `random_${bundle.id}`,
+        sourceId: bundle.id,
+    };
+}
+
+function pickRandomBundle(
+    size: FeaturedBundleSize,
+    random: () => number,
+    blocked: ReadonlySet<string>,
+    recent: ReadonlySet<string>,
+): Bundle {
+    const pool = shuffle(getPremadePool(size), random);
+
+    const pick =
+        pool.find((bundle) => !blocked.has(bundle.id) && !recent.has(bundle.id)) ??
+        pool.find((bundle) => !blocked.has(bundle.id));
+
+    if (!pick) {
+        throw new Error(`Not enough ${size} featured bundles for the random slots`);
     }
 
-    return excluded;
+    return toRandomBundle(pick);
 }
 
 function getGeneratedRotation(cycle: number): Bundle[] {
@@ -463,103 +425,57 @@ function getGeneratedRotation(cycle: number): Bundle[] {
 
         const random = createSeededRandom(current ^ 0x5f3759df);
 
-        const excluded = getPremadeExclusions(current);
+        const blocked = getListedPremadeIds(current);
 
-        // Exclude all outfits shown in the
-        // previous 3 generated rotations.
+        const recent = new Set<string>();
+
         for (
             let previous = Math.max(0, current - ROTATION_COOLDOWN);
             previous < current;
             previous++
         ) {
-            const previousBundles = generatedHistory.get(previous);
-
-            if (previousBundles) {
-                addItemsToSet(excluded, previousBundles);
+            for (const bundle of generatedHistory.get(previous) ?? []) {
+                recent.add(bundle.sourceId ?? bundle.id);
             }
         }
 
-        const slots = GENERATED_PAGES.flatMap((page): GeneratedSlot[] => [
-            {
-                page,
-                size: "small",
-                count: 2,
-            },
-            {
-                page,
-                size: "large",
-                count: 3 + Math.floor(random() * 2),
-            },
-        ]);
+        const bundles = GENERATED_PAGES.flatMap(() =>
+            (["small", "large"] as const).map((size) => {
+                const bundle = pickRandomBundle(size, random, blocked, recent);
 
-        const needed = slots.reduce((total, slot) => total + slot.count, 0);
+                blocked.add(bundle.sourceId ?? bundle.id);
 
-        // Preferred pool: respects every cooldown.
-        const preferredPool = shuffle(getGeneratedOutfitPool(excluded), random);
-
-        const selected = [...preferredPool];
-
-        if (selected.length < needed) {
-            // If the pool is too small, reintroduce
-            // older skins first, never duplicate
-            // skins within the current rotation.
-            const allEligible = getGeneratedOutfitPool(getPremadeExclusions(current));
-
-            const lastSeen = new Map<string, number>();
-
-            for (
-                let previous = Math.max(0, current - ROTATION_COOLDOWN);
-                previous < current;
-                previous++
-            ) {
-                const bundles = generatedHistory.get(previous) ?? [];
-
-                for (const bundle of bundles) {
-                    for (const item of bundle.items) {
-                        lastSeen.set(item, previous);
-                    }
-                }
-            }
-
-            const selectedSet = new Set(selected);
-
-            const fallbackPool = shuffle(
-                allEligible.filter((item) => !selectedSet.has(item)),
-                random,
-            ).sort((a, b) => {
-                const aSeen = lastSeen.get(a) ?? -Infinity;
-                const bSeen = lastSeen.get(b) ?? -Infinity;
-
-                return aSeen - bSeen;
-            });
-
-            for (const item of fallbackPool) {
-                if (selected.length >= needed) break;
-
-                selected.push(item);
-            }
-        }
-
-        if (selected.length < needed) {
-            throw new Error(
-                `Not enough eligible outfits for generated featured bundles. Need ${needed}, found ${selected.length}.`,
-            );
-        }
-
-        let poolIndex = 0;
-
-        const bundles = slots.map((slot) => {
-            const items = selected.slice(poolIndex, poolIndex + slot.count);
-
-            poolIndex += slot.count;
-
-            return createGeneratedBundle(slot, items);
-        });
+                return bundle;
+            }),
+        );
 
         generatedHistory.set(current, bundles);
     }
 
     return generatedHistory.get(targetCycle)!;
+}
+
+function avoidListedBundles(
+    bundles: Bundle[],
+    listed: ReadonlySet<string>,
+    cycle: number,
+): Bundle[] {
+    const blocked = new Set([
+        ...listed,
+        ...bundles.map((bundle) => bundle.sourceId ?? bundle.id),
+    ]);
+
+    const random = createSeededRandom(cycle ^ 0x3c6ef372);
+
+    return bundles.map((bundle) => {
+        if (!listed.has(bundle.sourceId ?? bundle.id)) return bundle;
+
+        const replacement = pickRandomBundle(bundle.size, random, blocked, new Set());
+
+        blocked.add(replacement.sourceId ?? replacement.id);
+
+        return replacement;
+    });
 }
 
 export function getFeaturedBundleOffers(now = Date.now(), resetAt?: number) {
@@ -569,7 +485,11 @@ export function getFeaturedBundleOffers(now = Date.now(), resetAt?: number) {
 
     const generatedWindow = getBundleWindow(GENERATED_ROTATION_MS, now);
 
-    const generatedBundles = getGeneratedRotation(generatedWindow.cycle);
+    const generatedBundles = avoidListedBundles(
+        getGeneratedRotation(generatedWindow.cycle),
+        new Set([premadeRotation.small.id, premadeRotation.large.id]),
+        generatedWindow.cycle,
+    );
 
     const generatedOffers = generatedBundles.map((bundle, index) => {
         const page = GENERATED_PAGES[Math.floor(index / 2)];
