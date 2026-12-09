@@ -384,7 +384,7 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
             "bat_harley",
             "death_joker_cards",
         ],
-        price: 3500,
+        price: 6500,
         durationDays: 7,
     },
 
