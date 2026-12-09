@@ -1422,29 +1422,69 @@ body[data-input-method="controller"] #game-area-wrapper {
   background-size: 35px;
 }
 
-.ui-emote8-n .ui-emote { transform: translate(-50%, -50%) rotate(67.5deg); }
-.ui-emote8-n .ui-emote-image { margin-left: 0px; margin-top: -86px; }
+.ui-emote8-n .ui-emote {
+  transform: translate(-50%, -50%) rotate(67.5deg);
+}
+.ui-emote8-n .ui-emote-image {
+  margin-left: 0px;
+  margin-top: -86px;
+}
 
-.ui-emote8-ne .ui-emote { transform: translate(-50%, -50%) rotate(112.5deg); }
-.ui-emote8-ne .ui-emote-image { margin-left: 61px; margin-top: -61px; }
+.ui-emote8-ne .ui-emote {
+  transform: translate(-50%, -50%) rotate(112.5deg);
+}
+.ui-emote8-ne .ui-emote-image {
+  margin-left: 61px;
+  margin-top: -61px;
+}
 
-.ui-emote8-e .ui-emote { transform: translate(-50%, -50%) rotate(157.5deg); }
-.ui-emote8-e .ui-emote-image { margin-left: 86px; margin-top: 0px; }
+.ui-emote8-e .ui-emote {
+  transform: translate(-50%, -50%) rotate(157.5deg);
+}
+.ui-emote8-e .ui-emote-image {
+  margin-left: 86px;
+  margin-top: 0px;
+}
 
-.ui-emote8-se .ui-emote { transform: translate(-50%, -50%) rotate(202.5deg); }
-.ui-emote8-se .ui-emote-image { margin-left: 61px; margin-top: 61px; }
+.ui-emote8-se .ui-emote {
+  transform: translate(-50%, -50%) rotate(202.5deg);
+}
+.ui-emote8-se .ui-emote-image {
+  margin-left: 61px;
+  margin-top: 61px;
+}
 
-.ui-emote8-s .ui-emote { transform: translate(-50%, -50%) rotate(247.5deg); }
-.ui-emote8-s .ui-emote-image { margin-left: 0px; margin-top: 86px; }
+.ui-emote8-s .ui-emote {
+  transform: translate(-50%, -50%) rotate(247.5deg);
+}
+.ui-emote8-s .ui-emote-image {
+  margin-left: 0px;
+  margin-top: 86px;
+}
 
-.ui-emote8-sw .ui-emote { transform: translate(-50%, -50%) rotate(292.5deg); }
-.ui-emote8-sw .ui-emote-image { margin-left: -61px; margin-top: 61px; }
+.ui-emote8-sw .ui-emote {
+  transform: translate(-50%, -50%) rotate(292.5deg);
+}
+.ui-emote8-sw .ui-emote-image {
+  margin-left: -61px;
+  margin-top: 61px;
+}
 
-.ui-emote8-w .ui-emote { transform: translate(-50%, -50%) rotate(337.5deg); }
-.ui-emote8-w .ui-emote-image { margin-left: -86px; margin-top: 0px; }
+.ui-emote8-w .ui-emote {
+  transform: translate(-50%, -50%) rotate(337.5deg);
+}
+.ui-emote8-w .ui-emote-image {
+  margin-left: -86px;
+  margin-top: 0px;
+}
 
-.ui-emote8-nw .ui-emote { transform: translate(-50%, -50%) rotate(22.5deg); }
-.ui-emote8-nw .ui-emote-image { margin-left: -61px; margin-top: -61px; }
+.ui-emote8-nw .ui-emote {
+  transform: translate(-50%, -50%) rotate(22.5deg);
+}
+.ui-emote8-nw .ui-emote-image {
+  margin-left: -61px;
+  margin-top: -61px;
+}
 
 /**
  * ui-team-indicators
