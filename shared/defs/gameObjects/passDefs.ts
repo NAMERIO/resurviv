@@ -681,8 +681,16 @@ export const PassDefs: Record<string, PassDef> = {
         ],
         items: [
             {
+                level: 3,
+                item: "outfitPenguin",
+            },
+            {
                 level: 5,
                 gp: 25,
+            },
+            {
+                level: 7,
+                item: "candy_cane",
             },
             {
                 level: 10,
@@ -698,11 +706,11 @@ export const PassDefs: Record<string, PassDef> = {
             },
             {
                 level: 20,
-                gp: 75,
+                item: "guitar",
             },
             {
                 level: 30,
-                item: "guitar",
+                gp: 75,
             },
             {
                 level: 40,
@@ -713,18 +721,30 @@ export const PassDefs: Record<string, PassDef> = {
                 gp: 200,
             },
             {
-                level: 75,
+                level: 65,
+                item: "outfitArchmage",
+            },
+            {
+                level: 70,
                 gp: 250,
             },
             {
-                level: 80,
+                level: 75,
                 item: "outfitKitsune",
+            },
+            {
+                level: 80,
+                item: "outfitSanta",
             },
         ],
         premiumItems: [
             {
                 level: 3,
                 gp: 100,
+            },
+            {
+                level: 5,
+                item: "outfitGiftWrapped",
             },
             {
                 level: 6,
@@ -735,12 +755,16 @@ export const PassDefs: Record<string, PassDef> = {
                 gp: 130,
             },
             {
+                level: 14,
+                item: "icicle",
+            },
+            {
                 level: 15,
                 gp: 140,
             },
             {
                 level: 20,
-                item: "outfitKraken",
+                item: "outfitHeadliner",
             },
             {
                 level: 30,
@@ -751,8 +775,8 @@ export const PassDefs: Record<string, PassDef> = {
                 item: "butterfly_zero",
             },
             {
-                level: 65,
-                item: "outfitArchmage",
+                level: 50,
+                item: "outfitKraken",
             },
             {
                 level: 70,

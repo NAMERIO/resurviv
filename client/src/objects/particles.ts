@@ -2447,6 +2447,9 @@ const ParticleDefs: Record<string, ParticleDef> = {
     krakenParticle: createSkinTrail({
         image: ["part-kraken-ink.img", "part-kraken-coin.img"],
     }),
+    santaParticle: createSkinTrail({
+        image: ["part-santa-gift.img", "part-nutcracker-flake.img"],
+    }),
     diamondParticle: createSkinTrail({
         image: ["part-armor-diamond-01.img", "part-armor-diamond-02.img"],
     }),
@@ -2734,6 +2737,9 @@ const EmitterDefs: Record<string, EmitterDef> = {
     }),
     krakenParticle: createSkinTrailEmitter({
         particle: "krakenParticle",
+    }),
+    santaParticle: createSkinTrailEmitter({
+        particle: "santaParticle",
     }),
     windwalk: createHealEmitter({
         particle: "leafStim",

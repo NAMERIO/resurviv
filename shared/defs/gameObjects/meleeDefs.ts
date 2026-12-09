@@ -3585,6 +3585,40 @@ const SkinDefs: Record<string, MeleeDef> = {
             sprite: "loot-melee-huntsman-bloodmoon.img",
         },
     }),
+    candy_cane: defineMeleeSkin("woodaxe", {
+        name: "Candy Cane",
+        rarity: Rarity.Rare,
+        lore: "A sweet swing.",
+        noDropOnDeath: true,
+        armorPiercing: false,
+        damage: 30,
+        obstacleDamage: 1,
+        sound: {
+            playerHit: "crowbar_hit_01",
+        },
+        lootImg: {
+            sprite: "loot-melee-candy-cane.img",
+        },
+        worldImg: {
+            sprite: "loot-melee-candy-cane.img",
+            pos: {
+                x: -12.5,
+                y: -20,
+            },
+        },
+    }),
+    icicle: defineMeleeSkin("bayonet", {
+        name: "Icicle",
+        rarity: Rarity.Epic,
+        lore: "Served ice cold.",
+        noPotatoSwap: false,
+        lootImg: {
+            sprite: "loot-melee-icicle.img",
+        },
+        worldImg: {
+            sprite: "loot-melee-icicle.img",
+        },
+    }),
     // ===== Non-fist skins =====
     machete_taiga: defineMeleeSkin("machete", {
         name: "UVSR Taiga",
