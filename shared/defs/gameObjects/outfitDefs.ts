@@ -6703,7 +6703,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     outfitMushroom: defineOutfitSkin("outfitBase", {
         name: "Mushroom",
         noDropOnDeath: true,
-        rarity: Rarity.Epic,
+        rarity: Rarity.Rare,
         lore: "There's not mushroom left in the circle.",
         skinImg: {
             baseTint: 0xffffff,
@@ -6818,7 +6818,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     outfitPenguin: defineOutfitSkin("outfitBase", {
         name: "Penguin",
         noDropOnDeath: true,
-        rarity: Rarity.Rare,
+        rarity: Rarity.Epic,
         lore: "Just chilling.",
         skinImg: {
             baseTint: 0xffffff,
