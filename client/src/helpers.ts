@@ -94,21 +94,27 @@ function getOutfitSkinLayers(def: OutfitDef): OutfitSkinImageLayer[] {
         },
     ];
 
+    const backpack = {
+        sprite: img.backpackSprite,
+        tint: img.backpackTint,
+        scale: 0.215,
+        x: -10.25,
+        y: 0,
+    };
+    const base = {
+        sprite: img.baseSprite,
+        tint: img.baseTint,
+        scale: 0.25,
+        x: 0,
+        y: 0,
+    };
+    if (img.handsBelowBody) {
+        return [backpack, ...hands, base, ...accessory];
+    }
+
     return [
-        {
-            sprite: img.backpackSprite,
-            tint: img.backpackTint,
-            scale: 0.215,
-            x: -10.25,
-            y: 0,
-        },
-        {
-            sprite: img.baseSprite,
-            tint: img.baseTint,
-            scale: 0.25,
-            x: 0,
-            y: 0,
-        },
+        backpack,
+        base,
         ...(img.aboveHand ? hands : accessory),
         ...(img.aboveHand ? accessory : hands),
     ];

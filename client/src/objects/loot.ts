@@ -216,10 +216,28 @@ export class Loot implements AbstractObject {
                     this.skinAccessorySprite.visible = true;
                 }
 
-                this.skinContainer.setChildIndex(
-                    this.skinAccessorySprite,
-                    outfitImg.aboveHand ? this.skinContainer.children.length - 1 : 2,
-                );
+                const hands = [this.skinHandLSprite, this.skinHandRSprite];
+                const order = outfitImg.handsBelowBody
+                    ? [
+                          this.skinBackpackSprite,
+                          ...hands,
+                          this.skinBodySprite,
+                          this.skinAccessorySprite,
+                      ]
+                    : outfitImg.aboveHand
+                      ? [
+                            this.skinBackpackSprite,
+                            this.skinBodySprite,
+                            ...hands,
+                            this.skinAccessorySprite,
+                        ]
+                      : [
+                            this.skinBackpackSprite,
+                            this.skinBodySprite,
+                            this.skinAccessorySprite,
+                            ...hands,
+                        ];
+                order.forEach((sprite, i) => this.skinContainer.setChildIndex(sprite, i));
             }
 
             if (this.isPreloadedGun) {

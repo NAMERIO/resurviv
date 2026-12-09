@@ -16,6 +16,7 @@ export interface OutfitDef {
         frontSprite?: string;
         frontSpritePos?: { x: number; y: number };
         aboveHand?: Boolean;
+        handsBelowBody?: boolean;
     };
     lootImg: {
         /** Use the existing player skin sprites instead of a separate loot sprite. */
@@ -6737,6 +6738,7 @@ const SkinDefs: Record<string, OutfitDef> = {
             backpackSprite: "player-circle-base-01.img",
             frontSpritePos: { x: 0, y: 0 },
             frontSprite: "player-accessory-black-ops.img",
+            handsBelowBody: true,
             aboveHand: true,
         },
         lootImg: {

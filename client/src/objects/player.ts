@@ -2802,6 +2802,25 @@ export class Player implements AbstractObject {
         } else {
             this.captureTheFlagSprite.visible = false;
         }
+        const handsBelowBody = !!outfitImg.handsBelowBody;
+        if (!this.downed) {
+            const handsAreBelow =
+                this.bodyContainer.getChildIndex(this.handRContainer) <
+                this.bodyContainer.getChildIndex(this.bodySprite);
+            if (handsBelowBody && !handsAreBelow) {
+                this.bodyContainer.addChildAt(
+                    this.handLContainer,
+                    this.bodyContainer.getChildIndex(this.bodySprite),
+                );
+                this.bodyContainer.addChildAt(
+                    this.handRContainer,
+                    this.bodyContainer.getChildIndex(this.bodySprite),
+                );
+            } else if (!handsBelowBody && handsAreBelow) {
+                this.bodyContainer.addChild(this.handLContainer);
+                this.bodyContainer.addChild(this.handRContainer);
+            }
+        }
         if (outfitImg.frontSprite) {
             this.frontSprite.texture = PIXI.Texture.from(outfitImg.frontSprite);
             this.frontSprite.scale.set(0.27);
@@ -2812,7 +2831,9 @@ export class Player implements AbstractObject {
             const handLIndex = this.bodyContainer.getChildIndex(this.handLContainer);
             const handRIndex = this.bodyContainer.getChildIndex(this.handRContainer);
             let targetIndex;
-            if (outfitImg.aboveHand) {
+            if (handsBelowBody) {
+                targetIndex = this.bodyContainer.getChildIndex(this.bodySprite) + 1;
+            } else if (outfitImg.aboveHand) {
                 targetIndex = Math.max(handLIndex, handRIndex) + 1;
             } else {
                 targetIndex = Math.min(handLIndex, handRIndex) - 1;
