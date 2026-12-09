@@ -674,7 +674,7 @@ export const PassDefs: Record<string, PassDef> = {
     pass_survivr5: {
         type: "pass",
         premiumPrice: 1500,
-        unlockAllPrice: 3000,
+        unlockAllPrice: 10000,
         xp: [
             50, 50, 50, 50, 50, 50, 50, 50, 75, 75, 75, 75, 75, 75, 100, 100, 100, 125,
             125, 150, 75, 75, 75,
@@ -689,8 +689,16 @@ export const PassDefs: Record<string, PassDef> = {
                 gp: 25,
             },
             {
+                level: 6,
+                item: "emote_hotcocoa",
+            },
+            {
                 level: 7,
                 item: "candy_cane",
+            },
+            {
+                level: 9,
+                item: "emote_freezing",
             },
             {
                 level: 10,
@@ -699,6 +707,10 @@ export const PassDefs: Record<string, PassDef> = {
             {
                 level: 12,
                 item: "outfitMushroom",
+            },
+            {
+                level: 14,
+                item: "emote_uno_2_4",
             },
             {
                 level: 15,
@@ -713,8 +725,16 @@ export const PassDefs: Record<string, PassDef> = {
                 item: "guitar",
             },
             {
+                level: 25,
+                item: "nunchucks",
+            },
+            {
                 level: 30,
                 gp: 75,
+            },
+            {
+                level: 35,
+                item: "emote_inLove",
             },
             {
                 level: 40,

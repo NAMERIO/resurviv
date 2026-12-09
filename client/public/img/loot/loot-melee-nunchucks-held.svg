@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="96" height="24" viewBox="0 0 96 24" version="1.1" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <linearGradient id="lac" x1="0" y1="-4.5" x2="0" y2="4.5" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#5a5a66"/>
+            <stop offset="0.3" stop-color="#2a2a31"/>
+            <stop offset="1" stop-color="#0e0e12"/>
+        </linearGradient>
+        <linearGradient id="chr" x1="0" y1="-4.5" x2="0" y2="4.5" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#ffffff"/>
+            <stop offset="0.35" stop-color="#d9e1e6"/>
+            <stop offset="0.7" stop-color="#8e989f"/>
+            <stop offset="1" stop-color="#b9c2c8"/>
+        </linearGradient>
+        <linearGradient id="lk" x1="0" y1="-4" x2="0" y2="4" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#eef2f4"/>
+            <stop offset="1" stop-color="#8a949b"/>
+        </linearGradient>
+    </defs>
+    <g transform="translate(0 12)"><rect x="80.5" y="-3.5" width="7" height="7" rx="1.5" fill="#000"/><rect x="82" y="-2" width="4" height="4" rx="0.8" fill="url(#chr)"/><rect x="4" y="-7.5" width="77" height="15" rx="3.6" fill="#000"/>
+        <rect x="7" y="-4.5" width="71" height="9" rx="1.6" fill="url(#lac)"/>
+        <rect x="7" y="-3.4" width="71" height="1.3" fill="#fff" opacity="0.22"/>
+        <rect x="65" y="-4.5" width="13" height="9" fill="url(#chr)"/>
+        <rect x="63.6" y="-4.5" width="1.4" height="9" fill="#000" opacity="0.6"/></g>
+</svg>

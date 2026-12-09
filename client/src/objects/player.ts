@@ -378,6 +378,7 @@ export class Player implements AbstractObject {
     objectLSprite = createSprite();
     objectRSprite = createSprite();
     meleeSprite = createSprite();
+    meleeSwingSprite = createSprite();
     bodySubmergeSprite = createSprite();
     handLSubmergeSprite = createSprite();
     handRSubmergeSprite = createSprite();
@@ -650,6 +651,7 @@ export class Player implements AbstractObject {
 
         this.handRContainer.addChild(this.gunRSprites.container);
         this.handRContainer.addChild(this.meleeSprite);
+        this.meleeSprite.addChild(this.meleeSwingSprite);
         this.handRContainer.addChild(this.handRSprite);
         this.handRContainer.addChild(this.objectRSprite);
 
@@ -2637,6 +2639,12 @@ export class Player implements AbstractObject {
                 );
                 this.meleeSprite.tint = img.tint;
                 this.meleeSprite.visible = true;
+                const swingImg = weapDef.swingImg;
+                this.meleeSwingSprite.visible = !!swingImg;
+                if (swingImg) {
+                    this.meleeSwingSprite.texture = PIXI.Texture.from(swingImg.sprite);
+                    this.meleeSwingSprite.tint = img.tint;
+                }
                 const handRSpriteIdx = this.handRContainer.getChildIndex(
                     this.handRSprite,
                 );
@@ -3410,6 +3418,13 @@ export class Player implements AbstractObject {
         this.meleeSprite.pivot.set(-pos.x, -pos.y);
         this.meleeSprite.position.set(-bone.pivot.x, -bone.pivot.y);
         this.meleeSprite.rotation = img.rot + bone.rot;
+
+        const swing = def?.swingImg;
+        if (swing) {
+            this.meleeSwingSprite.position.set(swing.anchor.x, swing.anchor.y);
+            this.meleeSwingSprite.pivot.set(-swing.pos.x, -swing.pos.y);
+            this.meleeSwingSprite.rotation = swing.rot + this.bones[Bones.MeleeL].rot;
+        }
     }
 
     updateGunMag() {

@@ -151,6 +151,10 @@ export const IdlePoses: Record<string, Partial<Record<Bones, Pose>>> = {
         [Bones.FootL]: new Pose(v2.create(-15.75, -9)),
         [Bones.FootR]: new Pose(v2.create(-15.75, 9)),
     },
+    nunchucks: {
+        [Bones.HandL]: new Pose(v2.create(17, -12.25)),
+        [Bones.HandR]: new Pose(v2.create(17, 12.25)),
+    },
     meleeLasrSwrd: {
         [Bones.HandL]: new Pose(v2.create(12, 12.5)),
         [Bones.HandR]: new Pose(v2.create(7, 22)),
@@ -327,6 +331,25 @@ function guitarStrum(type: string, duration: number) {
         ],
         effects: [effect(t(0.2), "animPlaySound", { sound: "idle" })],
         leftHandOntop: true,
+    };
+}
+
+const nunchucksDef = GameObjectDefs.nunchucks as MeleeDef;
+const nunHeld = nunchucksDef.worldImg!.rot;
+const nunFold = nunchucksDef.swingImg!.rot;
+const nunRestHeld = nunHeld;
+const nunRestFree = nunHeld + nunFold;
+const nunL: [number, number] = [17, -12.25];
+const nunR: [number, number] = [17, 12.25];
+const nunGuard: [number, number] = [17, -12];
+const nunCatch: [number, number] = [17, -14];
+
+function nunchucks(l: [number, number], r: [number, number], held: number, free: number) {
+    return {
+        [Bones.HandL]: grip(v2.create(l[0], l[1])),
+        [Bones.HandR]: grip(v2.create(r[0], r[1])),
+        [Bones.MeleeR]: new Pose(v2.create(0, 0), held - nunHeld),
+        [Bones.MeleeL]: new Pose(v2.create(0, 0), free - held - nunFold),
     };
 }
 
@@ -518,6 +541,109 @@ export const Animations: Record<string, AnimDef> = {
     crowbarTap: palmTap("crowbar", 24),
     spadeTap: palmTap("spade", 26),
     hookTap: palmTap("hook", 20),
+    nunchucksStrike: (() => {
+        const hit = nunchucksDef.attack.damageTimes[0];
+        const end = nunchucksDef.attack.cooldownTime;
+        return {
+            keyframes: [
+                frame(0, nunchucks(nunL, nunR, nunRestHeld, nunRestFree)),
+                frame(0.1, nunchucks(nunGuard, [6, 22], 1.7, -0.4), math.easeOutSine),
+                frame(0.17, nunchucks(nunGuard, [13, 22], 0.7, 3.1)),
+                frame(hit, nunchucks([19, -9], [24, 8], -0.5, -0.45), math.easeInSine),
+                frame(
+                    hit + 0.07,
+                    nunchucks([18, -10], [23, 6], -0.75, -1.4),
+                    math.easeOutSine,
+                ),
+                frame(hit + 0.18, nunchucks(nunCatch, [19, 13], -1, -1.85)),
+                frame(
+                    end,
+                    nunchucks(nunL, nunR, nunRestHeld, nunRestFree),
+                    math.easeInOutSine,
+                ),
+            ],
+            effects: [
+                effect(0.05, "animPlaySound", { sound: "swing" }),
+                effect(0.17, "animPlaySound", { sound: "swing" }),
+                effect(hit, "animMeleeCollision", {}),
+            ],
+        };
+    })(),
+    nunchucksBackhand: (() => {
+        const hit = nunchucksDef.attack.damageTimes[0];
+        const end = nunchucksDef.attack.cooldownTime;
+        return {
+            keyframes: [
+                frame(0, nunchucks(nunL, nunR, nunRestHeld, nunRestFree)),
+                frame(0.1, nunchucks([17, -14], [20, 2], -1.4, -2.8), math.easeOutSine),
+                frame(0.17, nunchucks([16, -15], [18, -2], -1.6, -3.6)),
+                frame(hit, nunchucks([18, -10], [24, 10], 0.15, 0.2), math.easeInSine),
+                frame(
+                    hit + 0.07,
+                    nunchucks(nunGuard, [22, 14], 0.5, 1.25),
+                    math.easeOutSine,
+                ),
+                frame(hit + 0.18, nunchucks(nunCatch, [19, 15], -0.6, -0.9)),
+                frame(
+                    end,
+                    nunchucks(nunL, nunR, nunRestHeld, nunRestFree),
+                    math.easeInOutSine,
+                ),
+            ],
+            effects: [
+                effect(0.05, "animPlaySound", { sound: "swing" }),
+                effect(0.17, "animPlaySound", { sound: "swing" }),
+                effect(hit, "animMeleeCollision", {}),
+            ],
+        };
+    })(),
+    nunchucksDeploy: (() => {
+        const end = nunchucksDef.anim.deployAnimTime!;
+        const t = (f: number) => end * f;
+        return {
+            keyframes: [
+                frame(0, nunchucks(nunGuard, [10, 22], 1, 1)),
+                frame(t(0.25), nunchucks(nunGuard, [14, 20], 0.4, 3.6)),
+                frame(t(0.5), nunchucks(nunGuard, [10, 23], 1, 6.2)),
+                frame(t(0.75), nunchucks(nunCatch, [18, 16], -0.3, 7)),
+                frame(
+                    end,
+                    nunchucks(nunL, nunR, nunRestHeld, nunRestFree + Math.PI * 2),
+                    math.easeOutSine,
+                ),
+            ],
+            effects: [
+                effect(0, "animPlaySound", { sound: "deploy" }),
+                effect(t(0.2), "animPlaySound", { sound: "swing" }),
+                effect(t(0.55), "animPlaySound", { sound: "swing" }),
+            ],
+        };
+    })(),
+    nunchucksTwirl: (() => {
+        const end = nunchucksDef.anim.idleAnimTime!;
+        return {
+            keyframes: [
+                frame(0, nunchucks(nunL, nunR, nunRestHeld, nunRestFree)),
+                frame(0.15, nunchucks(nunGuard, [16, 22], 1.2, 0.3), math.easeInSine),
+                frame(0.35, nunchucks(nunGuard, [12, 24], 0.6, 3)),
+                frame(0.55, nunchucks(nunGuard, [16, 22], 1.2, 5.7)),
+                frame(0.75, nunchucks(nunGuard, [12, 24], 0.6, 8.4)),
+                frame(0.92, nunchucks([18, -10], [24, 9], -0.4, 12.17)),
+                frame(1.08, nunchucks(nunCatch, [19, 13], -0.8, 11), math.easeOutSine),
+                frame(
+                    end,
+                    nunchucks(nunL, nunR, nunRestHeld, nunRestFree + Math.PI * 4),
+                    math.easeInOutSine,
+                ),
+            ],
+            effects: [
+                effect(0.15, "animPlaySound", { sound: "swing" }),
+                effect(0.4, "animPlaySound", { sound: "swing" }),
+                effect(0.65, "animPlaySound", { sound: "swing" }),
+                effect(0.9, "animPlaySound", { sound: "swing" }),
+            ],
+        };
+    })(),
     guitarStrum: guitarStrum("guitar", def.guitar.anim.idleAnimTime!),
     guitarDeploy: {
         keyframes: [

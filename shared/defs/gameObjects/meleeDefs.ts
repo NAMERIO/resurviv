@@ -61,6 +61,12 @@ export interface MeleeDef {
     noPotatoSwap?: boolean;
     noDropOnDeath?: boolean;
     worldImg?: Img;
+    swingImg?: {
+        sprite: string;
+        anchor: Vec2;
+        pos: Vec2;
+        rot: number;
+    };
     hipImg?: Img;
     reflectSurface?: {
         equipped: {
@@ -1008,6 +1014,76 @@ const BaseDefs: Record<string, MeleeDef> = {
             },
             tint: 0xffffff,
             leftHandOntop: true,
+        },
+    },
+    nunchucks: {
+        name: "Nunchucks",
+        type: "melee",
+        rarity: Rarity.Epic,
+        quality: 1,
+        noDropOnDeath: true,
+        autoAttack: false,
+        switchDelay: 0.25,
+        damage: 30,
+        obstacleDamage: 1,
+        attack: {
+            offset: {
+                x: 2,
+                y: 0,
+            },
+            rad: 1.2,
+            damageTimes: [0.24],
+            cooldownTime: 0.52,
+        },
+        speed: {
+            equip: 1,
+        },
+        anim: {
+            idlePose: "nunchucks",
+            attackAnims: ["nunchucksStrike", "nunchucksBackhand"],
+            deployAnims: ["nunchucksDeploy"],
+            deployAnimTime: 0.6,
+            idleAnims: ["nunchucksTwirl"],
+            idleAnimTime: 1.3,
+        },
+        sound: {
+            pickup: "frag_pickup_01",
+            swing: "knife_swing_01",
+            deploy: "knuckles_deploy_01",
+            playerHit: "punch_hit_01",
+        },
+        lootImg: {
+            sprite: "loot-melee-nunchucks.img",
+            tint: 0xffffff,
+            border: "loot-circle-outer-02.img",
+            borderTint: 0xffffff,
+            scale: 0.3,
+        },
+        worldImg: {
+            sprite: "loot-melee-nunchucks-held.img",
+            pos: {
+                x: 8,
+                y: 0,
+            },
+            rot: -0.633,
+            scale: {
+                x: 0.3,
+                y: 0.3,
+            },
+            tint: 0xffffff,
+            leftHandOntop: true,
+        },
+        swingImg: {
+            sprite: "loot-melee-nunchucks-swing.img",
+            anchor: {
+                x: 36,
+                y: 0,
+            },
+            pos: {
+                x: 52,
+                y: 0,
+            },
+            rot: -1.505,
         },
     },
     iceaxe: {

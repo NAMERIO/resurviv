@@ -6692,6 +6692,7 @@ const SkinDefs: Record<string, OutfitDef> = {
             backpackSprite: "player-back-kitsune.img",
             frontSpritePos: { x: 0, y: 0 },
             frontSprite: "player-accessory-kitsune.img",
+            aboveHand: true,
         },
         lootImg: {
             skinLootImg: true,
@@ -6760,6 +6761,7 @@ const SkinDefs: Record<string, OutfitDef> = {
             backpackSprite: "player-back-santa.img",
             frontSpritePos: { x: 0, y: 0 },
             frontSprite: "player-accessory-santa.img",
+            aboveHand: true,
         },
         lootImg: {
             skinLootImg: true,
@@ -6804,6 +6806,7 @@ const SkinDefs: Record<string, OutfitDef> = {
             backpackSprite: "player-circle-base-01.img",
             frontSpritePos: { x: 0, y: 0 },
             frontSprite: "player-accessory-penguin.img",
+            aboveHand: true,
         },
         lootImg: {
             skinLootImg: true,

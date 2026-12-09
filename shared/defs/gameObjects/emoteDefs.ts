@@ -1191,6 +1191,16 @@ export const EmotesDefs: Record<string, EmoteDef> = {
         teamOnly: false,
         category: EmoteCategory.Other,
     },
+    emote_hotcocoa: {
+        type: "emote",
+        name: "Hot Cocoa",
+        rarity: Rarity.Rare,
+        texture: "hot-cocoa.img",
+        sound: "emote_01",
+        channel: "ui",
+        teamOnly: false,
+        category: EmoteCategory.Other,
+    },
     emote_snowman: {
         type: "emote",
         name: "Snowman",
@@ -2602,6 +2612,16 @@ export const EmotesDefs: Record<string, EmoteDef> = {
         channel: "ui",
         teamOnly: false,
         category: EmoteCategory.Other,
+    },
+    emote_freezing: {
+        type: "emote",
+        name: "Freezing",
+        rarity: Rarity.Rare,
+        texture: "face-freezing.img",
+        sound: "emote_01",
+        channel: "ui",
+        teamOnly: false,
+        category: EmoteCategory.Faces,
     },
     emote_flushed: {
         type: "emote",
