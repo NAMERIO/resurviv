@@ -2398,7 +2398,9 @@ export class Player implements AbstractObject {
             | undefined;
         const meleeSkinDef =
             activeMeleeDef?.type === "melee" &&
-            (activeMeleeDef.webShooter || activeMeleeDef.clawDash)
+            (activeMeleeDef.webShooter ||
+                activeMeleeDef.clawDash ||
+                activeMeleeDef.handSprites)
                 ? activeMeleeDef
                 : meleeSkinType
                   ? (GameObjectDefs[meleeSkinType] as MeleeDef)

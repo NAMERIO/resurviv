@@ -3948,3 +3948,7 @@ const SkinDefs: Record<string, MeleeDef> = {
 };
 
 export const MeleeDefs: Record<string, MeleeDef> = { ...BaseDefs, ...SkinDefs };
+
+for (const def of Object.values(MeleeDefs)) {
+    def.lootImg.border ??= "loot-circle-outer-01.img";
+}
