@@ -138,6 +138,16 @@ export const DeathEffectDefs: Record<string, DeathEffectDef> = {
         minParticles: 30,
         maxParticles: 35,
     },
+    death_snow_burst: {
+        type: "death_effect",
+        name: "Snow Burst",
+        rarity: Rarity.Rare,
+        texture: "loot-death-snow-burst.img",
+        particle: "snowBurstDeath",
+        isParticle: true,
+        minParticles: 30,
+        maxParticles: 35,
+    },
     death_cupid: {
         type: "death_effect",
         name: "Cupid Hearts",

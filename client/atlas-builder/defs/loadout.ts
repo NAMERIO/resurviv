@@ -1097,6 +1097,8 @@ export const LoadoutAtlas: AtlasDef = {
         "particles/part-death-maple-leaves-02.svg",
         "particles/part-death-halloween-treats-01.svg",
         "particles/part-death-halloween-treats-02.svg",
+        "particles/part-death-snow-burst-01.svg",
+        "particles/part-death-snow-burst-02.svg",
         "particles/part-death-potato-blast-01.svg",
         "particles/part-death-sparkly-01.svg",
         "particles/part-death-sparkly-02.svg",

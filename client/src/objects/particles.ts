@@ -1456,6 +1456,25 @@ const ParticleDefs: Record<string, ParticleDef> = {
             return 0xffffff;
         },
     },
+    snowBurstDeath: {
+        image: ["part-death-snow-burst-01.img", "part-death-snow-burst-02.img"],
+        life: new Range(1.2, 1.8),
+        drag: new Range(1, 10),
+        rotVel: new Range(0, Math.PI * 2),
+        scale: {
+            start: new Range(0.18, 0.28),
+            end: new Range(0.12, 0.2),
+            lerp: new Range(0, 1),
+        },
+        alpha: {
+            start: 1,
+            end: 0,
+            lerp: new Range(0.95, 1),
+        },
+        color: function () {
+            return 0xffffff;
+        },
+    },
     halloweenTreatsDeath: {
         image: [
             "part-death-halloween-treats-01.img",
