@@ -552,7 +552,7 @@ export const Animations: Record<string, AnimDef> = {
             [Bones.MeleeR]: new Pose(),
         };
         const hand = v2.create(8, 16);
-        const regrip = new Pose(v2.create(0, 0), 0, v2.create(58 - img.pos.x, 0));
+        const regrip = new Pose(v2.create(0, 0), 0, v2.create(68 - img.pos.x, 0));
         const tapAngle = -1.05;
         const reach = 38;
         const palm = grip(

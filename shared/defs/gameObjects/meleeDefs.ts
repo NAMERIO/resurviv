@@ -3406,7 +3406,7 @@ const SkinDefs: Record<string, MeleeDef> = {
         },
         worldImg: {
             sprite: "loot-melee-bat-harley.img",
-            pos: { x: 26, y: 0 },
+            pos: { x: 36, y: 0 },
         },
     }),
     bayonet_rugged: defineMeleeSkin("bayonet", {

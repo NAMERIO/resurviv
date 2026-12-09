@@ -1590,6 +1590,7 @@ export const LoadoutAtlas: AtlasDef = {
         "player/player-accessory-jingly-jester.svg",
         "player/player-base-joker.svg",
         "player/player-hands-joker.svg",
+        "player/player-accessory-joker.svg",
         "player/player-base-harley.svg",
         "player/player-hands-harley.svg",
         "player/player-accessory-harley.svg",

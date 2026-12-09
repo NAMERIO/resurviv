@@ -2832,7 +2832,13 @@ export class Player implements AbstractObject {
             const handRIndex = this.bodyContainer.getChildIndex(this.handRContainer);
             let targetIndex;
             if (handsBelowBody) {
-                targetIndex = this.bodyContainer.getChildIndex(this.bodySprite) + 1;
+                const effectIndex = this.bodyContainer.getChildIndex(
+                    this.bodyEffectSprite,
+                );
+                targetIndex =
+                    this.bodyContainer.getChildIndex(this.frontSprite) < effectIndex
+                        ? effectIndex
+                        : effectIndex + 1;
             } else if (outfitImg.aboveHand) {
                 targetIndex = Math.max(handLIndex, handRIndex) + 1;
             } else {
