@@ -1709,6 +1709,33 @@ const ParticleDefs: Record<string, ParticleDef> = {
             return 0xffffff;
         },
     },
+    jokerCardsDeath: {
+        image: [
+            "part-joker-card-back.img",
+            "part-joker-card-back.img",
+            "part-joker-card-face-01.img",
+            "part-joker-card-face-02.img",
+            "part-joker-card-face-03.img",
+            "part-joker-card-face-04.img",
+            "part-joker-card-joker.img",
+        ],
+        life: new Range(1.8, 2.6),
+        drag: new Range(2.0, 4.0),
+        rotVel: new Range(Math.PI * 1.5, Math.PI * 4),
+        scale: {
+            start: new Range(0.24, 0.3),
+            end: new Range(0.15, 0.18),
+            lerp: new Range(0, 1),
+        },
+        alpha: {
+            start: 1,
+            end: 0,
+            lerp: new Range(0.75, 1),
+        },
+        color: function () {
+            return 0xffffff;
+        },
+    },
     billionaireDeath: {
         image: [
             "part-death-billionaire-01.img",

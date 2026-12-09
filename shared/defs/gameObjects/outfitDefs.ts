@@ -4915,7 +4915,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         name: "Joker",
         noDropOnDeath: true,
         moveEmitter: "jokerParticle",
-        rarity: Rarity.Epic,
+        rarity: Rarity.Mythic,
         lore: "Why so serious?",
         skinImg: {
             baseTint: 0xffffff,
@@ -4939,7 +4939,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         name: "Harley Quinn",
         noDropOnDeath: true,
         moveEmitter: "harleyParticle",
-        rarity: Rarity.Epic,
+        rarity: Rarity.Mythic,
         lore: "Daddy's lil monster.",
         skinImg: {
             baseTint: 0xffffff,

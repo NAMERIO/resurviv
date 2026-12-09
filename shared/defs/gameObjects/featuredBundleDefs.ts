@@ -377,7 +377,13 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
     bundle_gotham: {
         name: "Joker & Harley Set",
         size: "large",
-        items: ["outfitJoker", "outfitHarleyQuinn", "knife_joker", "bat_harley"],
+        items: [
+            "outfitJoker",
+            "outfitHarleyQuinn",
+            "knife_joker",
+            "bat_harley",
+            "death_joker_cards",
+        ],
         price: 3500,
         durationDays: 7,
     },

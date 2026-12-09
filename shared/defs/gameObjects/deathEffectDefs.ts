@@ -200,4 +200,14 @@ export const DeathEffectDefs: Record<string, DeathEffectDef> = {
         minParticles: 30,
         maxParticles: 35,
     },
+    death_joker_cards: {
+        type: "death_effect",
+        name: "The Last Laugh",
+        rarity: Rarity.Mythic,
+        texture: "loot-death-joker-cards.img",
+        particle: "jokerCardsDeath",
+        isParticle: true,
+        minParticles: 20,
+        maxParticles: 24,
+    },
 };
