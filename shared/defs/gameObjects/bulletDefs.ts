@@ -30,7 +30,7 @@ function defineBulletSkin(baseType: string, params: Partial<BulletDef>): BulletD
 export const BaseDefs: Record<string, BulletDef> = {
     bullet_mp5: {
         type: "bullet",
-        damage: 11,
+        damage: 15,
         obstacleDamage: 1,
         falloff: 0.8,
         distance: 100,
@@ -43,7 +43,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_ak47: {
         type: "bullet",
-        damage: 13.5,
+        damage: 19.5,
         obstacleDamage: 1,
         falloff: 0.9,
         distance: 200,
@@ -56,7 +56,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_scar: {
         type: "bullet",
-        damage: 15,
+        damage: 18.5,
         obstacleDamage: 1,
         falloff: 0.85,
         distance: 175,
@@ -69,7 +69,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_flux_rifle: {
         type: "bullet",
-        damage: 20,
+        damage: 24,
         obstacleDamage: 1,
         falloff: 0.85,
         distance: 175,
@@ -82,7 +82,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_an94: {
         type: "bullet",
-        damage: 20,
+        damage: 25.5,
         obstacleDamage: 1,
         falloff: 0.94,
         distance: 300,
@@ -95,7 +95,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_groza: {
         type: "bullet",
-        damage: 12.5,
+        damage: 16.5,
         obstacleDamage: 1,
         falloff: 0.85,
         distance: 175,
@@ -108,7 +108,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_grozas: {
         type: "bullet",
-        damage: 13,
+        damage: 17,
         obstacleDamage: 1,
         falloff: 0.87,
         distance: 185,
@@ -202,7 +202,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_m39: {
         type: "bullet",
-        damage: 28,
+        damage: 37.5,
         obstacleDamage: 1,
         falloff: 0.9,
         distance: 400,
@@ -215,7 +215,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_svd: {
         type: "bullet",
-        damage: 37,
+        damage: 44,
         obstacleDamage: 1,
         falloff: 0.9,
         distance: 425,
@@ -243,9 +243,9 @@ export const BaseDefs: Record<string, BulletDef> = {
         type: "bullet",
         damage: 12.5,
         obstacleDamage: 1,
-        falloff: 0.3,
+        falloff: 0.55,
         speed: 66,
-        distance: 27,
+        distance: 35,
         variance: 0,
         shrapnel: false,
         tracerColor: "12gauge",
@@ -299,11 +299,11 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_birdshot: {
         type: "bullet",
-        damage: 4,
+        damage: 5.5,
         obstacleDamage: 1,
-        falloff: 0.25,
+        falloff: 0.45,
         speed: 66,
-        distance: 25,
+        distance: 30,
         variance: 0,
         shrapnel: false,
         tracerColor: "12gauge",
@@ -419,7 +419,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_m1a1: {
         type: "bullet",
-        damage: 13,
+        damage: 16.5,
         obstacleDamage: 1,
         falloff: 0.8,
         distance: 88,
@@ -458,7 +458,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_mac10: {
         type: "bullet",
-        damage: 9.25,
+        damage: 12,
         obstacleDamage: 1,
         falloff: 0.6,
         distance: 50,
@@ -471,7 +471,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_ump9: {
         type: "bullet",
-        damage: 15,
+        damage: 20,
         obstacleDamage: 1,
         falloff: 0.75,
         distance: 100,
@@ -484,10 +484,10 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_vector: {
         type: "bullet",
-        damage: 7.5,
+        damage: 10,
         obstacleDamage: 1,
         falloff: 0.6,
-        distance: 46,
+        distance: 60,
         speed: 88,
         variance: 0,
         shrapnel: false,
@@ -497,10 +497,10 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_vector45: {
         type: "bullet",
-        damage: 9.5,
+        damage: 12,
         obstacleDamage: 1,
         falloff: 0.6,
-        distance: 45,
+        distance: 60,
         speed: 82,
         variance: 0,
         shrapnel: false,
@@ -510,7 +510,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_scorpion: {
         type: "bullet",
-        damage: 10.75,
+        damage: 14,
         obstacleDamage: 1,
         falloff: 0.77,
         distance: 120,
@@ -524,7 +524,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_vss: {
         type: "bullet",
-        damage: 24,
+        damage: 33,
         obstacleDamage: 1,
         falloff: 0.85,
         distance: 125,
@@ -538,7 +538,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_dp28: {
         type: "bullet",
-        damage: 14,
+        damage: 18,
         obstacleDamage: 1.5,
         falloff: 0.9,
         distance: 225,
@@ -551,7 +551,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_bar: {
         type: "bullet",
-        damage: 17.5,
+        damage: 22,
         obstacleDamage: 1.75,
         falloff: 0.9,
         distance: 275,
@@ -564,7 +564,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_imbel: {
         type: "bullet",
-        damage: 12,
+        damage: 17,
         obstacleDamage: 1.3,
         falloff: 0.9,
         distance: 200,
@@ -603,7 +603,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_famas: {
         type: "bullet",
-        damage: 17,
+        damage: 22,
         obstacleDamage: 1,
         falloff: 0.8,
         distance: 150,
@@ -616,7 +616,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_hk416: {
         type: "bullet",
-        damage: 11,
+        damage: 15.5,
         obstacleDamage: 1,
         falloff: 0.85,
         distance: 175,
@@ -629,7 +629,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_m4a1: {
         type: "bullet",
-        damage: 14,
+        damage: 17.5,
         obstacleDamage: 1,
         falloff: 0.82,
         distance: 165,
@@ -643,7 +643,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_mk12: {
         type: "bullet",
-        damage: 23,
+        damage: 33,
         obstacleDamage: 1,
         falloff: 0.9,
         distance: 400,
@@ -656,7 +656,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_l86: {
         type: "bullet",
-        damage: 27,
+        damage: 33,
         obstacleDamage: 1,
         falloff: 0.9,
         distance: 425,
@@ -682,7 +682,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_qbb97: {
         type: "bullet",
-        damage: 14,
+        damage: 17.5,
         obstacleDamage: 1.5,
         falloff: 0.9,
         distance: 200,
