@@ -30,6 +30,11 @@ import {
 } from "../crosshair";
 import { device } from "../device";
 import { createLootPreview, helpers } from "../helpers";
+import {
+    applyEmoteWheelLayout,
+    getEmoteWheelSlots,
+    normalizeEmoteWheelSlots,
+} from "./emoteWheelLayout";
 import type { Localization } from "./localization";
 import { MenuModal } from "./menuModal";
 import type { LoadoutDisplay } from "./opponentDisplay";
@@ -369,6 +374,73 @@ export class LoadoutMenu {
     perkOverlay: JQuery<HTMLElement> | null = null;
 
     highlightOpacityMin!: number;
+
+    initEmoteWheelLayoutControls() {
+        $("#emote-slots-slider").on("input change", (e) => {
+            const count = normalizeEmoteWheelSlots(
+                Number.parseInt($(e.currentTarget).val() as string, 10),
+            );
+            this.config.set("emoteWheelSlots", count);
+            this.refreshEmoteWheelLayout();
+        });
+        $("#customize-emote-rotate-btn-cw").on("click", () => this.rotateEmoteWheel(1));
+        $("#customize-emote-rotate-btn-ccw").on("click", () => this.rotateEmoteWheel(-1));
+        this.refreshEmoteWheelLayout();
+    }
+
+    rotateEmoteWheel(dir: number) {
+        const count = normalizeEmoteWheelSlots(this.config.get("emoteWheelSlots"));
+        const rotated = !!this.config.get("emoteWheelRotated");
+        const shift = dir > 0 ? rotated : !rotated;
+        if (shift) {
+            const slots = getEmoteWheelSlots(count);
+            const active = slots.map((slot) => this.loadout.emotes[slot] ?? "");
+            if (dir > 0) {
+                active.unshift(active.pop()!);
+            } else {
+                active.push(active.shift()!);
+            }
+            slots.forEach((slot, i) => {
+                const emote = active[i];
+                this.loadout.emotes[slot] = emote;
+                const img = GameObjectDefs[emote]
+                    ? `url(${helpers.getSvgFromGameType(emote)})`
+                    : "";
+                this.updateSlotData(
+                    emoteSlotToDomElem(slot as Exclude<EmoteSlot, EmoteSlot.Count>),
+                    img,
+                    emote,
+                );
+            });
+            this.loadout = loadout.validate(this.loadout);
+            this.config.set("loadout", this.loadout);
+        }
+        this.config.set("emoteWheelRotated", !rotated);
+        this.refreshEmoteWheelLayout();
+    }
+
+    refreshEmoteWheelLayout() {
+        const count = normalizeEmoteWheelSlots(this.config.get("emoteWheelSlots"));
+        const rotated = !!this.config.get("emoteWheelRotated");
+        const wheelSlots = [
+            EmoteSlot.Top,
+            EmoteSlot.TopRight,
+            EmoteSlot.Right,
+            EmoteSlot.BottomRight,
+            EmoteSlot.Bottom,
+            EmoteSlot.BottomLeft,
+            EmoteSlot.Left,
+            EmoteSlot.TopLeft,
+        ] as const;
+        const elems = new Map<EmoteSlot, JQuery<HTMLElement>>();
+        for (const slot of wheelSlots) {
+            elems.set(slot, emoteSlotToDomElem(slot));
+        }
+        applyEmoteWheelLayout(elems, count, rotated);
+        $("#emote-slots-slider").val(count);
+        $("#emote-slots-val").text(count);
+    }
+
     constructor(
         public account: Account,
         public localization: Localization,
@@ -426,6 +498,7 @@ export class LoadoutMenu {
             this.queueNewItemConfirmations.bind(this),
         );
         account.addEventListener("pass", this.onPass.bind(this));
+        this.initEmoteWheelLayoutControls();
         this.config.addModifiedListener((key?: string) => {
             if (!key || key === "perkSelectionUnlocked") {
                 const perkEnabled = this.isPerkSelectionEnabled();

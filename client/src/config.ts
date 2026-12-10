@@ -132,6 +132,8 @@ const defaultConfig = {
 
     serverPerkMode: false,
     loadout: loadout.defaultLoadout(),
+    emoteWheelSlots: 8 as 4 | 6 | 8,
+    emoteWheelRotated: false,
     sessionCookie: "" as string | null,
     binds: "",
     cachedBgImg: "img/main_splash_surviv.jpg",

@@ -15,6 +15,7 @@ import { util } from "../../shared/utils/util";
 import { type Vec2, v2 } from "../../shared/utils/v2";
 import type { AudioManager } from "./audioManager";
 import type { Camera } from "./camera";
+import type { ConfigManager } from "./config";
 import { device } from "./device";
 import { helpers } from "./helpers";
 import type { InputHandler } from "./input";
@@ -23,6 +24,11 @@ import type { Map } from "./map";
 import type { DeadBodyBarn } from "./objects/deadBody";
 import type { Player, PlayerBarn } from "./objects/player";
 import type { Renderer } from "./renderer";
+import {
+    applyEmoteWheelLayout,
+    getEmoteWheelLayout,
+    normalizeEmoteWheelSlots,
+} from "./ui/emoteWheelLayout";
 import type { UiManager } from "./ui/ui";
 
 const airdropIdx = 4;
@@ -235,6 +241,7 @@ export class EmoteBarn {
         public playerBarn: PlayerBarn,
         public camera: Camera,
         public map: Map,
+        public config: ConfigManager,
     ) {
         this.triggerPing = () => {
             if (this.activePlayer) {
@@ -1366,11 +1373,36 @@ export class EmoteBarn {
             }
         }
 
+        const slotCount = normalizeEmoteWheelSlots(this.config.get("emoteWheelSlots"));
+        const rotated = !!this.config.get("emoteWheelRotated");
+        const layoutBySlot = new globalThis.Map(
+            getEmoteWheelLayout(slotCount, rotated).map((l) => [l.slot, l]),
+        );
+        const wedgeElems = new globalThis.Map<EmoteSlot, JQuery<HTMLElement>>();
+        for (const key in this.emoteWheelData) {
+            const ewData = this.emoteWheelData[key];
+            if (ewData.emoteSlot === undefined) continue;
+            wedgeElems.set(ewData.emoteSlot, ewData.parent);
+            const l = layoutBySlot.get(ewData.emoteSlot);
+            if (l) {
+                const mathAngle = 90 - l.angle;
+                ewData.vA = dirVec(mathAngle + l.halfWidth);
+                ewData.vC = dirVec(mathAngle - l.halfWidth);
+            }
+        }
+        applyEmoteWheelLayout(wedgeElems, slotCount, rotated);
+
         this.emoteWheelSelectors = [];
         // Populate the ping selectors
         for (const key in this.emoteWheelData) {
             if (this.emoteWheelData.hasOwnProperty(key)) {
                 const ewData = this.emoteWheelData[key];
+                if (
+                    ewData.emoteSlot !== undefined &&
+                    !layoutBySlot.has(ewData.emoteSlot)
+                ) {
+                    continue;
+                }
                 const angleA = vectorToDegreeAngle(ewData.vA);
                 const angleC = vectorToDegreeAngle(ewData.vC);
                 this.emoteWheelSelectors.push(

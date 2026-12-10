@@ -9577,7 +9577,7 @@ input [type="image"]:focus {
   display: block;
   position: absolute;
   right: 50%;
-  top: 32%;
+  top: 152px;
   transform: translateX(-50%);
   z-index: 3;
 }
@@ -9713,6 +9713,59 @@ input [type="image"]:focus {
   transform: translate(-50%, -50%);
   width: 64px;
   z-index: 1;
+}
+
+#customize-emote-parent {
+  position: relative;
+  height: 100%;
+}
+
+.customize-emote-rotate-btn {
+  background-image: url(/img/gui/reload.svg);
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+  cursor: pointer;
+  height: 28px;
+  width: 28px;
+  position: absolute;
+  top: 12px;
+  z-index: 10;
+}
+
+#customize-emote-rotate-btn-cw {
+  right: 12px;
+  transform: scaleY(-1);
+}
+
+#customize-emote-rotate-btn-ccw {
+  left: 12px;
+  transform: scale(-1, -1);
+}
+
+#customize-emote-sliders {
+  position: absolute;
+  top: 292px;
+  left: 16px;
+  right: 16px;
+  z-index: 10;
+}
+
+#customize-emote-sliders p {
+  color: #ffffff;
+  display: inline-block;
+  margin: 0;
+  overflow-wrap: break-word;
+  text-shadow: 2px 2px 2px rgba(0, 0, 0, 0.75);
+  width: 28%;
+  vertical-align: middle;
+  font-size: 14px;
+}
+
+#customize-emote-sliders .crosshair-slider {
+  display: inline-block;
+  width: 68%;
+  vertical-align: middle;
 }
 
 #customize-emote-autos {
@@ -10834,7 +10887,7 @@ input [type="image"]:focus {
 }
 
 #modal-content-right-emote {
-  height: 464px;
+  height: 546px;
 }
 
 #modal-content-right-weapon {

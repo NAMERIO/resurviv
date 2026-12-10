@@ -1336,6 +1336,11 @@ body[data-input-method="controller"] #game-area-wrapper {
   background-image: url(/img/gui/ping-part-eighth.svg);
 }
 
+.ui-emote-bg-sixth {
+  opacity: 0.5;
+  background-image: url(/img/gui/ping-part-sixth.svg);
+}
+
 .ui-emote-middle .ui-emote-image {
   width: 24px !important;
   height: 24px !important;
@@ -1401,6 +1406,10 @@ body[data-input-method="controller"] #game-area-wrapper {
 
 .ui-emote-eighth .ui-emote-hl {
   background-image: url(/img/gui/ping-part-eighth-highlight.svg);
+}
+
+.ui-emote-sixth .ui-emote-hl {
+  background-image: url(/img/gui/ping-part-sixth-highlight.svg);
 }
 
 .ui-emote-image {
@@ -5744,6 +5753,11 @@ span.ui-stats-header-value {
     background-image: url(/img/gui/ping-part-eighth.svg);
   }
 
+  .ui-emote-bg-sixth {
+    opacity: 0.65;
+    background-image: url(/img/gui/ping-part-sixth.svg);
+  }
+
   .ui-emote-middle .ui-emote-image {
     width: 24px !important;
     height: 24px !important;
@@ -5809,6 +5823,10 @@ span.ui-stats-header-value {
 
   .ui-emote-eighth .ui-emote-hl {
     background-image: url(/img/gui/ping-part-eighth-highlight.svg);
+  }
+
+  .ui-emote-sixth .ui-emote-hl {
+    background-image: url(/img/gui/ping-part-sixth-highlight.svg);
   }
 
   .ui-emote-image {
