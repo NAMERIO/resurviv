@@ -2613,6 +2613,16 @@ export const EmotesDefs: Record<string, EmoteDef> = {
         teamOnly: false,
         category: EmoteCategory.Other,
     },
+    emote_gingerbread: {
+        type: "emote",
+        name: "Gingerbread Man",
+        rarity: Rarity.Rare,
+        texture: "gingerbread-man.img",
+        sound: "emote_01",
+        channel: "ui",
+        teamOnly: false,
+        category: EmoteCategory.Other,
+    },
     emote_freezing: {
         type: "emote",
         name: "Freezing",

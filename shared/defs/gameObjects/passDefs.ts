@@ -741,8 +741,16 @@ export const PassDefs: Record<string, PassDef> = {
                 item: "outfitNutcracker",
             },
             {
+                level: 45,
+                item: "emote_gingerbread",
+            },
+            {
                 level: 50,
                 gp: 200,
+            },
+            {
+                level: 55,
+                item: "death_gingerbread_crumble",
             },
             {
                 level: 60,
@@ -762,6 +770,22 @@ export const PassDefs: Record<string, PassDef> = {
             },
             {
                 level: 80,
+                gp: 150,
+            },
+            {
+                level: 85,
+                item: "outfitReindeer",
+            },
+            {
+                level: 88,
+                gp: 300,
+            },
+            {
+                level: 95,
+                gp: 150,
+            },
+            {
+                level: 100,
                 item: "outfitSanta",
             },
         ],
@@ -811,12 +835,16 @@ export const PassDefs: Record<string, PassDef> = {
                 item: "butterfly_zero",
             },
             {
-                level: 50,
-                item: "outfitBlackOps",
+                level: 45,
+                item: "death_ornament_shatter",
             },
             {
-                level: 65,
-                item: "karambit_pharaoh",
+                level: 50,
+                gp: 160,
+            },
+            {
+                level: 60,
+                item: "outfitYeti",
             },
             {
                 level: 70,
@@ -828,6 +856,22 @@ export const PassDefs: Record<string, PassDef> = {
             },
             {
                 level: 80,
+                gp: 150,
+            },
+            {
+                level: 83,
+                item: "outfitBlackOps",
+            },
+            {
+                level: 88,
+                item: "karambit_pharaoh",
+            },
+            {
+                level: 93,
+                gp: 175,
+            },
+            {
+                level: 100,
                 item: "outfitSunPharaoh",
             },
         ],

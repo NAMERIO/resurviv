@@ -1,6 +1,6 @@
 import { PassDefs } from "../defs/gameObjects/passDefs";
 
-const passMaxLevel = 99;
+const passMaxLevel = 100;
 
 export const passUtil = {
     getPassMaxLevel: function () {
