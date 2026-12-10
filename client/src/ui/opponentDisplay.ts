@@ -141,6 +141,7 @@ export class LoadoutDisplay {
                 rivers: [],
                 seed: 218051654,
                 shoreInset: 48,
+                sizePct: 100,
                 width: 720,
                 serialize() {},
                 deserialize() {},

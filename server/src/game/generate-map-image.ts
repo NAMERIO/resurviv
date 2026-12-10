@@ -102,6 +102,7 @@ export function renderMap(mapMsg: MapMsg) {
         mapMsg.grassInset,
         mapMsg.rivers,
         mapMsg.seed,
+        mapMsg.sizePct,
     );
 
     const canvas = createCanvas(mapMsg.width, mapMsg.height);

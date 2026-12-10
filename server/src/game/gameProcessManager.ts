@@ -15,6 +15,12 @@ import {
     type PrivateLobbyStartingGuns,
     startingGunsKey,
 } from "../../../shared/defs/startingGuns";
+import {
+    defaultMapSettings,
+    mapSettingsKey,
+    normalizeMapSettings,
+    type PrivateLobbyMapSettings,
+} from "../../../shared/defs/privateLobbyMap";
 import type { TeamMode } from "../../../shared/gameConfig";
 import * as net from "../../../shared/net/net";
 import { util } from "../../../shared/utils/util";
@@ -68,6 +74,7 @@ class GameProcess implements GameData {
     showEnemiesOnMap = true;
     deathmatchFirstTo = 1;
     startingGuns: PrivateLobbyStartingGuns = emptyStartingGuns();
+    mapSettings: PrivateLobbyMapSettings = defaultMapSettings();
     id = "";
     aliveCount = 0;
     startedTime = 0;
@@ -130,6 +137,7 @@ class GameProcess implements GameData {
                         msg.deathmatchFirstTo,
                     );
                     this.startingGuns = normalizeStartingGuns(msg.startingGuns);
+                    this.mapSettings = normalizeMapSettings(msg.mapSettings);
                     if (this.id !== msg.id) {
                         this.manager.processById.delete(this.id);
                         this.id = msg.id;
@@ -192,6 +200,7 @@ class GameProcess implements GameData {
         this.showEnemiesOnMap = config.showEnemiesOnMap !== false;
         this.deathmatchFirstTo = normalizeDeathmatchFirstTo(config.deathmatchFirstTo);
         this.startingGuns = normalizeStartingGuns(config.startingGuns);
+        this.mapSettings = normalizeMapSettings(config.mapSettings);
         this.stopped = false;
         this.creating = true;
         this.createStartedTime = Date.now();
@@ -499,6 +508,8 @@ export class GameProcessManager implements GameManager {
                     normalizeDeathmatchFirstTo(body.deathmatchFirstTo) &&
                 startingGunsKey(proc.startingGuns) ===
                     startingGunsKey(normalizeStartingGuns(body.startingGuns)) &&
+                mapSettingsKey(proc.mapSettings) ===
+                    mapSettingsKey(normalizeMapSettings(body.mapSettings)) &&
                 (requestedGroupHash
                     ? proc.groupHash === requestedGroupHash
                     : !proc.groupHash)
@@ -567,6 +578,7 @@ export class GameProcessManager implements GameManager {
                 showEnemiesOnMap: body.showEnemiesOnMap !== false,
                 deathmatchFirstTo: normalizeDeathmatchFirstTo(body.deathmatchFirstTo),
                 startingGuns: normalizeStartingGuns(body.startingGuns),
+                mapSettings: normalizeMapSettings(body.mapSettings),
             });
         }
 

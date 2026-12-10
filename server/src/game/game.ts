@@ -18,6 +18,12 @@ import {
     privateLobbyMiniGameUsesStartingGuns,
     type StartingGunSlot,
 } from "../../../shared/defs/startingGuns";
+import {
+    defaultMapSettings,
+    normalizeMapSettings,
+    type PrivateLobbyMapSettings,
+    privateLobbyMiniGameUsesMapSettings,
+} from "../../../shared/defs/privateLobbyMap";
 import { GameConfig, TeamMode } from "../../../shared/gameConfig";
 import * as net from "../../../shared/net/net";
 import { GameModeStatus } from "../../../shared/types/stats";
@@ -126,6 +132,7 @@ export class Game {
     showEnemiesOnMap: boolean;
     startingGuns: PrivateLobbyStartingGuns;
     startingGunsEnabled: boolean;
+    mapSettings: PrivateLobbyMapSettings;
     startingGunBags: Record<StartingGunSlot, string[]> = { primary: [], secondary: [] };
     startingGunPicks: Record<StartingGunSlot, string[]> = { primary: [], secondary: [] };
     infectedHumansWon = false;
@@ -245,6 +252,10 @@ export class Game {
             this.arenaPrivate &&
             privateLobbyMiniGameUsesStartingGuns(this.miniGame) &&
             hasStartingGuns(this.startingGuns);
+        this.mapSettings =
+            this.arenaPrivate && privateLobbyMiniGameUsesMapSettings(this.miniGame)
+                ? normalizeMapSettings(config.mapSettings)
+                : defaultMapSettings();
 
         if (this.arenaPrivate && Config.replays.enabled) {
             this.recorder = new Recorder(this);
@@ -1072,6 +1083,7 @@ export class Game {
             showEnemiesOnMap: this.showEnemiesOnMap,
             deathmatchFirstTo: this.deathmatchRoundManager.firstTo,
             startingGuns: this.startingGuns,
+            mapSettings: this.mapSettings,
             canJoin: this.canJoin,
             aliveCount: this.aliveCount,
             startedTime: this.startedTime,

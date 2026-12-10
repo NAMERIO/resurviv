@@ -24,6 +24,11 @@ import {
     privateLobbyMiniGameUsesZone,
 } from "../../shared/defs/miniGame";
 import {
+    hasCustomMapSettings,
+    type PrivateLobbyMapSettings,
+    privateLobbyMiniGameUsesMapSettings,
+} from "../../shared/defs/privateLobbyMap";
+import {
     hasStartingGuns,
     type PrivateLobbyStartingGuns,
     privateLobbyMiniGameUsesStartingGuns,
@@ -77,6 +82,7 @@ import { LoadoutDisplay } from "./ui/opponentDisplay";
 import { Pass } from "./ui/pass";
 import { ProfileUi } from "./ui/profileUi";
 import type { ShopMenu } from "./ui/shopMenu";
+import { describeMapSettings, MapSettingsPicker } from "./ui/mapSettingsPicker";
 import { describeStartingGuns, StartingGunsPicker } from "./ui/startingGunsPicker";
 import { TeamMenu } from "./ui/teamMenu";
 import { loadStaticDomImages } from "./ui/ui2";
@@ -168,7 +174,10 @@ export class Application {
     prestigeArenaBattleZoneModeBtn = $<HTMLButtonElement>("#battle-zone-mode");
     prestigeArenaStartingGunsBtn = $<HTMLButtonElement>("#create-starting-guns");
     prestigeArenaBattleStartingGunsBtn = $<HTMLButtonElement>("#battle-starting-guns");
+    prestigeArenaMapSettingsBtn = $<HTMLButtonElement>("#create-map-settings");
+    prestigeArenaBattleMapSettingsBtn = $<HTMLButtonElement>("#battle-map-settings");
     startingGunsPicker?: StartingGunsPicker;
+    mapSettingsPicker?: MapSettingsPicker;
     prestigeArenaImpostorCountDropdown = $("#create-impostors");
     prestigeArenaImpostorCountGroup = $("#create-impostors-group");
     prestigeArenaImpostorCountSelection = $("#create-impostors-selection");
@@ -810,6 +819,16 @@ export class Application {
                         onChange: (guns) => this.setPrestigeArenaStartingGuns(guns),
                     });
                     this.startingGunsPicker.open();
+                });
+            this.prestigeArenaMapSettingsBtn
+                .add(this.prestigeArenaBattleMapSettingsBtn)
+                .on("click", () => {
+                    this.mapSettingsPicker ??= new MapSettingsPicker({
+                        getSettings: () => this.teamMenu.roomData.mapSettings,
+                        canEdit: () => this.canEditPrestigeArenaOptions(),
+                        onChange: (settings) => this.setPrestigeArenaMapSettings(settings),
+                    });
+                    this.mapSettingsPicker.open();
                 });
             this.prestigeArenaImpostorCountDropdown.on("click", () => {
                 if (
@@ -2219,6 +2238,28 @@ export class Application {
                     (!canEdit && !gunsSet),
             );
         this.startingGunsPicker?.refresh();
+
+        const mapSizeAllowed = privateLobbyMiniGameUsesMapSettings(selectedMiniGame);
+        const mapSettings = mapSizeAllowed ? this.teamMenu.roomData.mapSettings : undefined;
+        const mapCustom = hasCustomMapSettings(mapSettings);
+        this.prestigeArenaMapSettingsBtn
+            .add(this.prestigeArenaBattleMapSettingsBtn)
+            .text(describeMapSettings(mapSettings))
+            .toggleClass("active", mapCustom)
+            .attr("aria-pressed", String(mapCustom))
+            .prop("disabled", !mapSizeAllowed || (!canEdit && !mapCustom));
+        this.mapSettingsPicker?.refresh();
+    }
+
+    setPrestigeArenaMapSettings(settings: PrivateLobbyMapSettings) {
+        if (!this.canEditPrestigeArenaOptions()) return;
+
+        if (this.teamMenu.active && this.teamMenu.arena && this.teamMenu.isLeader) {
+            this.teamMenu.setRoomProperty("mapSettings", settings);
+        } else {
+            this.teamMenu.roomData.mapSettings = settings;
+        }
+        this.syncPrestigeArenaCreateOptions();
     }
 
     canEditPrestigeArenaOptions() {

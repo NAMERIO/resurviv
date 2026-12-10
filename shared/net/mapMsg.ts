@@ -101,6 +101,7 @@ export class MapMsg implements AbstractMsg {
     height = 0;
     shoreInset = 0;
     grassInset = 0;
+    sizePct = 100;
     rivers: MapRiverData[] = [];
     places: Place[] = [];
     objects: MapObj[] = [];
@@ -114,6 +115,7 @@ export class MapMsg implements AbstractMsg {
         s.writeUint16(this.height);
         s.writeUint16(this.shoreInset);
         s.writeUint16(this.grassInset);
+        s.writeUint8(this.sizePct);
 
         s.writeArray(this.rivers, 8, (river) => {
             serializeMapRiver(s, river);
@@ -140,6 +142,7 @@ export class MapMsg implements AbstractMsg {
         this.height = s.readUint16();
         this.shoreInset = s.readUint16();
         this.grassInset = s.readUint16();
+        this.sizePct = s.readUint8();
 
         this.rivers = s.readArray(8, () => {
             return deserializeMapRiver(s);

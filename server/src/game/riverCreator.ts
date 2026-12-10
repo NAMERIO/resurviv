@@ -206,19 +206,25 @@ export class RiverCreator {
         return smoothPoints;
     }
 
-    pushNodes(center: Vec2, points: Vec2[], position: Vec2) {
+    pushNodes(center: Vec2, points: Vec2[], position: Vec2, radius = 32) {
         for (let i = 0; i < points.length; i++) {
             const point = points[i];
             const dist = v2.distance(point, position);
 
-            if (dist > 32) continue;
-            const force = (32 - dist) * 0.8;
+            if (dist > radius) continue;
+            const force = (radius - dist) * 0.8;
             const dir = v2.normalize(v2.sub(position, center));
             v2.set(point, v2.add(point, v2.mul(dir, force)));
         }
     }
 
-    createLake(lake: MapDef["mapGen"]["map"]["rivers"]["lakes"][number]) {
+    createLake(lakeDef: MapDef["mapGen"]["map"]["rivers"]["lakes"][number], scale = 1) {
+        const lake = {
+            ...lakeDef,
+            innerRad: lakeDef.innerRad * scale,
+            outerRad: lakeDef.outerRad * scale,
+            spawnBound: { ...lakeDef.spawnBound, rad: lakeDef.spawnBound.rad * scale },
+        };
         const points: Vec2[] = [];
 
         const center = v2.add(
@@ -226,7 +232,7 @@ export class RiverCreator {
             util.randomPointInCircle(lake.spawnBound.rad, this.randomGenerator),
         );
 
-        const variationPushDistance = lake.circular ? 0 : 10;
+        const variationPushDistance = lake.circular ? 0 : 10 * scale;
         const width = (lake.outerRad - lake.innerRad) / 2;
 
         const len =
@@ -263,7 +269,7 @@ export class RiverCreator {
                 pushDist += len;
 
                 const dir = v2.create(Math.cos(i) * pushDist, Math.sin(i) * pushDist);
-                this.pushNodes(center, points, v2.add(center, dir));
+                this.pushNodes(center, points, v2.add(center, dir), 32 * scale);
             }
         }
         points.push(v2.copy(points[0]));

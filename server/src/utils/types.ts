@@ -6,10 +6,11 @@ import {
     type PrivateLobbyMiniGame,
     PrivateLobbyMiniGameIds,
 } from "../../../shared/defs/miniGame";
+import type { PrivateLobbyMapSettings } from "../../../shared/defs/privateLobbyMap";
 import type { PrivateLobbyStartingGuns } from "../../../shared/defs/startingGuns";
 import { TeamMode } from "../../../shared/gameConfig";
 import type { FindGameError } from "../../../shared/types/api";
-import { zStartingGuns } from "../../../shared/types/team";
+import { zMapSettings, zStartingGuns } from "../../../shared/types/team";
 import { loadoutSchema } from "../../../shared/utils/loadout";
 import type { MatchDataTable } from "../api/db/schema";
 
@@ -138,6 +139,7 @@ export interface ServerGameConfig {
     readonly showEnemiesOnMap?: boolean;
     readonly deathmatchFirstTo?: number;
     readonly startingGuns?: PrivateLobbyStartingGuns;
+    readonly mapSettings?: PrivateLobbyMapSettings;
 }
 
 export interface GameData {
@@ -155,6 +157,7 @@ export interface GameData {
     showEnemiesOnMap?: boolean;
     deathmatchFirstTo?: number;
     startingGuns?: PrivateLobbyStartingGuns;
+    mapSettings?: PrivateLobbyMapSettings;
     canJoin: boolean;
     aliveCount: number;
     startedTime: number;
@@ -178,6 +181,7 @@ export const zFindGamePrivateBody = z.object({
     showEnemiesOnMap: z.boolean().optional(),
     deathmatchFirstTo: z.union([z.literal(1), z.literal(3), z.literal(5)]).optional(),
     startingGuns: zStartingGuns.optional(),
+    mapSettings: zMapSettings.optional(),
     groupHash: z.string().optional(),
     targetGameId: z.string().optional(),
     playerData: z.array(

@@ -5,6 +5,7 @@ import {
     DefaultArenaTeamCount,
     DefaultPrivateLobbyMiniGame,
 } from "../../../shared/defs/miniGame";
+import { normalizeMapSettings } from "../../../shared/defs/privateLobbyMap";
 import { normalizeStartingGuns } from "../../../shared/defs/startingGuns";
 import { GameConfig, TeamMode } from "../../../shared/gameConfig";
 import * as net from "../../../shared/net/net";
@@ -438,6 +439,7 @@ export class TeamMenu {
             disableLooting: !!this.roomData.disableLooting,
             showEnemiesOnMap: this.roomData.showEnemiesOnMap !== false,
             startingGuns: normalizeStartingGuns(this.roomData.startingGuns),
+            mapSettings: normalizeMapSettings(this.roomData.mapSettings),
             findingGame: false,
             lastError: "",
         } as RoomData;
@@ -685,6 +687,7 @@ export class TeamMenu {
                     this.roomData.disableLooting = ourRoomData.disableLooting;
                     this.roomData.showEnemiesOnMap = ourRoomData.showEnemiesOnMap;
                     this.roomData.startingGuns = ourRoomData.startingGuns;
+                    this.roomData.mapSettings = ourRoomData.mapSettings;
                 }
                 this.refreshUi();
                 this.onStateUpdated?.();

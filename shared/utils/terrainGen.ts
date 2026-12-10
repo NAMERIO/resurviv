@@ -62,9 +62,10 @@ export function generateTerrain(
     grassInset: number,
     riverDescs: MapRiverData[],
     seed: number,
+    sizePct = 100,
 ) {
     // Subdivisions along one edge of the shore
-    const shoreDivisions = 64.0;
+    const shoreDivisions = Math.max(8, Math.round((64 * sizePct) / 100));
     const { shoreVariation } = GameConfig.map;
     const { grassVariation } = GameConfig.map;
 

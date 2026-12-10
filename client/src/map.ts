@@ -216,6 +216,7 @@ export class Map {
             mapMsg.grassInset,
             mapMsg.rivers,
             this.seed,
+            mapMsg.sizePct,
         );
         this.mapData = {
             places: mapMsg.places,

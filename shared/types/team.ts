@@ -11,6 +11,10 @@ import {
     PrivateLobbyMiniGameIds,
 } from "../defs/miniGame";
 import {
+    type PrivateLobbyMapSettings,
+    PrivateLobbyMapSizeIds,
+} from "../defs/privateLobbyMap";
+import {
     type PrivateLobbyStartingGuns,
     StartingGunMaxPerSlot,
 } from "../defs/startingGuns";
@@ -19,6 +23,10 @@ import type { FindGameMatchData } from "./api";
 export const zStartingGuns = z.object({
     primary: z.array(z.string().max(32)).max(StartingGunMaxPerSlot),
     secondary: z.array(z.string().max(32)).max(StartingGunMaxPerSlot),
+});
+
+export const zMapSettings = z.object({
+    size: z.enum(PrivateLobbyMapSizeIds),
 });
 
 export type TeamMenuErrorType =
@@ -70,6 +78,7 @@ export interface RoomData {
     disableLooting: boolean;
     showEnemiesOnMap: boolean;
     startingGuns: PrivateLobbyStartingGuns;
+    mapSettings: PrivateLobbyMapSettings;
 }
 
 //
@@ -174,6 +183,7 @@ export const zClientRoomData = z.object({
     disableLooting: z.boolean().optional(),
     showEnemiesOnMap: z.boolean().optional(),
     startingGuns: zStartingGuns.optional(),
+    mapSettings: zMapSettings.optional(),
 });
 
 export type ClientRoomData = z.infer<typeof zClientRoomData>;

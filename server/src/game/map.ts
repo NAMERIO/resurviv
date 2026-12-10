@@ -8,6 +8,7 @@ import type {
     SurfaceData,
 } from "../../../shared/defs/mapObjectsTyping";
 import type { ArenaTeam } from "../../../shared/defs/miniGame";
+import { getMapSizeScale } from "../../../shared/defs/privateLobbyMap";
 import type { MapId } from "../../../shared/defs/types/misc";
 import { GameConfig, GasMode, TeamMode } from "../../../shared/gameConfig";
 import * as net from "../../../shared/net/net";
@@ -206,6 +207,7 @@ export class GameMap {
     center: Vec2;
     bounds: AABB;
     privateLobbyTeamSpawnAnchors: Record<ArenaTeam, Vec2>;
+    sizeScale = 1;
 
     grassInset: number;
     shoreInset: number;
@@ -291,7 +293,10 @@ export class GameMap {
     constructor(game: Game) {
         this.game = game;
 
-        const privateLobbySpawnAnchors = PrivateLobbySpawnAnchors.map(v2.copy);
+        this.sizeScale = getMapSizeScale(game.mapSettings.size);
+        const privateLobbySpawnAnchors = PrivateLobbySpawnAnchors.map((anchor) =>
+            v2.mul(anchor, this.sizeScale),
+        );
         util.shuffleArray(privateLobbySpawnAnchors);
         this.privateLobbyTeamSpawnAnchors = {
             A: privateLobbySpawnAnchors[0],
@@ -311,8 +316,14 @@ export class GameMap {
         const scale = (this.scale = game.teamMode > TeamMode.Duo ? "large" : "small");
 
         const mapConfig = mapDef.mapGen.map;
-        this.width = mapConfig.baseWidth * mapConfig.scale[scale] + mapConfig.extension;
-        this.height = mapConfig.baseHeight * mapConfig.scale[scale] + mapConfig.extension;
+        this.width = Math.round(
+            (mapConfig.baseWidth * mapConfig.scale[scale] + mapConfig.extension) *
+                this.sizeScale,
+        );
+        this.height = Math.round(
+            (mapConfig.baseHeight * mapConfig.scale[scale] + mapConfig.extension) *
+                this.sizeScale,
+        );
 
         this.bounds = collider.createAabb(
             v2.create(0, 0),
@@ -335,7 +346,7 @@ export class GameMap {
 
         this.center = v2.create(this.width / 2, this.height / 2);
         this.grassInset = mapConfig.grassInset;
-        this.shoreInset = mapConfig.shoreInset;
+        this.shoreInset = Math.round(mapConfig.shoreInset * this.sizeScale);
 
         const inset = this.shoreInset + this.grassInset;
         this.grassBounds = collider.createAabb(
@@ -373,7 +384,8 @@ export class GameMap {
         this.msg.height = this.height;
         this.msg.rivers = this.riverDescs;
         this.msg.grassInset = this.mapDef.mapGen.map.grassInset;
-        this.msg.shoreInset = this.mapDef.mapGen.map.shoreInset;
+        this.msg.sizePct = Math.round(this.sizeScale * 100);
+        this.msg.shoreInset = this.shoreInset;
         this.msg.places = [...this.mapDef.mapGen.places];
 
         this.placeSpawns = [...this.mapDef.mapGen.customSpawnRules.placeSpawns];
@@ -409,6 +421,7 @@ export class GameMap {
             this.grassInset,
             this.riverDescs,
             this.seed,
+            Math.round(this.sizeScale * 100),
         );
         this.timerEnd("Generating terrain");
 
@@ -692,7 +705,7 @@ export class GameMap {
             if (randomGenerator() > lakeDef.odds) continue;
 
             this.trySpawn(`lake`, () => {
-                const lake = riverCreator.createLake(lakeDef);
+                const lake = riverCreator.createLake(lakeDef, this.sizeScale);
 
                 for (const other of this.riverDescs) {
                     if (!other.looped || !other.aabb) continue;
@@ -960,6 +973,9 @@ export class GameMap {
                 } else {
                     count = Math.random() < count.odds ? 1 : 0;
                 }
+            }
+            if (this.sizeScale < 1 && count > 0) {
+                count = Math.max(1, Math.round(count * this.sizeScale ** 2));
             }
             const def = MapObjectDefs[type];
 
@@ -2120,9 +2136,13 @@ export class GameMap {
         }
 
         for (const patch of def.mapGroundPatches ?? []) {
+            const min = math.addAdjust(pos, patch.bound.min, ori);
+            const max = math.addAdjust(pos, patch.bound.max, ori);
+            this.clampToMapBounds(min);
+            this.clampToMapBounds(max);
             this.msg.groundPatches.push({
-                min: math.addAdjust(pos, patch.bound.min, ori),
-                max: math.addAdjust(pos, patch.bound.max, ori),
+                min,
+                max,
                 color: patch.color,
                 roughness: patch.roughness ?? 0,
                 offsetDist: patch.offsetDist ?? 0,

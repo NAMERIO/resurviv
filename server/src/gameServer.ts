@@ -7,6 +7,7 @@ import { randomUUID } from "crypto";
 import z from "zod";
 import { version } from "../../package.json";
 import { normalizeAmongUsImpostorCount } from "../../shared/defs/miniGame";
+import { normalizeMapSettings } from "../../shared/defs/privateLobbyMap";
 import { normalizeStartingGuns } from "../../shared/defs/startingGuns";
 import { GameConfig } from "../../shared/gameConfig";
 import * as net from "../../shared/net/net";
@@ -102,6 +103,7 @@ class GameServer {
             showEnemiesOnMap: data.showEnemiesOnMap !== false,
             deathmatchFirstTo: data.deathmatchFirstTo,
             startingGuns: normalizeStartingGuns(data.startingGuns),
+            mapSettings: normalizeMapSettings(data.mapSettings),
             playerData: data.playerData,
             groupHash: data.groupHash,
             targetGameId: data.targetGameId,
