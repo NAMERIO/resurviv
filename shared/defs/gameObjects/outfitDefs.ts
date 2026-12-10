@@ -6775,7 +6775,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     outfitBlackOps: defineOutfitSkin("outfitBase", {
         name: "Black Ops",
         noDropOnDeath: true,
-        rarity: Rarity.Mythic,
+        rarity: Rarity.Epic,
         lore: "No name. No flag. No trace.",
         skinImg: {
             baseTint: 0xffffff,
