@@ -76,13 +76,13 @@ import type { ClanUi } from "./ui/clanUi";
 import type { FriendsUi } from "./ui/friendsUi";
 import { LoadoutMenu } from "./ui/loadoutMenu";
 import { Localization } from "./ui/localization";
+import { describeMapSettings, MapSettingsPicker } from "./ui/mapSettingsPicker";
 import Menu from "./ui/menu";
 import { MenuModal } from "./ui/menuModal";
 import { LoadoutDisplay } from "./ui/opponentDisplay";
 import { Pass } from "./ui/pass";
 import { ProfileUi } from "./ui/profileUi";
 import type { ShopMenu } from "./ui/shopMenu";
-import { describeMapSettings, MapSettingsPicker } from "./ui/mapSettingsPicker";
 import { describeStartingGuns, StartingGunsPicker } from "./ui/startingGunsPicker";
 import { TeamMenu } from "./ui/teamMenu";
 import { loadStaticDomImages } from "./ui/ui2";
@@ -826,7 +826,8 @@ export class Application {
                     this.mapSettingsPicker ??= new MapSettingsPicker({
                         getSettings: () => this.teamMenu.roomData.mapSettings,
                         canEdit: () => this.canEditPrestigeArenaOptions(),
-                        onChange: (settings) => this.setPrestigeArenaMapSettings(settings),
+                        onChange: (settings) =>
+                            this.setPrestigeArenaMapSettings(settings),
                     });
                     this.mapSettingsPicker.open();
                 });
@@ -2240,7 +2241,9 @@ export class Application {
         this.startingGunsPicker?.refresh();
 
         const mapSizeAllowed = privateLobbyMiniGameUsesMapSettings(selectedMiniGame);
-        const mapSettings = mapSizeAllowed ? this.teamMenu.roomData.mapSettings : undefined;
+        const mapSettings = mapSizeAllowed
+            ? this.teamMenu.roomData.mapSettings
+            : undefined;
         const mapCustom = hasCustomMapSettings(mapSettings);
         this.prestigeArenaMapSettingsBtn
             .add(this.prestigeArenaBattleMapSettingsBtn)

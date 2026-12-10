@@ -12,8 +12,8 @@ import {
 import { MapDefs } from "../../shared/defs/mapDefs";
 import { Rarity } from "../../shared/gameConfig";
 import * as net from "../../shared/net/net";
-import { getVersionedImageUrl } from "./assetUrls";
 import { Bones, IdlePoses } from "./animData";
+import { getVersionedImageUrl } from "./assetUrls";
 import { device } from "./device";
 
 const truncateCanvas = document.createElement("canvas");

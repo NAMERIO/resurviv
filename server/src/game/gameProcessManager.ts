@@ -10,17 +10,17 @@ import {
     normalizeAmongUsImpostorCount,
 } from "../../../shared/defs/miniGame";
 import {
-    emptyStartingGuns,
-    normalizeStartingGuns,
-    type PrivateLobbyStartingGuns,
-    startingGunsKey,
-} from "../../../shared/defs/startingGuns";
-import {
     defaultMapSettings,
     mapSettingsKey,
     normalizeMapSettings,
     type PrivateLobbyMapSettings,
 } from "../../../shared/defs/privateLobbyMap";
+import {
+    emptyStartingGuns,
+    normalizeStartingGuns,
+    type PrivateLobbyStartingGuns,
+    startingGunsKey,
+} from "../../../shared/defs/startingGuns";
 import type { TeamMode } from "../../../shared/gameConfig";
 import * as net from "../../../shared/net/net";
 import { util } from "../../../shared/utils/util";

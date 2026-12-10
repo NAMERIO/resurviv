@@ -12,18 +12,18 @@ import {
     normalizeAmongUsImpostorCount,
 } from "../../../shared/defs/miniGame";
 import {
+    defaultMapSettings,
+    normalizeMapSettings,
+    type PrivateLobbyMapSettings,
+    privateLobbyMiniGameUsesMapSettings,
+} from "../../../shared/defs/privateLobbyMap";
+import {
     hasStartingGuns,
     normalizeStartingGuns,
     type PrivateLobbyStartingGuns,
     privateLobbyMiniGameUsesStartingGuns,
     type StartingGunSlot,
 } from "../../../shared/defs/startingGuns";
-import {
-    defaultMapSettings,
-    normalizeMapSettings,
-    type PrivateLobbyMapSettings,
-    privateLobbyMiniGameUsesMapSettings,
-} from "../../../shared/defs/privateLobbyMap";
 import { GameConfig, TeamMode } from "../../../shared/gameConfig";
 import * as net from "../../../shared/net/net";
 import { GameModeStatus } from "../../../shared/types/stats";
