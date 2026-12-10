@@ -86,6 +86,7 @@ class Player {
 
     name = "Player";
     outfit = "outfitBase";
+    melee = "fists";
     playerIcon = "emote_surviv";
     clanName = "";
     clanTagColor = "";
@@ -113,6 +114,7 @@ class Player {
             isLeader: this.isLeader,
             playerId: this.playerId,
             outfit: this.outfit,
+            melee: this.melee,
             playerIcon: this.playerIcon,
             clanName: this.clanName,
             clanTagColor: this.clanTagColor,
@@ -149,6 +151,10 @@ class Player {
     setOutfit(outfit?: string) {
         this.outfit =
             outfit && GameObjectDefs[outfit]?.type === "outfit" ? outfit : "outfitBase";
+    }
+
+    setMelee(melee?: string) {
+        this.melee = melee && GameObjectDefs[melee]?.type === "melee" ? melee : "fists";
     }
 
     setPlayerIcon(playerIcon?: string) {
@@ -329,6 +335,7 @@ class Room {
             }
             case "changeOutfit": {
                 player.setOutfit(msg.data.outfit);
+                player.setMelee(msg.data.melee);
                 player.setPlayerIcon(msg.data.playerIcon);
                 this.sendState();
                 break;
@@ -1963,6 +1970,7 @@ export class TeamMenu {
 
                     player.setName(msg.data.playerData.name);
                     player.setOutfit(msg.data.playerData.outfit);
+                    player.setMelee(msg.data.playerData.melee);
                     player.setPlayerIcon(msg.data.playerData.playerIcon);
 
                     const room = this.createRoom({
@@ -2042,6 +2050,7 @@ export class TeamMenu {
 
                     player.setName(msg.data.playerData.name);
                     player.setOutfit(msg.data.playerData.outfit);
+                    player.setMelee(msg.data.playerData.melee);
                     player.setPlayerIcon(msg.data.playerData.playerIcon);
                     const joinRes = room.addPlayer(player, {
                         preferredTeam: wantsSpectator

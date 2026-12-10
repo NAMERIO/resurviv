@@ -91,6 +91,7 @@ export interface TeamMenuPlayer {
     isLeader: boolean;
     inGame: boolean;
     outfit?: string;
+    melee?: string;
     playerIcon?: string;
     clanName?: string;
     clanTagColor?: string;
@@ -200,6 +201,7 @@ export const zTeamJoinMsg = z.object({
         playerData: z.object({
             name: z.string(),
             outfit: z.string().optional(),
+            melee: z.string().optional(),
             playerIcon: z.string().optional(),
         }),
     }),
@@ -219,6 +221,7 @@ export const zTeamChangeOutfitMsg = z.object({
     type: z.literal("changeOutfit"),
     data: z.object({
         outfit: z.string().optional(),
+        melee: z.string().optional(),
         playerIcon: z.string().optional(),
     }),
 });
@@ -249,6 +252,7 @@ export const zTeamCreateMsg = z.object({
         playerData: z.object({
             name: z.string(),
             outfit: z.string().optional(),
+            melee: z.string().optional(),
             playerIcon: z.string().optional(),
         }),
     }),

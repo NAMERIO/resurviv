@@ -618,6 +618,7 @@ export class ProfileUi {
         preview.append(
             createLootPreview(outfitType, "", {
                 outfitScale: 1.8,
+                melee: this.account.loadout.melee,
             }),
         );
     }

@@ -143,6 +143,7 @@ export class TeamMenu {
         inGame: boolean;
         name: string;
         outfit?: string;
+        melee?: string;
         playerIcon?: string;
         clanName?: string;
         clanTagColor?: string;
@@ -166,6 +167,7 @@ export class TeamMenu {
     arena = false;
     onStateUpdated?: () => void;
     syncedOutfit?: string;
+    syncedMelee?: string;
     syncedPlayerIcon?: string;
     lobbyMessages: TeamLobbyChatMsg["data"][] = [];
     lobbyGifPickerSearchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -405,6 +407,7 @@ export class TeamMenu {
         this.editingName = false;
         this.joinPrefs = joinPrefs || {};
         this.syncedOutfit = undefined;
+        this.syncedMelee = undefined;
         this.syncedPlayerIcon = undefined;
         this.lobbyMessages = [];
         this.lastJoinGameData = null;
@@ -482,10 +485,12 @@ export class TeamMenu {
         ws.onopen = () => {
             if (ws !== this.ws) return;
             this.syncedOutfit = loadout?.outfit;
+            this.syncedMelee = loadout?.melee;
             this.syncedPlayerIcon = loadout?.player_icon;
             const playerData = {
                 ...this.playerData,
                 outfit: loadout?.outfit,
+                melee: loadout?.melee,
                 playerIcon: loadout?.player_icon,
             };
             if (this.create && !this.joined) {
@@ -1296,15 +1301,22 @@ export class TeamMenu {
 
         const loadout = this.config.get("loadout");
         const outfit = loadout?.outfit;
+        const melee = loadout?.melee;
         const playerIcon = loadout?.player_icon;
-        if (this.syncedOutfit === outfit && this.syncedPlayerIcon === playerIcon) {
+        if (
+            this.syncedOutfit === outfit &&
+            this.syncedMelee === melee &&
+            this.syncedPlayerIcon === playerIcon
+        ) {
             return;
         }
 
         this.syncedOutfit = outfit;
+        this.syncedMelee = melee;
         this.syncedPlayerIcon = playerIcon;
         this.sendMessage("changeOutfit", {
             outfit,
+            melee,
             playerIcon,
         });
     }
@@ -1796,6 +1808,7 @@ export class TeamMenu {
                     inGame: false,
                     self: false,
                     outfit: "outfitBase",
+                    melee: "fists",
                 };
                 if (hasPlayer) {
                     const player = this.players[t];
@@ -1806,6 +1819,7 @@ export class TeamMenu {
                         inGame: player.inGame,
                         self: player.playerId == this.localPlayerId,
                         outfit: player.outfit || "outfitBase",
+                        melee: player.melee || "fists",
                     };
                 }
 
@@ -1859,7 +1873,7 @@ export class TeamMenu {
                 const outfitPreview = createLootPreview(
                     playerStatus.outfit,
                     "team-menu-avatar-preview",
-                    { outfitScale: 2.25 },
+                    { outfitScale: 2.25, melee: playerStatus.melee },
                 ).css({
                     "background-size": "contain",
                     inset: 0,

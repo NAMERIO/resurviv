@@ -13,6 +13,7 @@ import { MapDefs } from "../../shared/defs/mapDefs";
 import { Rarity } from "../../shared/gameConfig";
 import * as net from "../../shared/net/net";
 import { getVersionedImageUrl } from "./assetUrls";
+import { Bones, IdlePoses } from "./animData";
 import { device } from "./device";
 
 const truncateCanvas = document.createElement("canvas");
@@ -37,8 +38,11 @@ function toSvgDataUrl(svg: string) {
 
 interface OutfitSkinImageLayer {
     sprite: string;
+    src?: string;
     tint: number;
     scale: number;
+    scaleY?: number;
+    rot?: number;
     x: number;
     y: number;
 }
@@ -64,8 +68,15 @@ function getSvgDimensions(svg: string) {
     };
 }
 
-function getOutfitSkinLayers(def: OutfitDef): OutfitSkinImageLayer[] {
+function getOutfitSkinLayers(def: OutfitDef, meleeType = ""): OutfitSkinImageLayer[] {
     const img = def.skinImg;
+    const meleeDef = GameObjectDefs[meleeType] as MeleeDef | undefined;
+    const melee = meleeDef?.type === "melee" ? meleeDef : undefined;
+    const idle = (melee && IdlePoses[melee.anim.idlePose]) || IdlePoses.fists;
+    const handLPos = idle[Bones.HandL]!.pivot;
+    const handRPos = idle[Bones.HandR]!.pivot;
+    const handSprites = melee?.handSprites;
+    const worldImg = meleeType !== "fists" ? melee?.worldImg : undefined;
     const accessory = img.frontSprite
         ? [
               {
@@ -77,22 +88,40 @@ function getOutfitSkinLayers(def: OutfitDef): OutfitSkinImageLayer[] {
               },
           ]
         : [];
-    const hands = [
-        {
-            sprite: img.handSprite,
-            tint: img.handTint,
-            scale: 0.205,
-            x: 14,
-            y: -12.25,
-        },
-        {
-            sprite: img.handSprite,
-            tint: img.handTint,
-            scale: 0.205,
-            x: 14,
-            y: 12.25,
-        },
-    ];
+    const handTint = handSprites ? 0xffffff : img.handTint;
+    const handL: OutfitSkinImageLayer = {
+        sprite: handSprites?.spriteL ?? img.handSprite,
+        tint: handTint,
+        scale: 0.205,
+        x: handLPos.x,
+        y: handLPos.y,
+    };
+    const handR: OutfitSkinImageLayer = {
+        sprite: handSprites?.spriteR ?? img.handSprite,
+        tint: handTint,
+        scale: 0.205,
+        x: handRPos.x,
+        y: handRPos.y,
+    };
+    let hands = [handL, handR];
+    if (worldImg?.sprite) {
+        const offX = worldImg.pos.x * worldImg.scale.x;
+        const offY = worldImg.pos.y * worldImg.scale.y;
+        const cos = Math.cos(worldImg.rot);
+        const sin = Math.sin(worldImg.rot);
+        const meleeLayer: OutfitSkinImageLayer = {
+            sprite: worldImg.sprite,
+            src: getVersionedImageUrl(`img/loot/${worldImg.sprite.slice(0, -4)}.svg`),
+            tint: worldImg.tint,
+            scale: worldImg.scale.x,
+            scaleY: worldImg.scale.y,
+            rot: worldImg.rot,
+            x: handRPos.x + offX * cos - offY * sin,
+            y: handRPos.y + offX * sin + offY * cos,
+        };
+        const right = worldImg.renderOnHand ? [handR, meleeLayer] : [meleeLayer, handR];
+        hands = worldImg.leftHandOntop ? [...right, handL] : [handL, ...right];
+    }
 
     const backpack = {
         sprite: img.backpackSprite,
@@ -124,6 +153,7 @@ export function createOutfitSkinPreview(
     def: OutfitDef,
     previewScale = 1.1,
     className = "",
+    meleeType = "",
 ) {
     const preview = $("<div/>", {
         class: className,
@@ -137,8 +167,8 @@ export function createOutfitSkinPreview(
         },
     });
 
-    for (const [zIndex, layerDef] of getOutfitSkinLayers(def).entries()) {
-        const imagePath = getPlayerSpritePath(layerDef.sprite);
+    for (const [zIndex, layerDef] of getOutfitSkinLayers(def, meleeType).entries()) {
+        const imagePath = layerDef.src ?? getPlayerSpritePath(layerDef.sprite);
         const layer = $("<span/>", {
             css: {
                 display: "block",
@@ -146,9 +176,9 @@ export function createOutfitSkinPreview(
                 lineHeight: 0,
                 position: "absolute",
                 top: `calc(50% + ${layerDef.y * previewScale}px)`,
-                transform: `translate(-50%, -50%) scale(${
+                transform: `translate(-50%, -50%) rotate(${layerDef.rot ?? 0}rad) scale(${
                     layerDef.scale * previewScale
-                })`,
+                }, ${(layerDef.scaleY ?? layerDef.scale) * previewScale})`,
                 transformOrigin: "center",
                 zIndex,
             },
@@ -194,11 +224,20 @@ export function createLootPreview(
     options: {
         outfitScale?: number;
         gunSkinScale?: number;
+        melee?: string;
     } = {},
 ) {
     const def = GameObjectDefs[gameType];
-    if (def?.type === "outfit" && (def as OutfitDef).lootImg.skinLootImg) {
-        return createOutfitSkinPreview(def as OutfitDef, options.outfitScale, className);
+    if (
+        def?.type === "outfit" &&
+        ((def as OutfitDef).lootImg.skinLootImg || options.melee)
+    ) {
+        return createOutfitSkinPreview(
+            def as OutfitDef,
+            options.outfitScale,
+            className,
+            options.melee,
+        );
     }
 
     const isGunSkin = def?.type === "gun_skin";

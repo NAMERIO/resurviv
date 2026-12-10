@@ -3172,7 +3172,7 @@ export class Application {
                     createLootPreview(
                         player.outfit || "outfitBase",
                         "arena-player-avatar-preview",
-                        { outfitScale: 1.2 },
+                        { outfitScale: 1.2, melee: player.melee || "fists" },
                     ),
                 );
                 avatar.append(avatarFrame);
