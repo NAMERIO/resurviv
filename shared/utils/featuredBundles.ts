@@ -479,35 +479,58 @@ function avoidListedBundles(
     });
 }
 
-function getPinnedBundle(size: FeaturedBundleSize): Bundle | undefined {
-    const id = PinnedFeaturedBundles[size];
-    const def = id ? FeaturedBundleDefs[id] : undefined;
-    if (!id || !def) return undefined;
-    if (def.size !== size) {
-        throw new Error(`Pinned featured bundle ${id} is not a ${size} bundle`);
+function getPinnedBundles(size: FeaturedBundleSize): Bundle[] {
+    const pinned = [...new Set(PinnedFeaturedBundles[size])].map((id) => {
+        const def = FeaturedBundleDefs[id];
+        if (!def) {
+            throw new Error(`Pinned featured bundle ${id} does not exist`);
+        }
+        if (def.size !== size) {
+            throw new Error(`Pinned featured bundle ${id} is not a ${size} bundle`);
+        }
+        return { id, ...def };
+    });
+    if (pinned.length > GENERATED_PAGES.length + 1) {
+        throw new Error(`Too many pinned ${size} featured bundles`);
     }
-    return { id, ...def };
+    return pinned;
 }
 
 export function getFeaturedBundleOffers(now = Date.now(), resetAt?: number) {
     const premadeWindow = getBundleWindow(PREMADE_ROTATION_MS, now, resetAt);
 
+    const pinned = {
+        small: getPinnedBundles("small"),
+        large: getPinnedBundles("large"),
+    };
+
     const rotation = getPremadeRotation(premadeWindow.cycle);
     const premadeRotation = {
-        small: getPinnedBundle("small") ?? rotation.small,
-        large: getPinnedBundle("large") ?? rotation.large,
+        small: pinned.small[0] ?? rotation.small,
+        large: pinned.large[0] ?? rotation.large,
     };
 
     const generatedWindow = getBundleWindow(GENERATED_ROTATION_MS, now);
 
     const generatedBundles = avoidListedBundles(
         getGeneratedRotation(generatedWindow.cycle),
-        new Set([premadeRotation.small.id, premadeRotation.large.id]),
+        new Set([
+            premadeRotation.small.id,
+            premadeRotation.large.id,
+            ...pinned.small.map((bundle) => bundle.id),
+            ...pinned.large.map((bundle) => bundle.id),
+        ]),
         generatedWindow.cycle,
     );
 
     const generatedOffers = generatedBundles.map((bundle, index) => {
-        const page = GENERATED_PAGES[Math.floor(index / 2)];
+        const pageIndex = Math.floor(index / 2);
+        const page = GENERATED_PAGES[pageIndex];
+        const pinnedBundle = pinned[bundle.size][pageIndex + 1];
+
+        if (pinnedBundle) {
+            return buildOffer(pinnedBundle, premadeWindow, page);
+        }
 
         return buildOffer(bundle, generatedWindow, page);
     });

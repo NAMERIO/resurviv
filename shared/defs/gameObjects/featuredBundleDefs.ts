@@ -12,8 +12,9 @@ export interface FeaturedBundleDef {
     };
 }
 
-export const PinnedFeaturedBundles: Partial<Record<FeaturedBundleSize, string>> = {
-    large: "bundle_gotham",
+export const PinnedFeaturedBundles: Record<FeaturedBundleSize, string[]> = {
+    large: ["bundle_gotham", "bundle_naruto", "bundle_jjk"],
+    small: ["bundle_jester", "bundle_checkmate", "bundle_bitplosion"],
 };
 
 export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
@@ -493,6 +494,14 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
         size: "small",
         items: ["outfitReferee", "emote_whistle"],
         price: 1250,
+        durationDays: 7,
+    },
+
+    bundle_naruto: {
+        name: "Naruto Set",
+        size: "large",
+        items: ["outfitNaruto", "outfitSakura", "outfitSasuke", "kunai_shadow"],
+        price: 3750,
         durationDays: 7,
     },
 

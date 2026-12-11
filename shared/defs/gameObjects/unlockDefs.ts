@@ -269,6 +269,9 @@ const _featuredBundleUnlocks = [
     "outfitGildedPorcelain",
     "outfitAquaDream",
     "outfitBubblebound",
+    "outfitNaruto",
+    "outfitSakura",
+    "outfitSasuke",
 ];
 const _allowedMeleeSkins = [
     "fists",
