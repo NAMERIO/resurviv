@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><clipPath id="c"><circle cx="64" cy="64" r="62"/></clipPath><linearGradient id="s" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".22"/><stop offset=".16" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></linearGradient></defs>
+<g clip-path="url(#c)"><rect width="128" height="128" fill="#202020"/>
+<rect x="-2" y="-2" width="43" height="43" rx="2" fill="#ed252b"/>
+<rect x="-2" y="-2" width="43" height="43" rx="2" fill="url(#s)"/>
+<rect x="44" y="-2" width="39" height="43" rx="2" fill="#ffd21b"/>
+<rect x="44" y="-2" width="39" height="43" rx="2" fill="url(#s)"/>
+<rect x="86" y="-2" width="44" height="43" rx="2" fill="#20a447"/>
+<rect x="86" y="-2" width="44" height="43" rx="2" fill="url(#s)"/>
+<rect x="-2" y="44" width="43" height="39" rx="2" fill="#1260b9"/>
+<rect x="-2" y="44" width="43" height="39" rx="2" fill="url(#s)"/>
+<rect x="44" y="44" width="39" height="39" rx="2" fill="#eeeeee"/>
+<rect x="44" y="44" width="39" height="39" rx="2" fill="url(#s)"/>
+<rect x="86" y="44" width="44" height="39" rx="2" fill="#1260b9"/>
+<rect x="86" y="44" width="44" height="39" rx="2" fill="url(#s)"/>
+<rect x="-2" y="86" width="43" height="44" rx="2" fill="#20a447"/>
+<rect x="-2" y="86" width="43" height="44" rx="2" fill="url(#s)"/>
+<rect x="44" y="86" width="39" height="44" rx="2" fill="#ed252b"/>
+<rect x="44" y="86" width="39" height="44" rx="2" fill="url(#s)"/>
+<rect x="86" y="86" width="44" height="44" rx="2" fill="#ffd21b"/>
+<rect x="86" y="86" width="44" height="44" rx="2" fill="url(#s)"/>
+</g></svg>
