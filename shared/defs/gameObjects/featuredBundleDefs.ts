@@ -55,8 +55,9 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
         name: "Kakashi Set",
         size: "small",
         items: ["outfitKakashi", "katana_kakashi"],
-        price: 1250,
+        price: 1550,
         durationDays: 7,
+        discount: 0,
     },
 
     bundle_henchman: {
