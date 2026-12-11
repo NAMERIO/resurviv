@@ -272,6 +272,7 @@ const _featuredBundleUnlocks = [
     "outfitNaruto",
     "outfitSakura",
     "outfitSasuke",
+    "outfitKakashi",
     "outfitHenchman",
 ];
 const _allowedMeleeSkins = [

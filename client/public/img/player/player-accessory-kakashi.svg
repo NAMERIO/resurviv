@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="181" height="181" viewBox="-4 -12 224 224" stroke-linecap="round" stroke-linejoin="round"><title>Kakashi Hatake — hair and headband</title><g transform="rotate(-90 100 100)">
+<g id="bandana">
+<path d="M25 105Q110 72 170 112Q165 158 118 172Q60 164 29 137Z" fill="#36394e" stroke="#100f19" stroke-width="5"/>
+<path d="M31 132Q69 147 104 158L118 169Q66 161 31 132M146 135L161 132 136 159Z" fill="#222438"/>
+<g transform="translate(97 143) rotate(15) translate(-100 -165)"><path d="M61 148Q100 159 139 148L136 178Q100 194 64 178Z" fill="#bdc5d2" stroke="#100f19" stroke-width="3"/><path d="M68 176Q100 188 132 176Q102 192 68 176" fill="#f3fcff" /><path d="M64 149L83 155 71 180 66 177Z M95 155L102 155 88 184 81 183Z" fill="#ffffff55" /><circle cx="70" cy="158" r="1.85" fill="#293042"/><circle cx="70" cy="166" r="1.85" fill="#293042"/><circle cx="70" cy="174" r="1.85" fill="#293042"/><g transform="translate(200 0) scale(-1 1)"><circle cx="70" cy="158" r="1.85" fill="#293042"/><circle cx="70" cy="166" r="1.85" fill="#293042"/><circle cx="70" cy="174" r="1.85" fill="#293042"/></g><path d="M113 158L106 163C116 170 107 180 99 177C91 175 92 165 99 165C105 164 106 172 101 172L99 171M102 177L86 174 94 164Q98 159 106 163" fill="none" stroke="#100f19" stroke-width="2.8"/></g></g>
+<g id="silver-hair">
+<path d="M27 121L10 91 27 96 12 61 34 73 29 31 49 52Q57 31 83 9L79 33Q99 16 133 7L120 29Q145 21 177 24L153 45Q174 49 194 65L166 74 194 98 166 101Q179 114 185 136L159 122 166 154 139 129 140 145Q112 119 73 116Q47 113 27 121Z" fill="#d2d7e2"/>
+<path d="M17 96L41 111Q78 97 114 85L105 103Q136 99 164 74L150 95 185 97 158 101 181 132 151 115 163 148 128 115 138 141Q74 95 28 119Z" fill="#a1a9bb"/>
+<path d="M48 89Q63 55 112 40L96 54 125 47Q84 64 75 75L81 64Q65 71 48 89Z" fill="#f6f8fc"/>
+<path d="M154 45L137 46 171 28ZM120 29L109 35 128 12ZM49 52L45 68 35 41Z" fill="#a1a9bb"/>
+<path d="M27 121L10 91 27 96 12 61 34 73 29 31 49 52Q57 31 83 9L79 33Q99 16 133 7L120 29Q145 21 177 24L153 45Q174 49 194 65L166 74 194 98 166 101Q179 114 185 136L159 122 166 154 139 129 140 145Q112 119 73 116Q47 113 27 121Z" stroke="#100f19" stroke-width="5" fill="none"/></g></g></svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="230" height="12" viewBox="0 0 888 46" stroke="#10101b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><title>Kakashi Sword</title><g transform="translate(4 23) rotate(-90)"><g id="sword">
+<path fill="#f1f6fc" d="M-12 303H12L12 817Q11 853 0 879Q-12 858 -12 813Z"/>
+<path fill="#a4b2c8" stroke="none" d="M-1 305H9V814Q9 834 3 854L-1 814Z"/>
+<path d="M0 308V811Q0 831 4 844" fill="none" stroke="#697790" stroke-width="2"/>
+<path d="M-9 471L9 442V463L-9 492ZM-9 508L9 479V486L-9 515Z" fill="#fff" opacity=".65" stroke="none"/>
+<rect x="-14" y="0" width="28" height="241" rx="6" fill="#202031"/>
+<path d="M-10 16H10" stroke="#494960" stroke-width="3"/>
+<path transform="translate(0 31)" fill="#40405a" stroke="none" d="M0 -9L7 0 0 9 -7 0Z"/><path transform="translate(0 55)" fill="#40405a" stroke="none" d="M0 -9L7 0 0 9 -7 0Z"/><path transform="translate(0 79)" fill="#40405a" stroke="none" d="M0 -9L7 0 0 9 -7 0Z"/><path transform="translate(0 103)" fill="#40405a" stroke="none" d="M0 -9L7 0 0 9 -7 0Z"/><path transform="translate(0 127)" fill="#40405a" stroke="none" d="M0 -9L7 0 0 9 -7 0Z"/><path transform="translate(0 151)" fill="#40405a" stroke="none" d="M0 -9L7 0 0 9 -7 0Z"/><path transform="translate(0 175)" fill="#40405a" stroke="none" d="M0 -9L7 0 0 9 -7 0Z"/><path transform="translate(0 199)" fill="#40405a" stroke="none" d="M0 -9L7 0 0 9 -7 0Z"/>
+<rect x="-14" y="294" width="28" height="23" rx="2" fill="#8590a4"/>
+<path d="M-11 310H11" stroke="#d8e1ec" stroke-width="4"/>
+<rect x="-17" y="208" width="34" height="94" rx="3" fill="#eee5d9"/>
+<path d="M8 211H14V299H8Z" stroke="none" fill="#bfb6b5"/>
+<path stroke-width="3" fill="none" d="M-16 222L16 227 -16 244 16 241M-16 256L16 252M-16 268L16 264M-16 284L16 280"/>
+</g></g></svg>

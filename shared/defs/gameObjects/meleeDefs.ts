@@ -3854,6 +3854,14 @@ const SkinDefs: Record<string, MeleeDef> = {
         lootImg: { sprite: "loot-melee-katana-demo.img" },
         worldImg: { sprite: "loot-melee-katana-demo.img" },
     }),
+    katana_kakashi: defineMeleeSkin("katana", {
+        name: "Kakashi's Sword",
+        rarity: Rarity.Epic,
+        lore: "Quiet, quick, and always on time.",
+        noDropOnDeath: true,
+        lootImg: { sprite: "loot-melee-katana-kakashi.img" },
+        worldImg: { sprite: "loot-melee-katana-kakashi.img" },
+    }),
     spade_assault: defineMeleeSkin("spade", {
         name: "Trench Spade",
         noPotatoSwap: false,
