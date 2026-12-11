@@ -8,7 +8,10 @@ import type {
     SurfaceData,
 } from "../../../shared/defs/mapObjectsTyping";
 import type { ArenaTeam } from "../../../shared/defs/miniGame";
-import { getMapSizeScale } from "../../../shared/defs/privateLobbyMap";
+import {
+    getMapSizeScale,
+    isBattleRoyaleMapSize,
+} from "../../../shared/defs/privateLobbyMap";
 import type { MapId } from "../../../shared/defs/types/misc";
 import { GameConfig, GasMode, TeamMode } from "../../../shared/gameConfig";
 import * as net from "../../../shared/net/net";
@@ -294,16 +297,6 @@ export class GameMap {
         this.game = game;
 
         this.sizeScale = getMapSizeScale(game.mapSettings.size);
-        const privateLobbySpawnAnchors = PrivateLobbySpawnAnchors.map((anchor) =>
-            v2.mul(anchor, this.sizeScale),
-        );
-        util.shuffleArray(privateLobbySpawnAnchors);
-        this.privateLobbyTeamSpawnAnchors = {
-            A: privateLobbySpawnAnchors[0],
-            B: privateLobbySpawnAnchors[1],
-            C: privateLobbySpawnAnchors[2],
-            D: privateLobbySpawnAnchors[3],
-        };
 
         const mapDef = (this.mapDef = util.cloneDeep(
             MapDefs[game.config.mapName],
@@ -315,6 +308,24 @@ export class GameMap {
 
         const scale = (this.scale = game.teamMode > TeamMode.Duo ? "large" : "small");
 
+        const baseMapConfig = mapDef.mapGen.map;
+        const baseWidth = Math.round(
+            baseMapConfig.baseWidth * baseMapConfig.scale[scale] +
+                baseMapConfig.extension,
+        );
+
+        const brMapDef = isBattleRoyaleMapSize(game.mapSettings.size)
+            ? (MapDefs[`br_${game.config.mapName}` as keyof typeof MapDefs] as
+                  | MapDef
+                  | undefined)
+            : undefined;
+        if (brMapDef && !isBattleRoyaleMapName(game.config.mapName)) {
+            mapDef.mapGen = util.cloneDeep(brMapDef.mapGen);
+            for (const [tier, items] of Object.entries(brMapDef.lootTable)) {
+                mapDef.lootTable[tier] ??= util.cloneDeep(items);
+            }
+        }
+
         const mapConfig = mapDef.mapGen.map;
         this.width = Math.round(
             (mapConfig.baseWidth * mapConfig.scale[scale] + mapConfig.extension) *
@@ -324,6 +335,18 @@ export class GameMap {
             (mapConfig.baseHeight * mapConfig.scale[scale] + mapConfig.extension) *
                 this.sizeScale,
         );
+
+        const anchorScale = this.width / baseWidth;
+        const privateLobbySpawnAnchors = PrivateLobbySpawnAnchors.map((anchor) =>
+            v2.mul(anchor, anchorScale),
+        );
+        util.shuffleArray(privateLobbySpawnAnchors);
+        this.privateLobbyTeamSpawnAnchors = {
+            A: privateLobbySpawnAnchors[0],
+            B: privateLobbySpawnAnchors[1],
+            C: privateLobbySpawnAnchors[2],
+            D: privateLobbySpawnAnchors[3],
+        };
 
         this.bounds = collider.createAabb(
             v2.create(0, 0),

@@ -2,6 +2,7 @@ import {
     defaultMapSettings,
     getMapSizeName,
     hasCustomMapSettings,
+    isBattleRoyaleMapSize,
     normalizeMapSettings,
     type PrivateLobbyMapSettings,
     PrivateLobbyMapSizes,
@@ -146,16 +147,22 @@ export class MapSettingsPicker {
             card.classList.toggle("active", size.id === this.settings.size);
             card.setAttribute("aria-pressed", String(size.id === this.settings.size));
 
+            const isBr = isBattleRoyaleMapSize(size.id);
+            const landPct = isBr ? 100 : size.scale * 80;
             const frame = el("div", "map-settings-size-frame");
             const land = el("div", "map-settings-size-land");
-            land.style.width = `${size.scale * 100}%`;
-            land.style.height = `${size.scale * 100}%`;
+            land.style.width = `${landPct}%`;
+            land.style.height = `${landPct}%`;
             frame.append(land);
 
             card.append(
                 frame,
                 el("span", "map-settings-size-name", size.name),
-                el("span", "map-settings-size-pct", `${Math.round(size.scale * 100)}%`),
+                el(
+                    "span",
+                    "map-settings-size-pct",
+                    isBr ? "Full BR" : `${Math.round(size.scale * 100)}%`,
+                ),
             );
             card.addEventListener("click", () => {
                 if (size.id === this.settings.size) return;

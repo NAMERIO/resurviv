@@ -1,9 +1,10 @@
 import type { PrivateLobbyMiniGame } from "./miniGame";
 
 export const PrivateLobbyMapSizes = [
-    { id: "normal", name: "Big", scale: 1 },
+    { id: "normal", name: "Normal", scale: 1 },
     { id: "small", name: "Mid", scale: 0.7 },
     { id: "tiny", name: "Tiny", scale: 0.5 },
+    { id: "battle_royale", name: "Battle Royale", scale: 1 },
 ] as const;
 
 export type PrivateLobbyMapSize = (typeof PrivateLobbyMapSizes)[number]["id"];
@@ -56,6 +57,10 @@ export function getMapSizeScale(size: PrivateLobbyMapSize | undefined) {
     return PrivateLobbyMapSizes.find((entry) => entry.id === size)?.scale ?? 1;
 }
 
+export function isBattleRoyaleMapSize(size: PrivateLobbyMapSize | undefined) {
+    return size === "battle_royale";
+}
+
 export function getMapSizeName(size: PrivateLobbyMapSize | undefined) {
-    return PrivateLobbyMapSizes.find((entry) => entry.id === size)?.name ?? "Big";
+    return PrivateLobbyMapSizes.find((entry) => entry.id === size)?.name ?? "Normal";
 }
