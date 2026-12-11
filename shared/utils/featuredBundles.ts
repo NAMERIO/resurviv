@@ -171,22 +171,11 @@ function buildOffer(
         }
     }
 
-    const itemPrices = itemTypes.map((itemType) => getBundleMinPrice(itemType));
-
-    const originalPrice =
-        (bundle.sourceId ?? bundle.id) === "bundle_galaxy" ||
-        itemPrices.some((price) => price === null || price === undefined)
-            ? Math.max(1, Math.round(bundle.price))
-            : Math.max(
-                  1,
-                  Math.round(
-                      itemPrices.reduce<number>(
-                          (total, price) => total + (price ?? 0),
-                          0,
-                      ),
-                  ),
-              );
-    const discountPercent = rollDiscount(window.cycle, page, bundle.size);
+    const originalPrice = Math.max(1, Math.round(bundle.price));
+    const discountPercent =
+        bundle.discount === undefined
+            ? rollDiscount(window.cycle, page, bundle.size)
+            : Math.min(100, Math.max(0, bundle.discount));
 
     return {
         id: `${window.cycle}-${bundle.id}`,

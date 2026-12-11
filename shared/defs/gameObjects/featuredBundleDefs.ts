@@ -5,6 +5,7 @@ export interface FeaturedBundleDef {
     size: FeaturedBundleSize;
     items: string[];
     price: number;
+    discount?: number;
     durationDays: number;
     seasonal?: {
         start: string;
@@ -13,8 +14,8 @@ export interface FeaturedBundleDef {
 }
 
 export const PinnedFeaturedBundles: Record<FeaturedBundleSize, string[]> = {
-    large: ["bundle_gotham", "bundle_naruto", "bundle_jjk"],
-    small: ["bundle_jester", "bundle_checkmate", "bundle_bitplosion"],
+    large: ["bundle_gotham", "bundle_naruto", "bundle_christmas2"],
+    small: ["bundle_jester", "bundle_checkmate", "bundle_christmas1"],
 };
 
 export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
@@ -50,16 +51,22 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
         durationDays: 7,
     },
 
-    bundle_snowman: {
-        name: "Snowman Set",
-        size: "large",
-        items: ["outfitSnowman", "fist_frostpunch", "fist_lolitaPop"],
-        price: 2000,
+    bundle_christmas1: {
+        name: "Christmas Set",
+        size: "small",
+        items: ["outfitSnowman", "fist_bePresent"],
+        price: 2250,
         durationDays: 7,
-        seasonal: {
-            start: "12-01",
-            end: "01-31",
-        },
+        discount: 0,
+    },
+
+    bundle_christmas2: {
+        name: "Christmas Set",
+        size: "large",
+        items: ["outfitGrinch", "fist_pineFury", "outfitChristmasTree"],
+        price: 3250,
+        durationDays: 7,
+        discount: 0,
     },
 
     bundle_vitaminD: {
@@ -385,7 +392,7 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
             "bat_harley",
             "death_joker_cards",
         ],
-        price: 6500,
+        price: 4500,
         durationDays: 7,
     },
 
