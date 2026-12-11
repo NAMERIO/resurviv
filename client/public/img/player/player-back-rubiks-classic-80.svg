@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="149" height="148" viewBox="0 0 149 148">
+<circle cx="74.5" cy="74" r="68" fill="#15171b"/>
+<circle cx="74.5" cy="74" r="63" fill="#292c33"/>
+<path d="M22 46 A60 60 0 0 1 110 25" fill="none" stroke="#41454d" stroke-width="3" stroke-linecap="round"/>
+<path d="M21 99 A60 60 0 0 0 115 119" fill="none" stroke="#202229" stroke-width="4" stroke-linecap="round"/>
+<g transform="translate(25 67) scale(1.8)">
+<path d="M6 -9 A9 9 0 1 0 10 3" fill="none" stroke="#111216" stroke-width="8" stroke-linecap="round"/>
+<path d="M6 -9 A9 9 0 1 0 10 3" fill="none" stroke="#bfc3c9" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M5 -9 A9 9 0 0 0 -5 2" fill="none" stroke="#f2f3f4" stroke-width="1.5" stroke-linecap="round"/>
+<ellipse cx="1" cy="10" rx="4" ry="6" fill="#444851" stroke="#111216" stroke-width="2.5" transform="rotate(20 1 10)"/>
+<g stroke="#111216" stroke-width="2.2" stroke-linejoin="round">
+<path d="M-12 21 L1 14 L14 21 L1 28Z" fill="#ffd329"/>
+<path d="M-12 21 L1 28 L1 43 L-12 36Z" fill="#e72c32"/>
+<path d="M1 28 L14 21 L14 36 L1 43Z" fill="#1468c5"/>
+<path d="M-5.5 17.5 L7.5 24.5 M7.5 17.5 L-5.5 24.5 M-5.5 24.5 L-5.5 39.5 M-12 28.5 L1 35.5 M7.5 24.5 L7.5 39.5 M1 35.5 L14 28.5" fill="none" stroke-width="1.6"/>
+</g></g></svg>

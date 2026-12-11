@@ -6955,6 +6955,26 @@ const SkinDefs: Record<string, OutfitDef> = {
         rarity: Rarity.Mythic,
         lore: "",
     }),
+    outfitRubiksClassic: defineOutfitSkin("outfitBase", {
+        name: "Rubik's Classic",
+        noDropOnDeath: true,
+        rarity: Rarity.Stock,
+        lore: "Twist, turn, and survive.",
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-rubiks-classic.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-rubiks-cube.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-rubiks-classic-80.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
 };
 
 export const OutfitDefs = { ...BaseDefs, ...SkinDefs };
