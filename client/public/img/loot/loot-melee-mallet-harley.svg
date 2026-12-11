@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="191"
+   height="100"
+   viewBox="0 0 770 404"
+   stroke="#17141a"
+   stroke-width="6"
+   stroke-linejoin="round"
+   stroke-linecap="round"
+   version="1.1"
+   id="svg23"
+   sodipodi:docname="loot-melee-mallet-harley.svg"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview23"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="2.8531759"
+     inkscape:cx="0"
+     inkscape:cy="55.902618"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="-8"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg23" />
+  <title
+     id="title1">Harley — Smiley mallet</title>
+  <defs
+     id="defs8">
+    <linearGradient
+       id="blue"
+       gradientTransform="scale(0.34619384,2.8885552)"
+       x1="508.38572"
+       y1="81.355552"
+       x2="647.03635"
+       y2="81.355552"
+       gradientUnits="userSpaceOnUse">
+      <stop
+         stop-color="#132f79"
+         id="stop1" />
+      <stop
+         offset=".22"
+         stop-color="#367eff"
+         id="stop2" />
+      <stop
+         offset=".42"
+         stop-color="#0750da"
+         id="stop3" />
+      <stop
+         offset="1"
+         stop-color="#001959"
+         id="stop4" />
+    </linearGradient>
+    <linearGradient
+       id="oak"
+       x2="14.497017"
+       y2="288.6977"
+       gradientTransform="scale(1.0894253,0.91791514)"
+       x1="14.497017"
+       y1="7.6260488"
+       gradientUnits="userSpaceOnUse">
+      <stop
+         stop-color="#795137"
+         id="stop5" />
+      <stop
+         offset=".35"
+         stop-color="#d7a26b"
+         id="stop6" />
+      <stop
+         offset=".65"
+         stop-color="#bc8050"
+         id="stop7" />
+      <stop
+         offset="1"
+         stop-color="#72462f"
+         id="stop8" />
+    </linearGradient>
+    <clipPath
+       id="band">
+      <path
+         d="M114 49Q33 120 123 255L237 258Q119 125 225 26Z"
+         id="path8" />
+    </clipPath>
+  </defs>
+  <g
+     transform="matrix(0,-1,-1,0,768,413.89595)"
+     id="g23">
+    <g
+       id="handle">
+      <path
+         d="m 179,238 6,508 q 17,13 36,0 l -2,-508 z"
+         fill="url(#blue)"
+         id="path9"
+         style="fill:url(#blue)" />
+      <path
+         fill="#24252b"
+         d="m 178,240 h 42 v 128 q -19,8 -42,0 z m 5,384 q 20,8 40,0 l -1,125 q -18,14 -37,0 z"
+         id="path10" />
+      <path
+         d="m 184,277 31,9 m -31,13 31,9 m -31,13 31,9 m -31,13 31,9 m -26,288 28,9 m -28,14 28,9 m -28,14 28,9 m -28,14 28,9 m -28,14 28,9"
+         stroke="#111217"
+         stroke-width="4"
+         id="path11" />
+    </g>
+    <g
+       id="barrel">
+      <path
+         d="M 68,60 314,10 319,262 87,254 C 6,248 -6,86 68,60 Z"
+         fill="url(#oak)"
+         id="path12"
+         style="fill:url(#oak)" />
+      <path
+         d="M 35,100 77,84 m -52,68 38,-10 m -28,59 40,-7 m -11,38 22,-3 M 210,74 265,56 m -65,72 48,-11 m -41,70 44,-4 m -18,51 51,8"
+         fill="none"
+         stroke="#75482d"
+         stroke-width="3"
+         id="path13" />
+      <g
+         clip-path="url(#band)"
+         stroke="none"
+         id="g15">
+        <path
+           fill="#f4eee3"
+           d="M 55,60 254,19 V 258 L 55,253 Z"
+           id="path14" />
+        <path
+           fill="#d62314"
+           d="m 69,57 51,36 83,-37 -52,-20 z m 51,36 53,26 -60,38 -53,-29 z m -7,64 65,33 -41,31 -67,-29 z m 24,64 82,29 -49,13 -78,-18 z"
+           id="path15" />
+      </g>
+      <path
+         d="m 114,51 q -81,69 9,202 M 225,29 q -106,96 12,226"
+         stroke="#19191e"
+         stroke-width="14"
+         fill="none"
+         id="path16" />
+      <path
+         d="M 68,60 314,10 m -227,244 232,8"
+         fill="none"
+         id="path17" />
+      <g
+         stroke="none"
+         font-family="cursive"
+         font-style="italic"
+         font-weight="bold"
+         id="g19">
+        <text
+           transform="rotate(108,86.383352,104.01351)"
+           fill="#98231c"
+           font-size="17px"
+           id="text17">Ha Ha</text>
+        <text
+           transform="rotate(79,28.033825,178.5966)"
+           fill="#302034"
+           font-size="18px"
+           id="text18">Harley Quinn</text>
+        <text
+           transform="rotate(101,-16.216819,70.60841)"
+           fill="#a12b21"
+           font-size="16px"
+           id="text19">Ha Ha</text>
+      </g>
+    </g>
+    <g
+       id="smile">
+      <path
+         fill="#ce8352"
+         d="m 314,10 q 42,0 62,58 l -2,8 q 23,48 11,98 l 4,7 q -15,74 -66,81 -46,-2 -64,-58 l 2,-6 Q 241,153 250,97 l -3,-7 q 18,-74 67,-80 z"
+         id="path19" />
+      <path
+         d="m 307,17 q -48,26 -49,104 -1,78 46,130 M 331,20 q 40,22 46,101 6,79 -36,129"
+         fill="none"
+         stroke="#edaf76"
+         stroke-width="6"
+         id="path20" />
+      <path
+         d="m 294,36 20,22 -8,-38 m -38,63 17,13 m 58,143 -3,-32 m -78,-43 21,-9 m 95,-10 -9,-19 m -39,-17 -4,48"
+         fill="none"
+         stroke="#94502e"
+         stroke-width="3"
+         id="path21" />
+      <path
+         d="m 280,60 30,48 m 1,-32 -30,25 m 61,-11 21,47 m 1,-35 -26,23 m -64,14 c 4,87 75,116 93,26 m -99,-27 13,1 m 81,19 10,6"
+         fill="none"
+         stroke="#a5261d"
+         stroke-width="14"
+         id="path22" />
+      <path
+         d="m 280,58 30,48 m 1,-32 -30,25 m 61,-11 21,47 m 1,-35 -26,23 m -64,14 c 4,87 75,116 93,26 m -99,-27 13,1 m 81,19 10,6"
+         fill="none"
+         stroke-width="9"
+         id="path23" />
+    </g>
+  </g>
+</svg>

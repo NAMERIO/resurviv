@@ -3395,6 +3395,7 @@ const SkinDefs: Record<string, MeleeDef> = {
     bat_harley: defineMeleeSkin("stonehammer", {
         name: "Good Night",
         rarity: Rarity.Epic,
+        damage: 28,
         lore: "Batter up, puddin'.",
         noPotatoSwap: false,
         anim: {
@@ -3407,6 +3408,24 @@ const SkinDefs: Record<string, MeleeDef> = {
         worldImg: {
             sprite: "loot-melee-bat-harley.img",
             pos: { x: 36, y: 0 },
+        },
+    }),
+    mallet_harley: defineMeleeSkin("stonehammer", {
+        name: "Smiley Mallet",
+        rarity: Rarity.Epic,
+        damage: 28,
+        lore: "One swing, one punchline.",
+        noPotatoSwap: false,
+        anim: {
+            idleAnims: ["batTap"],
+            idleAnimTime: 0.9,
+        },
+        lootImg: {
+            sprite: "loot-melee-mallet-harley.img",
+        },
+        worldImg: {
+            sprite: "loot-melee-mallet-harley.img",
+            pos: { x: 21, y: 0 },
         },
     }),
     bayonet_rugged: defineMeleeSkin("bayonet", {

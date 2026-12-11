@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="176"
+   height="176"
+   viewBox="-10 -5 250 250"
+   stroke-linejoin="round"
+   stroke-linecap="round"
+   version="1.1"
+   id="svg13"
+   sodipodi:docname="Joker_Henchman_Red.svg"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs13" />
+  <sodipodi:namedview
+     id="namedview13"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="1.5761719"
+     inkscape:cx="255.68278"
+     inkscape:cy="256"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="-8"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="mask" />
+  <title
+     id="title1">Joker’s Henchman — overhead clown mask</title>
+  <g transform="rotate(-90 120 120)">
+  <g
+     id="mask">
+    <path
+       d="M120 14C176 14 205 58 205 121Q205 169 176 194Q154 213 120 216Q86 213 64 194Q35 169 35 121C35 58 64 14 120 14Z"
+       fill="#fff7df"
+       stroke="#140f1b"
+       stroke-width="6"
+       id="path1" />
+    <path
+       d="M47 89Q57 160 86 176Q120 194 154 176Q183 160 193 89L199 142Q185 205 120 213Q55 205 41 142Z"
+       fill="#d2c4c3"
+       id="path2" />
+    <path
+       d="M80 58Q88 30 126 28Q100 33 80 58"
+       fill="#fff"
+       id="path3" />
+    <path
+       d="m 76,135.00372 22,32 -9,34 -23,-28 z m 88,0 -22,32 9,34 23,-28 z"
+       fill="#7135a3"
+       stroke="#311a4b"
+       stroke-width="3"
+       id="path4" />
+    <path
+       d="m 76,143.00372 3,25 -8,4 z m 88,0 -3,25 -10,-1 z"
+       fill="#ad70d8"
+       id="path5" />
+  </g>
+  <g
+     id="red-hair">
+    <g
+       id="left">
+      <path
+         d="M68 38Q40 24 32 53Q7 54 15 84Q-2 98 13 118Q2 145 26 153Q28 176 55 175Q45 158 54 145Q36 131 49 111Q41 94 57 81Q49 64 68 38Z"
+         fill="#db2537"
+         stroke="#140f1b"
+         stroke-width="6"
+         id="path6" />
+      <path
+         d="M14 124Q22 137 34 133Q29 113 41 104Q35 81 49 76Q43 60 60 39Q33 53 40 76Q18 90 25 110Q16 113 14 124M15 134Q23 143 37 138L48 146Q43 159 50 171Q32 169 29 151Q17 146 15 134"
+         fill="#a51131"
+         id="path7" />
+      <path
+         d="M20 78Q14 60 34 58Q24 64 20 78M12 104Q8 91 22 89Q15 93 12 104M38 51Q41 37 55 40Z"
+         fill="#ff7771"
+         id="path8" />
+    </g>
+    <g
+       id="right"
+       transform="translate(240 0) scale(-1 1)">
+      <path
+         d="M68 38Q40 24 32 53Q7 54 15 84Q-2 98 13 118Q2 145 26 153Q28 176 55 175Q45 158 54 145Q36 131 49 111Q41 94 57 81Q49 64 68 38Z"
+         fill="#db2537"
+         stroke="#140f1b"
+         stroke-width="6"
+         id="path9" />
+      <path
+         d="M14 124Q22 137 34 133Q29 113 41 104Q35 81 49 76Q43 60 60 39Q33 53 40 76Q18 90 25 110Q16 113 14 124M15 134Q23 143 37 138L48 146Q43 159 50 171Q32 169 29 151Q17 146 15 134"
+         fill="#a51131"
+         id="path10" />
+      <path
+         d="M20 78Q14 60 34 58Q24 64 20 78M12 104Q8 91 22 89Q15 93 12 104M38 51Q41 37 55 40Z"
+         fill="#ff7771"
+         id="path11" />
+    </g>
+  </g>
+  <g
+     id="nose">
+    <ellipse
+       cx="120"
+       cy="208"
+       rx="22"
+       ry="18"
+       fill="#ad1231"
+       stroke="#140f1b"
+       stroke-width="5"
+       id="ellipse11" />
+    <ellipse
+       cx="118"
+       cy="204"
+       rx="17"
+       ry="12"
+       fill="#f13442"
+       id="ellipse12" />
+    <ellipse
+       cx="112"
+       cy="200"
+       rx="6"
+       ry="3"
+       fill="#ffb6a2"
+       id="ellipse13" />
+  </g>
+</g>
+</svg>

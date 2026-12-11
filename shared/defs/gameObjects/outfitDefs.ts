@@ -7044,6 +7044,29 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
+    outfitHenchman: defineOutfitSkin("outfitBase", {
+        name: "Henchman",
+        noDropOnDeath: true,
+        rarity: Rarity.Epic,
+        lore: "Works for laughs. Paid in chaos.",
+        skinImg: {
+            baseTint: 0xfff7df,
+            baseSprite: "player-base-01.img",
+            frontSpritePos: { x: 0, y: 0 },
+            frontSprite: "player-accessory-henchman.img",
+            handTint: 0xfff7df,
+            handSprite: "player-hands-01.img",
+            footTint: 0x140f1b,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xdb2537,
+            backpackSprite: "player-circle-base-01.img",
+            handsBelowBody: true,
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
 };
 
 export const OutfitDefs = { ...BaseDefs, ...SkinDefs };

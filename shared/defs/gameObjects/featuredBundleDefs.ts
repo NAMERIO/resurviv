@@ -15,7 +15,7 @@ export interface FeaturedBundleDef {
 
 export const PinnedFeaturedBundles: Record<FeaturedBundleSize, string[]> = {
     large: ["bundle_gotham", "bundle_naruto", "bundle_christmas2"],
-    small: ["bundle_jester", "bundle_checkmate", "bundle_christmas1"],
+    small: ["bundle_henchman", "bundle_checkmate", "bundle_christmas1"],
 };
 
 export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
@@ -49,6 +49,15 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
         items: ["outfitEventHorizon", "karambit_amethyst"],
         price: 2000,
         durationDays: 7,
+    },
+
+    bundle_henchman: {
+        name: "Henchman Set",
+        size: "small",
+        items: ["outfitHenchman", "mallet_harley"],
+        price: 2250,
+        durationDays: 7,
+        discount: 0,
     },
 
     bundle_christmas1: {
@@ -394,6 +403,7 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
         ],
         price: 4500,
         durationDays: 7,
+        discount: 0,
     },
 
     bundle_rainbow: {
