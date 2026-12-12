@@ -7090,6 +7090,26 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
+    outfitSilverWatch: defineOutfitSkin("outfitBase", {
+        name: "Silver Watch",
+        noDropOnDeath: true,
+        rarity: Rarity.Epic,
+        lore: "Time is ticking.",
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-silverwatch.img",
+            handTint: 0xffffff,
+            handSprite: "player-fists-silverwatch.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-silverwatch.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
 };
 
 export const OutfitDefs = { ...BaseDefs, ...SkinDefs };
