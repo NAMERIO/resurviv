@@ -3598,7 +3598,9 @@ export class Application {
             ]),
         );
         const spectators = this.teamMenu.players.filter(
-            (p) => p.spectator || (!p.team && this.teamMenu.arena),
+            (p) =>
+                p.spectator ||
+                (this.teamMenu.arena && (!p.team || !activeTeams.includes(p.team))),
         );
         const canManage = this.teamMenu.isLeader;
         const teamsLocked = !!this.teamMenu.roomData.teamsLocked;

@@ -635,17 +635,6 @@ class Room {
             while (this.players.length > this.data.maxPlayers) {
                 this.kick(this.players.length - 1);
             }
-        } else {
-            while (
-                this.players.filter((p) => !this.isArenaSpectator(p)).length >
-                this.data.maxPlayers
-            ) {
-                const overflowPlayer = [...this.players]
-                    .reverse()
-                    .find((p) => !this.isArenaSpectator(p));
-                if (!overflowPlayer) break;
-                this.kick(overflowPlayer.playerId);
-            }
         }
 
         this.rebalanceArenaTeams();
