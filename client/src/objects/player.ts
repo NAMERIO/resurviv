@@ -189,6 +189,11 @@ function createSprite() {
     return sprite;
 }
 
+const morphoFrameNames = Array.from(
+    { length: 24 },
+    (_, i) => `player-accessory-blue-morpho-frame-${String(i).padStart(2, "0")}.img`,
+);
+
 const galaxyFragmentShader = `
 varying vec2 vTextureCoord;
 uniform sampler2D uSampler;
@@ -389,6 +394,7 @@ export class Player implements AbstractObject {
     slimeSprite = createSprite();
     aimSprite = createSprite();
     frontSprite = createSprite();
+    private morphoFrameTime = 0;
     galaxyFilter: PIXI.Filter | null = null;
     handGalaxyFilter: PIXI.Filter | null = null;
     backpackGalaxyFilter: PIXI.Filter | null = null;
@@ -820,6 +826,7 @@ export class Player implements AbstractObject {
 
     m_free() {
         this.container.visible = false;
+        this.morphoFrameTime = 0;
         this.clearAnimImages();
         this.auraContainer.visible = false;
         this.pulseEffectGfx.clear();
@@ -2035,6 +2042,7 @@ export class Player implements AbstractObject {
             this.updateVisuals(playerBarn, map);
         }
         this.visualsDirty = false;
+        this.updateMorphoFrames(dt, outfitDef);
         this.updateMeleeDeployFrames();
 
         this.updateAura(dt, isActivePlayer, activePlayer, camera.m_ppu);
@@ -2293,6 +2301,49 @@ export class Player implements AbstractObject {
         this.renderLayer = renderLayer;
         this.renderZOrd = renderZOrd;
         this.renderZIdx = renderZIdx;
+    }
+
+    private updateMorphoFrames(dt: number, outfitDef: OutfitDef) {
+        const front = this.frontSprite;
+        if (
+            outfitDef.morphoEffect !== true ||
+            outfitDef.skinImg.frontSprite !== "player-accessory-blue-morpho.img" ||
+            !front.visible
+        ) {
+            this.morphoFrameTime = 0;
+            return;
+        }
+
+        const cache = PIXI.utils.TextureCache;
+        const fallback = cache["player-accessory-blue-morpho.img"];
+        if (!fallback?.valid) return;
+
+        if (graphicsSettings.performanceMode) {
+            if (front.texture !== fallback) front.texture = fallback;
+            this.morphoFrameTime = 0;
+            return;
+        }
+
+        const ready = morphoFrameNames.every((name) => {
+            const texture = cache[name];
+            return (
+                texture?.valid &&
+                texture.orig.width === fallback.orig.width &&
+                texture.orig.height === fallback.orig.height
+            );
+        });
+        if (!ready) {
+            if (front.texture !== fallback) front.texture = fallback;
+            return;
+        }
+
+        this.morphoFrameTime =
+            (this.morphoFrameTime + Math.max(0, Math.min(dt, 0.25))) % 3.2;
+        const frameIndex = Math.floor(
+            (this.morphoFrameTime * morphoFrameNames.length) / 3.2,
+        );
+        const next = cache[morphoFrameNames[frameIndex]];
+        if (front.texture !== next) front.texture = next;
     }
 
     updateVisuals(playerBarn: PlayerBarn, map: Map) {

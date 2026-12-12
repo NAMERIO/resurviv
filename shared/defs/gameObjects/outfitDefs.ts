@@ -41,6 +41,8 @@ export interface OutfitDef {
     moveEmitter?: string;
     /** Render a procedural, world-shifting star field inside the player sprites. */
     galaxyEffect?: boolean;
+    /** Animate the Blue Morpho accessory using atlas frames. */
+    morphoEffect?: boolean;
 }
 
 export function getOutfitLootImg(def: OutfitDef): OutfitDef["lootImg"] {
@@ -7109,6 +7111,28 @@ const SkinDefs: Record<string, OutfitDef> = {
             skinLootImg: true,
             tint: 0xffffff,
         },
+    }),
+    outfitBlueMorpho: defineOutfitSkin("outfitBase", {
+        name: "Blue Morpho",
+        noDropOnDeath: true,
+        rarity: Rarity.Mythic,
+        lore: "Flying between Bullets",
+        morphoEffect: true,
+        moveEmitter: "morphoButterflyParticle",
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-blue-morpho.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-blue-morpho.img",
+            footTint: 0x278fe8,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-blue-morpho.img",
+            frontSpritePos: { x: 0, y: 0 },
+            frontSprite: "player-accessory-blue-morpho.img",
+            aboveHand: true,
+        },
+        lootImg: { skinLootImg: true, tint: 0xffffff },
     }),
 };
 
