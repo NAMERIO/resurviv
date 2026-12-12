@@ -5168,6 +5168,7 @@ export class Player extends BaseGameObject {
                 this.sendMsg(
                     net.MsgType.ZoneDeathmatch,
                     game.zoneDeathmatchManager.getState(),
+                    512,
                 );
             }
 
