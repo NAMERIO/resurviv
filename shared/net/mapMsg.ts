@@ -102,6 +102,7 @@ export class MapMsg implements AbstractMsg {
     shoreInset = 0;
     grassInset = 0;
     sizePct = 100;
+    layoutMapName = "";
     rivers: MapRiverData[] = [];
     places: Place[] = [];
     objects: MapObj[] = [];
@@ -132,6 +133,8 @@ export class MapMsg implements AbstractMsg {
         s.writeArray(this.groundPatches, 8, (obj) => {
             serializeMapGroundPatch(s, obj);
         });
+
+        s.writeString(this.layoutMapName, Constants.MapNameMaxLen);
         /* STRIP_FROM_PROD_CLIENT:END */
     }
 
@@ -159,5 +162,10 @@ export class MapMsg implements AbstractMsg {
         this.groundPatches = s.readArray(8, () => {
             return deserializeMapGroundPatch(s);
         });
+
+        this.layoutMapName =
+            s.bitsLeft >= Constants.MapNameMaxLen * 8
+                ? s.readString(Constants.MapNameMaxLen)
+                : "";
     }
 }

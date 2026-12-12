@@ -211,6 +211,7 @@ export class GameMap {
     bounds: AABB;
     privateLobbyTeamSpawnAnchors: Record<ArenaTeam, Vec2>;
     sizeScale = 1;
+    layoutMapName = "";
 
     grassInset: number;
     shoreInset: number;
@@ -298,33 +299,38 @@ export class GameMap {
 
         this.sizeScale = getMapSizeScale(game.mapSettings.size);
 
-        const mapDef = (this.mapDef = util.cloneDeep(
-            MapDefs[game.config.mapName],
-        ) as MapDef);
+        const baseMapDef = MapDefs[game.config.mapName] as MapDef;
 
-        assert(mapDef, `Invalid map name: ${game.config.mapName}`);
+        assert(baseMapDef, `Invalid map name: ${game.config.mapName}`);
+
+        const brMapDef =
+            isBattleRoyaleMapSize(game.mapSettings.size) &&
+            !isBattleRoyaleMapName(game.config.mapName)
+                ? (MapDefs[`br_${game.config.mapName}` as keyof typeof MapDefs] as
+                      | MapDef
+                      | undefined)
+                : undefined;
+
+        const mapDef = (this.mapDef = util.cloneDeep(brMapDef ?? baseMapDef));
+        if (brMapDef) {
+            this.layoutMapName = `br_${game.config.mapName}`;
+            mapDef.gameMode = util.cloneDeep(baseMapDef.gameMode);
+            mapDef.gameConfig = util.cloneDeep(baseMapDef.gameConfig);
+            mapDef.lootTable = {
+                ...util.cloneDeep(baseMapDef.lootTable),
+                ...mapDef.lootTable,
+            };
+        }
 
         this.mapId = mapDef.mapId;
 
         const scale = (this.scale = game.teamMode > TeamMode.Duo ? "large" : "small");
 
-        const baseMapConfig = mapDef.mapGen.map;
+        const baseMapConfig = baseMapDef.mapGen.map;
         const baseWidth = Math.round(
             baseMapConfig.baseWidth * baseMapConfig.scale[scale] +
                 baseMapConfig.extension,
         );
-
-        const brMapDef = isBattleRoyaleMapSize(game.mapSettings.size)
-            ? (MapDefs[`br_${game.config.mapName}` as keyof typeof MapDefs] as
-                  | MapDef
-                  | undefined)
-            : undefined;
-        if (brMapDef && !isBattleRoyaleMapName(game.config.mapName)) {
-            mapDef.mapGen = util.cloneDeep(brMapDef.mapGen);
-            for (const [tier, items] of Object.entries(brMapDef.lootTable)) {
-                mapDef.lootTable[tier] ??= util.cloneDeep(items);
-            }
-        }
 
         const mapConfig = mapDef.mapGen.map;
         this.width = Math.round(
@@ -408,6 +414,7 @@ export class GameMap {
         this.msg.rivers = this.riverDescs;
         this.msg.grassInset = this.mapDef.mapGen.map.grassInset;
         this.msg.sizePct = Math.round(this.sizeScale * 100);
+        this.msg.layoutMapName = this.layoutMapName;
         this.msg.shoreInset = this.shoreInset;
         this.msg.places = [...this.mapDef.mapGen.places];
 

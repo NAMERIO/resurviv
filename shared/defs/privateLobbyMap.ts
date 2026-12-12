@@ -23,7 +23,6 @@ const MapSizeMiniGames: readonly PrivateLobbyMiniGame[] = [
     "pvp",
     "zone_deathmatch",
     "infected",
-    "hide_and_seek",
 ];
 
 export function privateLobbyMiniGameUsesMapSettings(

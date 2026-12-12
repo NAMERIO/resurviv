@@ -4393,7 +4393,9 @@ export class Game {
                 );
                 this.m_ui2Manager.setAmmoInventoryEnabled(isBattleRoyaleMap);
                 this.m_ui2Manager.setPerkDropEnabled(isBattleRoyaleMap);
-                this.m_resourceManager.loadMapAssets(this.m_map.mapName);
+                this.m_resourceManager.loadMapAssets(
+                    this.m_map.layoutMapName || this.m_map.mapName,
+                );
                 this.m_map.renderMap(this.m_pixi.renderer, this.m_canvasMode);
                 this.m_bulletBarn.onMapLoad(this.m_map);
                 this.m_particleBarn.onMapLoad(this.m_map);

@@ -109,6 +109,7 @@ export class Map {
     };
 
     mapName = "";
+    layoutMapName = "";
     mapDef = {} as MapDef;
     factionMode = false;
     aprilFoolsMode = false;
@@ -195,6 +196,12 @@ export class Map {
             throw new Error(`Failed loading mapDef ${this.mapName}`);
         }
         this.mapDef = util.cloneDeep(mapDef);
+        const layoutDef = MapDefs[mapMsg.layoutMapName as keyof typeof MapDefs];
+        this.layoutMapName = layoutDef ? mapMsg.layoutMapName : "";
+        if (layoutDef) {
+            this.mapDef.biome = util.cloneDeep(layoutDef.biome);
+            this.mapDef.assets = util.cloneDeep(layoutDef.assets);
+        }
         this.factionMode = !!this.mapDef.gameMode.factionMode;
         this.aprilFoolsMode = !!this.mapDef.gameMode.aprilFoolsMode;
         this.perkMode = !!this.mapDef.gameMode.perkMode;

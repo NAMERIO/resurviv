@@ -142,6 +142,7 @@ export class LoadoutDisplay {
                 seed: 218051654,
                 shoreInset: 48,
                 sizePct: 100,
+                layoutMapName: "",
                 width: 720,
                 serialize() {},
                 deserialize() {},
