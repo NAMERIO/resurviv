@@ -429,7 +429,8 @@ export class ParticleBarn {
                 }
                 p.sprite.position.set(pos.x, pos.y);
                 if (p.def === ParticleDefs.morphoButterflyParticle) {
-                    const flutter = 0.78 + 0.22 * Math.cos(p.ticker * Math.PI * 12 + p.rot);
+                    const flutter =
+                        0.78 + 0.22 * Math.cos(p.ticker * Math.PI * 12 + p.rot);
                     p.sprite.scale.set(scale * flutter, scale);
                 } else {
                     p.sprite.scale.set(scale, scale);
