@@ -136,6 +136,7 @@ export interface ServerGameConfig {
     readonly zoneMode?: "classic" | "rapid" | "blitz";
     readonly disablePerks?: boolean;
     readonly disableLooting?: boolean;
+    readonly noLoot?: boolean;
     readonly showEnemiesOnMap?: boolean;
     readonly deathmatchFirstTo?: number;
     readonly startingGuns?: PrivateLobbyStartingGuns;
@@ -154,6 +155,7 @@ export interface GameData {
     zoneMode?: "classic" | "rapid" | "blitz";
     disablePerks?: boolean;
     disableLooting?: boolean;
+    noLoot?: boolean;
     showEnemiesOnMap?: boolean;
     deathmatchFirstTo?: number;
     startingGuns?: PrivateLobbyStartingGuns;
@@ -178,6 +180,7 @@ export const zFindGamePrivateBody = z.object({
     zoneMode: z.enum(["classic", "rapid", "blitz"]).optional(),
     disablePerks: z.boolean().optional(),
     disableLooting: z.boolean().optional(),
+    noLoot: z.boolean().optional(),
     showEnemiesOnMap: z.boolean().optional(),
     deathmatchFirstTo: z.union([z.literal(1), z.literal(3), z.literal(5)]).optional(),
     startingGuns: zStartingGuns.optional(),

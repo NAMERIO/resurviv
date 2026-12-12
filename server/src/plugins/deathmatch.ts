@@ -99,6 +99,7 @@ export function onPlayerKill(data: Omit<PlayerDamageEvent, "amount">) {
     if (
         !amongUsMode &&
         !data.player.game.disablePerks &&
+        !data.player.game.noLoot &&
         data.source?.__id !== data.player.__id &&
         data.damageType !== GameConfig.DamageType.Bleeding &&
         Math.random() < 0.4
@@ -143,7 +144,7 @@ export function onPlayerKill(data: Omit<PlayerDamageEvent, "amount">) {
     }
 
     // give the killer nades and gun ammo and inventory ammo
-    if (data.source?.__type === ObjectType.Player) {
+    if (data.source?.__type === ObjectType.Player && !data.player.game.noLoot) {
         const killer = data.source;
         if (killer.inventory["frag"] == 0) {
             killer.weapons[WeaponSlot.Throwable].type = "frag";

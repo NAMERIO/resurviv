@@ -129,6 +129,7 @@ export class Game {
     zoneMode: "classic" | "rapid" | "blitz";
     disablePerks: boolean;
     disableLooting: boolean;
+    noLoot: boolean;
     showEnemiesOnMap: boolean;
     startingGuns: PrivateLobbyStartingGuns;
     startingGunsEnabled: boolean;
@@ -246,6 +247,7 @@ export class Game {
         this.zoneMode = config.zoneMode || "classic";
         this.disablePerks = this.miniGame === "gun_game" || !!config.disablePerks;
         this.disableLooting = this.miniGame === "gun_game" || !!config.disableLooting;
+        this.noLoot = !!config.noLoot;
         this.showEnemiesOnMap = config.showEnemiesOnMap !== false;
         this.startingGuns = normalizeStartingGuns(config.startingGuns);
         this.startingGunsEnabled =
@@ -1080,6 +1082,7 @@ export class Game {
             zoneMode: this.zoneMode,
             disablePerks: this.disablePerks,
             disableLooting: this.disableLooting,
+            noLoot: this.noLoot,
             showEnemiesOnMap: this.showEnemiesOnMap,
             deathmatchFirstTo: this.deathmatchRoundManager.firstTo,
             startingGuns: this.startingGuns,

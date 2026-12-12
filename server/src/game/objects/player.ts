@@ -420,6 +420,7 @@ export class PlayerBarn {
         onPlayerJoin(player);
         player.applyGunGameLoadout();
         player.applyStartingGuns();
+        player.applyNoLootLoadout();
         player.saveDeathmatchSpawnLoadout();
 
         // update leaderboard entry
@@ -2986,6 +2987,41 @@ export class Player extends BaseGameObject {
         this.setDirty();
     }
 
+    applyNoLootLoadout(): void {
+        if (
+            !this.game.noLoot ||
+            this.spectatorOnly ||
+            this.game.gunGameManager.enabled ||
+            getInfectedSettings(this.game.miniGame) ||
+            isAmongUsMiniGame(this.game.miniGame) ||
+            this.game.map.amongUsMode
+        ) {
+            return;
+        }
+        this.cancelAction();
+        this.invManager.emptyAll();
+        for (const perk of [...this.perks]) this.removePerk(perk.type);
+        for (let slot = 0; slot < GameConfig.WeaponSlot.Count; slot++) {
+            this.weaponManager.setWeapon(slot, "", 0);
+        }
+        this.weaponManager.setWeapon(GameConfig.WeaponSlot.Melee, "fists", 0);
+        this.meleeSkin = "fists";
+        this.weaponManager.setCurWeapIndex(GameConfig.WeaponSlot.Melee);
+        this.helmet = "";
+        this.chest = "";
+        this.backpack = "backpack00";
+        this.scope = "1xscope";
+        this.invManager.set("1xscope", 1);
+        this.zoom = this.scopeZoomRadius[this.scope];
+        this.boost = 0;
+        this.streakReady = false;
+        this.streakDirty = true;
+        this.boostDirty = true;
+        this.inventoryDirty = true;
+        this.weapsDirty = true;
+        this.setDirty();
+    }
+
     applyStartingGuns(): void {
         if (!this.game.startingGunsEnabled || this.spectatorOnly) return;
 
@@ -3065,6 +3101,7 @@ export class Player extends BaseGameObject {
         this.applyCaptureTheFlagRespawnLoadout();
         this.applyGunGameLoadout();
         if (!this.game.roundResetsEnabled) this.applyStartingGuns();
+        this.applyNoLootLoadout();
 
         this.game.playerBarn.livingPlayers.push(this);
         if (this.group && !this.group.livingPlayers.includes(this)) {
@@ -3662,7 +3699,8 @@ export class Player extends BaseGameObject {
 
         this.perkSelectionPending =
             !!this.game.map.mapDef.gameMode.perkSelection &&
-            !isBattleRoyaleMapName(this.game.mapName);
+            !isBattleRoyaleMapName(this.game.mapName) &&
+            !this.game.noLoot;
         this.perkMenuTicker = this.perkSelectionPending
             ? GameConfig.player.perkSelectDuration + 5
             : 0;

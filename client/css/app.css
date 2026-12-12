@@ -5352,7 +5352,7 @@ a:active {
 }
 
 #modal-prestige-arena.is-open #modal-prestige-wrapper.arena-joined-shell {
-  height: min(800px, calc((100vh - 18px) / var(--arena-modal-scale, 1)));
+  height: min(840px, calc((100vh - 18px) / var(--arena-modal-scale, 1)));
   top: calc(50% - 24px);
   width: min(1680px, calc(100vw - 18px));
 }
@@ -8997,7 +8997,7 @@ a:active {
   #modal-prestige-arena.is-open #modal-prestige-wrapper.arena-joined-shell,
   #modal-prestige-arena.is-open
     #modal-prestige-wrapper.arena-joined-shell.arena-large-teams {
-    height: 760px;
+    height: 800px;
     width: 1680px;
   }
 

@@ -217,6 +217,7 @@ class Room {
         zoneMode: "classic",
         disablePerks: false,
         disableLooting: false,
+        noLoot: false,
         showEnemiesOnMap: true,
         startingGuns: emptyStartingGuns(),
         mapSettings: defaultMapSettings(),
@@ -610,6 +611,7 @@ class Room {
         this.data.zoneMode = (this.data.arena && props.zoneMode) || "classic";
         this.data.disablePerks = this.data.arena ? !!props.disablePerks : false;
         this.data.disableLooting = this.data.arena ? !!props.disableLooting : false;
+        this.data.noLoot = this.data.arena ? !!props.noLoot : false;
         this.data.showEnemiesOnMap = this.data.arena
             ? props.showEnemiesOnMap !== false
             : true;
@@ -683,7 +685,7 @@ class Room {
         if (!mode) return;
         const mapName =
             getPrivateLobbyMiniGameMapName(this.data.miniGame) ?? mode.mapName;
-        const warmupKey = `${this.data.region}:${mapName}:${mode.teamMode}:${this.data.miniGame}:${this.data.amongUsImpostorCount}:${this.data.disableAirstrikes}:${this.data.movingZone}:${this.data.zoneMode}:${this.data.disablePerks}:${this.data.disableLooting}:${this.data.showEnemiesOnMap}:${this.data.deathmatchFirstTo}:${startingGunsKey(this.data.startingGuns)}:${mapSettingsKey(this.data.mapSettings)}`;
+        const warmupKey = `${this.data.region}:${mapName}:${mode.teamMode}:${this.data.miniGame}:${this.data.amongUsImpostorCount}:${this.data.disableAirstrikes}:${this.data.movingZone}:${this.data.zoneMode}:${this.data.disablePerks}:${this.data.disableLooting}:${this.data.noLoot}:${this.data.showEnemiesOnMap}:${this.data.deathmatchFirstTo}:${startingGunsKey(this.data.startingGuns)}:${mapSettingsKey(this.data.mapSettings)}`;
         if (this.arenaWarmupKey === warmupKey) return;
         this.arenaWarmupKey = warmupKey;
         void this.teamMenu.server
@@ -704,6 +706,7 @@ class Room {
                 zoneMode: this.data.zoneMode,
                 disablePerks: this.data.disablePerks,
                 disableLooting: this.data.disableLooting,
+                noLoot: this.data.noLoot,
                 showEnemiesOnMap: this.data.showEnemiesOnMap,
                 deathmatchFirstTo: this.data.deathmatchFirstTo,
                 startingGuns: this.data.startingGuns,
@@ -1407,6 +1410,7 @@ class Room {
             zoneMode: this.data.arena ? this.data.zoneMode : "classic",
             disablePerks: this.data.arena ? this.data.disablePerks : false,
             disableLooting: this.data.arena ? this.data.disableLooting : false,
+            noLoot: this.data.arena ? this.data.noLoot : false,
             showEnemiesOnMap: this.data.arena ? this.data.showEnemiesOnMap : true,
             deathmatchFirstTo: this.data.deathmatchFirstTo,
             startingGuns: this.data.startingGuns,
@@ -1522,6 +1526,7 @@ class Room {
             zoneMode: this.data.zoneMode,
             disablePerks: this.data.disablePerks,
             disableLooting: this.data.disableLooting,
+            noLoot: this.data.noLoot,
             showEnemiesOnMap: this.data.showEnemiesOnMap,
             deathmatchFirstTo: this.data.deathmatchFirstTo,
             startingGuns: this.data.startingGuns,

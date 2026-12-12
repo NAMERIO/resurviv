@@ -144,6 +144,7 @@ export class Application {
     prestigeArenaBattleDisableLootingBtn = $<HTMLButtonElement>(
         "#battle-disable-looting",
     );
+    prestigeArenaNoLootBtns = $<HTMLButtonElement>("#create-no-loot, #battle-no-loot");
     prestigeArenaBattleHideEnemiesBtn = $<HTMLButtonElement>("#battle-hide-enemies");
     prestigeArenaPlayerCounter = $("#battle-player-counter");
     prestigeArenaPlayerCount = $("#battle-total");
@@ -1002,6 +1003,12 @@ export class Application {
                 this.setPrestigeArenaCreateOption(
                     "disableLooting",
                     !this.teamMenu.roomData.disableLooting,
+                );
+            });
+            this.prestigeArenaNoLootBtns.on("click", () => {
+                this.setPrestigeArenaCreateOption(
+                    "noLoot",
+                    !this.teamMenu.roomData.noLoot,
                 );
             });
             this.prestigeArenaBattleHideEnemiesBtn.on("click", () => {
@@ -2215,6 +2222,12 @@ export class Application {
         this.prestigeArenaHideEnemiesBtn.prop("disabled", !canEdit);
         this.prestigeArenaBattleHideEnemiesBtn.prop("disabled", !canEdit);
 
+        const noLoot = !!this.teamMenu.roomData.noLoot;
+        this.prestigeArenaNoLootBtns
+            .toggleClass("active", noLoot)
+            .attr("aria-pressed", String(noLoot))
+            .prop("disabled", !canEdit || isBattleRoyale);
+
         const zoneMode = this.teamMenu.roomData.zoneMode || "classic";
         const zoneName =
             PrivateLobbyZoneModes.find((zone) => zone.id === zoneMode)?.name ?? "Classic";
@@ -2309,6 +2322,7 @@ export class Application {
             | "movingZone"
             | "disablePerks"
             | "disableLooting"
+            | "noLoot"
             | "showEnemiesOnMap",
         value: boolean,
     ) {
@@ -4007,7 +4021,7 @@ export class Application {
         const wrapper = this.prestigeArenaWrapper.get(0);
         if (!wrapper) return;
 
-        if (window.innerWidth > 1080 && window.innerHeight > 820) {
+        if (window.innerWidth > 1080 && window.innerHeight > 860) {
             wrapper.style.removeProperty("--arena-modal-scale");
             return;
         }
@@ -4016,7 +4030,7 @@ export class Application {
         const isBattleRoyale =
             this.prestigeArenaBattlePane.hasClass("arena-battle-royale");
         const naturalWidth = isJoined ? (isBattleRoyale ? 1210 : 1680) : 1040;
-        const naturalHeight = isJoined ? (isBattleRoyale ? 570 : 800) : 475;
+        const naturalHeight = isJoined ? (isBattleRoyale ? 570 : 840) : 475;
         const availableWidth = Math.max(1, window.innerWidth - 8);
         const availableHeight = Math.max(1, window.innerHeight - 24);
         const scale = Math.min(

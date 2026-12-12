@@ -437,6 +437,7 @@ export class TeamMenu {
             zoneMode: this.roomData.zoneMode || "classic",
             disablePerks: !!this.roomData.disablePerks,
             disableLooting: !!this.roomData.disableLooting,
+            noLoot: !!this.roomData.noLoot,
             showEnemiesOnMap: this.roomData.showEnemiesOnMap !== false,
             startingGuns: normalizeStartingGuns(this.roomData.startingGuns),
             mapSettings: normalizeMapSettings(this.roomData.mapSettings),
@@ -685,6 +686,7 @@ export class TeamMenu {
                     this.roomData.zoneMode = ourRoomData.zoneMode;
                     this.roomData.disablePerks = ourRoomData.disablePerks;
                     this.roomData.disableLooting = ourRoomData.disableLooting;
+                    this.roomData.noLoot = ourRoomData.noLoot;
                     this.roomData.showEnemiesOnMap = ourRoomData.showEnemiesOnMap;
                     this.roomData.startingGuns = ourRoomData.startingGuns;
                     this.roomData.mapSettings = ourRoomData.mapSettings;

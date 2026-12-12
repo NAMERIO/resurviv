@@ -100,6 +100,7 @@ class GameServer {
             zoneMode: data.zoneMode || "classic",
             disablePerks: !!data.disablePerks,
             disableLooting: !!data.disableLooting,
+            noLoot: !!data.noLoot,
             showEnemiesOnMap: data.showEnemiesOnMap !== false,
             deathmatchFirstTo: data.deathmatchFirstTo,
             startingGuns: normalizeStartingGuns(data.startingGuns),

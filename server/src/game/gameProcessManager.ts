@@ -71,6 +71,7 @@ class GameProcess implements GameData {
     zoneMode: "classic" | "rapid" | "blitz" = "classic";
     disablePerks = false;
     disableLooting = false;
+    noLoot = false;
     showEnemiesOnMap = true;
     deathmatchFirstTo = 1;
     startingGuns: PrivateLobbyStartingGuns = emptyStartingGuns();
@@ -132,6 +133,7 @@ class GameProcess implements GameData {
                     this.zoneMode = msg.zoneMode || "classic";
                     this.disablePerks = !!msg.disablePerks;
                     this.disableLooting = !!msg.disableLooting;
+                    this.noLoot = !!msg.noLoot;
                     this.showEnemiesOnMap = msg.showEnemiesOnMap !== false;
                     this.deathmatchFirstTo = normalizeDeathmatchFirstTo(
                         msg.deathmatchFirstTo,
@@ -197,6 +199,7 @@ class GameProcess implements GameData {
         this.zoneMode = config.zoneMode || "classic";
         this.disablePerks = !!config.disablePerks;
         this.disableLooting = !!config.disableLooting;
+        this.noLoot = !!config.noLoot;
         this.showEnemiesOnMap = config.showEnemiesOnMap !== false;
         this.deathmatchFirstTo = normalizeDeathmatchFirstTo(config.deathmatchFirstTo);
         this.startingGuns = normalizeStartingGuns(config.startingGuns);
@@ -503,6 +506,7 @@ export class GameProcessManager implements GameManager {
                 (proc.zoneMode || "classic") === (body.zoneMode || "classic") &&
                 proc.disablePerks === !!body.disablePerks &&
                 proc.disableLooting === !!body.disableLooting &&
+                proc.noLoot === !!body.noLoot &&
                 proc.showEnemiesOnMap === (body.showEnemiesOnMap !== false) &&
                 proc.deathmatchFirstTo ===
                     normalizeDeathmatchFirstTo(body.deathmatchFirstTo) &&
@@ -575,6 +579,7 @@ export class GameProcessManager implements GameManager {
                 zoneMode: body.zoneMode || "classic",
                 disablePerks: !!body.disablePerks,
                 disableLooting: !!body.disableLooting,
+                noLoot: !!body.noLoot,
                 showEnemiesOnMap: body.showEnemiesOnMap !== false,
                 deathmatchFirstTo: normalizeDeathmatchFirstTo(body.deathmatchFirstTo),
                 startingGuns: normalizeStartingGuns(body.startingGuns),

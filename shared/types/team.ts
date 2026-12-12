@@ -76,6 +76,7 @@ export interface RoomData {
     zoneMode: "classic" | "rapid" | "blitz";
     disablePerks: boolean;
     disableLooting: boolean;
+    noLoot: boolean;
     showEnemiesOnMap: boolean;
     startingGuns: PrivateLobbyStartingGuns;
     mapSettings: PrivateLobbyMapSettings;
@@ -181,6 +182,7 @@ export const zClientRoomData = z.object({
     zoneMode: z.enum(["classic", "rapid", "blitz"]).optional(),
     disablePerks: z.boolean().optional(),
     disableLooting: z.boolean().optional(),
+    noLoot: z.boolean().optional(),
     showEnemiesOnMap: z.boolean().optional(),
     startingGuns: zStartingGuns.optional(),
     mapSettings: zMapSettings.optional(),
