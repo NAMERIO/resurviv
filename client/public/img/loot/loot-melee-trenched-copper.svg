@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Trench Knife V10 - Satin Copper</title>
+  <defs>
+    <linearGradient id="copper" gradientUnits="userSpaceOnUse" x1="68" y1="7" x2="52" y2="70">
+      <stop offset="0" stop-color="#eca66b"/>
+      <stop offset="0.34" stop-color="#d78a4e"/>
+      <stop offset="0.73" stop-color="#a95b31"/>
+      <stop offset="1" stop-color="#713921"/>
+    </linearGradient>
+    <linearGradient id="bevel" gradientUnits="userSpaceOnUse" x1="66" y1="10" x2="64" y2="66">
+      <stop offset="0" stop-color="#ffda9f"/>
+      <stop offset="0.43" stop-color="#efad70"/>
+      <stop offset="1" stop-color="#c17a43"/>
+    </linearGradient>
+    <linearGradient id="copper-seam" gradientUnits="userSpaceOnUse" x1="59" y1="8" x2="64" y2="67">
+      <stop offset="0" stop-color="#b46c3e"/>
+      <stop offset="0.6" stop-color="#96502c"/>
+      <stop offset="1" stop-color="#64321f"/>
+    </linearGradient>
+    <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="55" y1="67" x2="84" y2="122">
+      <stop offset="0" stop-color="#d4dedf"/>
+      <stop offset="0.35" stop-color="#a1b0b6"/>
+      <stop offset="0.75" stop-color="#76868d"/>
+      <stop offset="1" stop-color="#98a5ab"/>
+    </linearGradient>
+    <linearGradient id="gunmetal" gradientUnits="userSpaceOnUse" x1="53" y1="76" x2="65" y2="119">
+      <stop offset="0" stop-color="#829299"/>
+      <stop offset="0.38" stop-color="#5f6e76"/>
+      <stop offset="1" stop-color="#36434b"/>
+    </linearGradient>
+    <linearGradient id="rivet" gradientUnits="userSpaceOnUse" x1="58.2" y1="113" x2="61.1" y2="117">
+      <stop offset="0" stop-color="#f8c68b"/>
+      <stop offset="0.48" stop-color="#d88c51"/>
+      <stop offset="1" stop-color="#844626"/>
+    </linearGradient>
+  </defs>
+  <g id="blade" transform="translate(59 0) scale(.95 1) translate(-59 0)">
+    <path id="blade-face" fill="url(#copper)" d="M55.6 4.2              C68.2 9.7 73.5 23.7 72.9 38.2              C72.6 47.6 70.5 56.1 68.2 61.9 L65.8 64.2 V71 H50.7              L50.7 62.1 H54 V58.2 H50.8 L51.3 54.4 H54.7 V50.5 H51.8              L52.5 46.5 H55.8 V42.6 H53.3 L54.2 38.4 H57.1 V34.6 H55.3              C58.5 22.5 59.2 11.8 55.6 4.2Z"/>
+    <path fill="url(#copper-seam)" d="M60.8 17.4 C65.1 24.1 64.7 38.3 62.7 49.3 L60.2 62.6 L57.2 65.6 L58.8 58.4 C60.6 45.7 63.4 29.7 60.8 17.4Z" opacity=".65"/>
+    <path fill="url(#bevel)" d="M58.2 8.3 C67.8 12.1 72.2 25.3 71.6 38.2              C71.3 47.3 69.1 55.9 67 61.1 L63.9 64.5              C66.7 49.4 68.8 35.8 67.6 24.1              C66.6 15.4 63.2 8.9 58.2 8.3Z"/>
+    <path fill="url(#copper-seam)" d="M58.2 8.3 C63.2 8.9 66.6 15.4 67.6 24.1              C68.8 35.8 66.7 49.4 63.9 64.5 L62.0 66.5              C64.8 48.8 66.9 35.6 65.9 24.4              C65.0 15.3 61.9 9.0 58.2 8.3Z"/>
+    <path fill="#ffe0ad" opacity=".66" d="M58.8 8.8 C67.7 12.4 71.9 25.5 71.2 38.1              C70.9 45.9 69.5 52.5 68.0 57.0              C69.5 48.3 70.1 43.0 70.3 37.7              C70.7 25.2 66.8 12.9 58.8 8.8Z"/>
+    <path fill="none" stroke="#000000" stroke-width="2.65" stroke-linejoin="miter" stroke-miterlimit="4" d="M55.6 4.2 C68.2 9.7 73.5 23.7 72.9 38.2              C72.6 47.6 70.5 56.1 68.2 61.9 L65.8 64.2 V71 H50.7              L50.7 62.1 H54 V58.2 H50.8 L51.3 54.4 H54.7 V50.5 H51.8              L52.5 46.5 H55.8 V42.6 H53.3 L54.2 38.4 H57.1 V34.6 H55.3              C58.5 22.5 59.2 11.8 55.6 4.2Z"/>
+  </g>
+  <g id="guard">
+    <path fill="#000" fill-rule="evenodd" d="M44.4 64.3 Q47.6 68 54 68 H67.5 C84.1 68 94 78.4 94 94.6              V97 C94 113.8 82.5 123 66.5 123 H58.3 Q52.6 123 51.4 117.8              C49.2 107 49.9 91 51.7 76 Q44 75.8 39.7 69.4Z              M67.1 76 C65 87 64.8 103 68.3 115.5 C80.4 115.2 86.4 108 86.4 97              V94.6 C86.4 82.3 79 76 67.1 76Z"/>
+    <path fill="url(#steel)" d="M44.7 67.6 Q48.2 70.5 54 70.5 H67.5 C82.6 70.5 91.6 79.8 91.6 94.6              V97 C91.6 111.2 81.8 120.5 67.5 120.5 L67.1 117.6 C81.1 117.5 88.5 109.15 88.5 97              V94.6 C88.5 81.5 80 74 67.1 74 H54 Q47.4 74 42.6 69.6Z"/>
+    <path fill="#e4eaea" opacity=".58" d="M44.7 67.6 Q48.2 70.5 54 70.5 H68 L64.1 72.2 H53.9 Q48 72.2 43.5 68.8Z"/>
+    <path fill="#dce5e4" d="M44.7 67.6 Q48.2 70.5 54 70.5 H67.5 C82.6 70.5 91.6 79.8 91.6 94.6 V97 C91.6 111.2 81.8 120.5 67.5 120.5 L67.4 119.7 C81.1 119.6 90.6 110.3 90.6 97 V94.6 C90.6 80.6 82.1 71.6 67.5 71.6 H54 Q48.2 71.6 44.3 68.2Z" opacity=".49"/>
+  </g>
+  <g id="grip">
+    <path fill="url(#gunmetal)" d="M55.2 76.5 H63.8 C61.9 89 61 105.4 65.1 119.5 H58.2              Q55.1 119.5 54.6 116 C52.6 103 53.6 90 55.2 76.5Z"/>
+    <path fill="#adbbc0" d="M56.7 78.8 H61.7 Q59.6 91 61.4 105.3 L55.5 109.3 Q54.3 96 56.7 78.8Z" opacity=".42"/>
+    <path fill="#303b41" opacity=".84" d="M56.7 80 H61.55 Q59.85 91 61.35 105 L55.5 108.8 Q54.5 96 56.7 80Z"/>
+    <circle cx="59.6" cy="115" r="2.65" fill="url(#rivet)" stroke="#292e32" stroke-width="1.1"/>
+  </g>
+</svg>

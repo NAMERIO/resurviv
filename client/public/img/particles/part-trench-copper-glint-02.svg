@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><title>Gold pin-glint</title><defs><radialGradient id="gold"><stop stop-color="#FFF2C9"/><stop offset=".45" stop-color="#FFDC9D"/><stop offset="1" stop-color="#C27B42"/></radialGradient></defs>
+<path d="M50 5 Q56 35 65 41 L95 50 Q66 56 59 65 L50 95 Q44 66 35 59 L5 50 Q35 44 41 35Z" fill="url(#gold)"/>
+<path d="M50 19 Q55 40 61 44 L80 50 Q60 55 55 61 L50 81 Q45 61 39 55 L20 50 Q40 45 45 39Z" fill="#FFF0C2"/></svg>

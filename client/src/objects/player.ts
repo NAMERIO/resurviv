@@ -378,6 +378,11 @@ export class Player implements AbstractObject {
     objectLSprite = createSprite();
     objectRSprite = createSprite();
     meleeSprite = createSprite();
+    private trenchedCopperContainer: PIXI.Container | null = null;
+    private trenchedCopperParticles: ReturnType<ParticleBarn["addParticle"]>[] = [];
+    private trenchedCopperTimer = 0;
+    private trenchedCopperGoldNext = false;
+    private trenchedCopperPair = 0;
     meleeSwingSprite = createSprite();
     bodySubmergeSprite = createSprite();
     handLSubmergeSprite = createSprite();
@@ -716,6 +721,7 @@ export class Player implements AbstractObject {
     }
 
     m_init() {
+        this.clearTrenchedCopperGleam();
         this.isNew = false;
         this.wasInsideObstacle = false;
         this.insideObstacleType = "";
@@ -819,6 +825,7 @@ export class Player implements AbstractObject {
     }
 
     m_free() {
+        this.clearTrenchedCopperGleam();
         this.container.visible = false;
         this.clearAnimImages();
         this.auraContainer.visible = false;
@@ -2052,6 +2059,7 @@ export class Player implements AbstractObject {
         // prevalent for other effects that reference the player outside of
         // update, like shot shell particle creation.
         this.updateRenderLayer(isActivePlayer, activePlayer, map);
+        this.updateTrenchedCopperGleam(dt, particleBarn);
 
         renderer.addPIXIObj(
             this.auraContainer,
@@ -3434,6 +3442,116 @@ export class Player implements AbstractObject {
             };
             slash(-1);
             slash(1);
+        }
+    }
+
+    // Independent cosmetic particles; the knife retains its native attack animations.
+    private clearTrenchedCopperGleam() {
+        this.trenchedCopperTimer = 0;
+        this.trenchedCopperGoldNext = false;
+        this.trenchedCopperPair = 0;
+        const parent = this.trenchedCopperContainer;
+        if (parent) {
+            parent.visible = false;
+            for (const particle of this.trenchedCopperParticles) {
+                // Never free a pool entry that has been recycled by another effect.
+                if (particle.sprite.parent === parent) {
+                    particle.free();
+                    parent.removeChild(particle.sprite);
+                }
+            }
+        }
+        this.trenchedCopperParticles.length = 0;
+    }
+
+    private updateTrenchedCopperGleam(dt: number, particleBarn: ParticleBarn) {
+        if (
+            this.m_netData.m_activeWeapon !== "trenched_copper" ||
+            !this.meleeSprite.visible ||
+            this.isLoadoutAvatar ||
+            this.downed ||
+            this.currentAnim() === Anim.Revive ||
+            this.m_netData.m_dead ||
+            this.m_netData.m_perkSelectionPending ||
+            this.m_netData.m_vehicleId !== 0 ||
+            this.m_netData.m_activeStreak === "streak_vanish" ||
+            this.localInvisiblePreview ||
+            this.propDisguiseActive ||
+            graphicsSettings.performanceMode
+        ) {
+            if (
+                this.trenchedCopperContainer?.visible ||
+                this.trenchedCopperParticles.length
+            ) {
+                this.clearTrenchedCopperGleam();
+            }
+            return;
+        }
+
+        // Inherit player visibility, render layer and native camera zoom once.
+        // Stars drift independently of hand rotation.
+        let parent = this.trenchedCopperContainer;
+        if (!parent) {
+            parent = new PIXI.Container();
+            this.trenchedCopperContainer = parent;
+            this.container.addChildAt(
+                parent,
+                this.container.getChildIndex(this.bodyContainer) + 1,
+            );
+        }
+        parent.visible = true;
+        parent.alpha = this.bodyContainer.alpha;
+        for (let i = this.trenchedCopperParticles.length - 1; i >= 0; i--) {
+            const particle = this.trenchedCopperParticles[i];
+            if (!particle.active || particle.sprite.parent !== parent) {
+                if (particle.sprite.parent === parent) parent.removeChild(particle.sprite);
+                this.trenchedCopperParticles.splice(i, 1);
+            }
+        }
+
+        // One copper glint, then its gold companion 160 ms later.
+        // No burst catch-up after lag; the pair repeats every 600 ms.
+        this.trenchedCopperTimer -= dt;
+        if (this.trenchedCopperTimer > 0) return;
+        const gold = this.trenchedCopperGoldNext;
+        const pair = this.trenchedCopperPair;
+        this.trenchedCopperGoldNext = !gold;
+        this.trenchedCopperTimer = gold ? 0.44 : 0.16;
+        if (gold) this.trenchedCopperPair = (pair + 1) % 6;
+        if (this.trenchedCopperParticles.length >= 4) return;
+
+        const sprite = this.meleeSprite;
+        const size = sprite.texture.orig;
+        if (size.width <= 0 || size.height <= 0) return;
+        // Positions in the original 128px blade texture.
+        const bladeY = [16, 30, 43, 20, 36, 13][pair];
+        const side = pair % 3 === 1 ? -1 : 1;
+        const x = 65 + (side * (gold ? 10.3 : 6.1)) / 0.35;
+        const y = bladeY - (gold ? 7.5 / 0.35 : 0);
+        const local = new PIXI.Point(
+            (x / 128 - sprite.anchor.x) * size.width,
+            (y / 128 - sprite.anchor.y) * size.height,
+        );
+        const pos = parent.toLocal(local, sprite);
+        const outward = parent.toLocal(
+            new PIXI.Point(local.x + side * size.width * 0.08, local.y),
+            sprite,
+        );
+        const dir = v2.normalizeSafe(v2.sub(outward, pos), v2.create(side, 0));
+        const vel = v2.mul(v2.rotate(dir, util.random(-0.2, 0.2)), util.random(5, 9));
+        const rotation =
+            (util.random(gold ? -20 : -32, gold ? 20 : -17) * Math.PI) / 180;
+        const particle = particleBarn.addParticle(
+            gold ? "trenchedCopperGoldGleam" : "trenchedCopperMainGleam",
+            this.renderLayer,
+            pos,
+            vel,
+            1,
+            rotation,
+            parent,
+        );
+        if (particle.active && particle.sprite.parent === parent) {
+            this.trenchedCopperParticles.push(particle);
         }
     }
 
