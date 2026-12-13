@@ -1929,5 +1929,12 @@ export const LoadoutAtlas: AtlasDef = {
         "proj/proj-poison-pin.svg",
         "proj/proj-poison-nopin.svg",
         "proj/proj-poison-nopin-nolever.svg",
+        "particles/part-bleu-marine-baguette.svg",
+        "particles/part-bleu-marine-eiffel-tower.svg",
+        "particles/part-bleu-marine-red-wine.svg",
+        "player/player-accessory-le-marin.svg",
+        "player/player-back-le-marin.svg",
+        "player/player-base-le-marin.svg",
+        "player/player-hands-le-marin.svg",
     ],
 };
