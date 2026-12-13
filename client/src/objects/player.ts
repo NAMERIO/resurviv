@@ -3504,7 +3504,8 @@ export class Player implements AbstractObject {
         for (let i = this.trenchedCopperParticles.length - 1; i >= 0; i--) {
             const particle = this.trenchedCopperParticles[i];
             if (!particle.active || particle.sprite.parent !== parent) {
-                if (particle.sprite.parent === parent) parent.removeChild(particle.sprite);
+                if (particle.sprite.parent === parent)
+                    parent.removeChild(particle.sprite);
                 this.trenchedCopperParticles.splice(i, 1);
             }
         }
@@ -3539,8 +3540,7 @@ export class Player implements AbstractObject {
         );
         const dir = v2.normalizeSafe(v2.sub(outward, pos), v2.create(side, 0));
         const vel = v2.mul(v2.rotate(dir, util.random(-0.2, 0.2)), util.random(5, 9));
-        const rotation =
-            (util.random(gold ? -20 : -32, gold ? 20 : -17) * Math.PI) / 180;
+        const rotation = (util.random(gold ? -20 : -32, gold ? 20 : -17) * Math.PI) / 180;
         const particle = particleBarn.addParticle(
             gold ? "trenchedCopperGoldGleam" : "trenchedCopperMainGleam",
             this.renderLayer,
