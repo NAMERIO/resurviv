@@ -3974,6 +3974,7 @@ const SkinDefs: Record<string, MeleeDef> = {
     }),
     trenched_copper: defineMeleeSkin("bayonet", {
         name: "Trenched Copper",
+        lore: "Forged in the trenches.",
         rarity: Rarity.Epic,
         noPotatoSwap: false,
         anim: { deployAnims: [], idleAnims: [] },
