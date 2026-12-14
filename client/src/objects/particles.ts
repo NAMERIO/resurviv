@@ -2607,6 +2607,23 @@ const ParticleDefs: Record<string, ParticleDef> = {
         },
         ignoreValueAdjust: true,
     }),
+    bleuMarineParisParticle: createSkinTrail({
+        image: [
+            "part-bleu-marine-eiffel-tower.img",
+            "part-bleu-marine-baguette.img",
+            "part-bleu-marine-red-wine.img",
+        ],
+        life: new Range(1.45, 1.85),
+        drag: new Range(0.08, 0.14),
+        rotVel: new Range(Math.PI * 0.03, Math.PI * 0.09),
+        scale: {
+            start: new Range(0.2, 0.26),
+            end: new Range(0.12, 0.16),
+            lerp: new Range(0, 1),
+        },
+        alpha: { start: 0.95, end: 0, lerp: new Range(0.5, 1) },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.08) },
+    }),
 };
 
 function createAmbientLeafEmitter(overrides: DeepPartial<EmitterDef>): EmitterDef {
@@ -2872,6 +2889,13 @@ const EmitterDefs: Record<string, EmitterDef> = {
     }),
     xp_mythic: createHealEmitter({
         particle: "xp_mythic",
+    }),
+    bleuMarineParisParticle: createSkinTrailEmitter({
+        particle: "bleuMarineParisParticle",
+        rate: new Range(0.34, 0.48),
+        radius: 1.8,
+        speed: new Range(0.44, 0.68),
+        angle: Math.PI * 1.25,
     }),
 };
 

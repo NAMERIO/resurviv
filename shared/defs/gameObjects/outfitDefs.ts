@@ -7110,6 +7110,30 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
+    outfitLeMarinParis: defineOutfitSkin("outfitBase", {
+        name: "Le Bleu Marine",
+        noDropOnDeath: true,
+        rarity: Rarity.Epic,
+        lore: "Bleu, blanc, rouge dans les veines, l'esprit français jusqu'au bout.",
+        moveEmitter: "bleuMarineParisParticle",
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-le-marin.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-le-marin.img",
+            footTint: 0x192f58,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-le-marin.img",
+            frontSpritePos: { x: 0, y: 0 },
+            frontSprite: "player-accessory-le-marin.img",
+            aboveHand: true,
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
 };
 
 export const OutfitDefs = { ...BaseDefs, ...SkinDefs };
