@@ -1352,8 +1352,14 @@ export class Player extends BaseGameObject {
         return this._health;
     }
 
+    get maxHealth(): number {
+        return this.hasPerk("shaped_glass")
+            ? GameConfig.player.health * PerkProperties.shaped_glass.healthMult
+            : GameConfig.player.health;
+    }
+
     set health(health: number) {
-        health = math.clamp(health, 0, GameConfig.player.health);
+        health = math.clamp(health, 0, this.maxHealth);
         if (this._health === health) return;
         this._health = health;
         this.healthDirty = true;
@@ -2145,6 +2151,9 @@ export class Player extends BaseGameObject {
         this._perkTypes.push(type);
 
         switch (type) {
+            case "shaped_glass":
+                this.health = this.maxHealth;
+                break;
             case "trick_m9": {
                 const ammo = this.weaponManager.getAmmoStats(
                     GameObjectDefs["m9_cursed"] as GunDef,
@@ -2175,6 +2184,9 @@ export class Player extends BaseGameObject {
         this._perkTypes.splice(this._perkTypes.indexOf(type), 1);
 
         switch (type) {
+            case "shaped_glass":
+                this.health = math.min(this._health, GameConfig.player.health);
+                break;
             case "trick_m9": {
                 const slot = this.weapons.findIndex((weap) => {
                     return weap.type === "m9_cursed";
@@ -5843,7 +5855,7 @@ export class Player extends BaseGameObject {
 
         if (
             this.hasPerk("first_hit") &&
-            this._health === GameConfig.player.health &&
+            this._health === this.maxHealth &&
             this.game.now > (this._firstShieldBrokenUntil || 0)
         ) {
             const red = PerkProperties.first_hit?.firstShieldReduction ?? 0.25;
@@ -6708,7 +6720,7 @@ export class Player extends BaseGameObject {
 
         const hasAoeHeal = this.hasPerk("aoe_heal");
         if (
-            (!hasAoeHeal && this.health == itemDef.maxHeal) ||
+            (!hasAoeHeal && this.health == math.min(itemDef.maxHeal, this.maxHealth)) ||
             this.actionType == GameConfig.Action.UseItem ||
             this.actionType == GameConfig.Action.Revive ||
             this.weaponManager.cookingThrowable

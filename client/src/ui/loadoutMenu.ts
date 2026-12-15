@@ -293,7 +293,7 @@ export class LoadoutMenu {
 
     isCategoryVisible(category?: { loadoutType: string }) {
         if (!category) return false;
-        if (category.loadoutType == "perk" || category.loadoutType == "streak") {
+        if (category.loadoutType == "streak") {
             return this.showCombatLoadoutCategories();
         }
         return true;
