@@ -148,6 +148,22 @@ export const DamageStreakDefs: Record<string, DamageStreakDef> = {
         },
         sound: { activate: "perk_pickup_01" },
     },
+    streak_shaped_glass: {
+        type: "streak",
+        name: "Shaped Glass",
+        lore: "Deal 100% more base damage, but have only 20% of your maximum health.",
+        rewardType: "perk",
+        rewardItem: "shaped_glass",
+        duration: 10,
+        lootImg: {
+            sprite: "loot-perk-shaped-glass.img",
+            tint: 0xffffff,
+            border: "loot-circle-outer-03.img",
+            borderTint: 0x87ceeb,
+            scale: 0.275,
+        },
+        sound: { activate: "perk_pickup_01" },
+    },
 };
 
 export const DefaultStreakType = "streak_rapid_fire";

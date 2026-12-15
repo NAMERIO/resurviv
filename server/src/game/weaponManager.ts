@@ -1116,6 +1116,9 @@ export class WeaponManager {
                 weapon.ammo === this.getAmmoStats(itemDef).maxClip - 1);
 
         let damageMult = 1;
+        if (this.player.hasPerk("shaped_glass")) {
+            damageMult *= PerkProperties.shaped_glass.damageMult;
+        }
         if (hasSplinter) {
             damageMult *= PerkProperties.splinter.mainDamageMult;
         }
@@ -1661,6 +1664,9 @@ export class WeaponManager {
                 obj.damage({
                     amount:
                         meleeDamage *
+                        (this.player.hasPerk("shaped_glass")
+                            ? PerkProperties.shaped_glass.damageMult
+                            : 1) *
                         (this.player.hasPerk("melee_striker")
                             ? ((PerkProperties.melee_striker
                                   ?.meleeDamageMult as number) ?? 1)
