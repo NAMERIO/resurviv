@@ -341,12 +341,29 @@ export class ParticleBarn {
                 const def = EmitterDefs[e.type];
                 while (e.nextSpawn <= 0 && e.spawnCount < def.maxCount) {
                     const rad = e.scale * e.radius;
-                    const pos = v2.add(e.pos, util.randomPointInCircle(rad));
-                    const dir = v2.rotate(e.dir, (Math.random() - 0.5) * def.angle);
+                    let origin = e.pos;
+                    let heading = e.dir;
+                    const isNeedleDrop = e.type === "needleDropNotes";
+                    const prismatic = isNeedleDrop && Math.random() < 0.04;
+
+                    if (isNeedleDrop) {
+                        const side = Math.random() < 0.5 ? -1 : 1;
+                        origin = v2.add(
+                            origin,
+                            v2.create(
+                                side * util.random(0.48, 0.86),
+                                util.random(0.65, 0.95),
+                            ),
+                        );
+                        heading = v2.create(side * 0.42, 0.9075);
+                    }
+
+                    const pos = v2.add(origin, util.randomPointInCircle(rad));
+                    const dir = v2.rotate(heading, (Math.random() - 0.5) * def.angle);
                     const vel = v2.mul(dir, getRangeValue(def.speed));
                     const rot = getRangeValue(def.rot!);
                     const particle = this.addParticle(
-                        def.particle,
+                        prismatic ? "needleDropPrismatic" : def.particle,
                         e.layer,
                         pos,
                         vel,
@@ -356,6 +373,30 @@ export class ParticleBarn {
                         e.zOrd,
                     );
                     particle.emitterIdx = i;
+                    if (prismatic) {
+                        const second = this.addParticle(
+                            "needleDropPrismatic",
+                            e.layer,
+                            v2.add(
+                                e.pos,
+                                v2.create(
+                                    heading.x > 0
+                                        ? -util.random(0.48, 0.86)
+                                        : util.random(0.48, 0.86),
+                                    util.random(0.65, 0.95),
+                                ),
+                            ),
+                            v2.create(
+                                -heading.x * util.random(1.1, 1.9),
+                                util.random(0.95, 1.4),
+                            ),
+                            e.scale,
+                            util.random(-0.22, 0.22),
+                            e.parent,
+                            e.zOrd,
+                        );
+                        second.emitterIdx = i;
+                    }
                     let rate = getRangeValue(def.rate);
                     if (def.maxRate) {
                         const w = math.easeInExpo(
@@ -903,6 +944,34 @@ function createDroppedMag(image: string): ParticleDef {
 }
 
 const ParticleDefs: Record<string, ParticleDef> = {
+    needleDropNotes: createSkinTrail({
+        image: ["part-note-01.img", "part-note-02.img"],
+        color: () => util.randomItem([0xe58b50, 0xebd18a, 0xb49ad9, 0x75b9b2]),
+        life: new Range(1.45, 1.7),
+        drag: new Range(0.18, 0.28),
+        rotVel: new Range(-0.24, 0.24),
+        scale: {
+            start: new Range(0.105, 0.125),
+            end: 0.072,
+            lerp: new Range(0.25, 1),
+        },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.13) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.45, 1) },
+    }),
+    needleDropPrismatic: createSkinTrail({
+        image: ["part-needle-drop-prismatic.img"],
+        color: 0xffffff,
+        life: 1.85,
+        drag: new Range(0.18, 0.28),
+        rotVel: new Range(-0.25, 0.25),
+        scale: {
+            start: 0.13,
+            end: 0.075,
+            lerp: new Range(0.3, 1),
+        },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.55, 1) },
+    }),
     ...Object.fromEntries(
         DroppedMagSprites.map((sprite) => [
             `droppedMag:${sprite}`,
@@ -2675,6 +2744,14 @@ function createSkinTrailEmitter(overrides: DeepPartial<EmitterDef>): EmitterDef 
 }
 
 const EmitterDefs: Record<string, EmitterDef> = {
+    needleDropNotes: createSkinTrailEmitter({
+        particle: "needleDropNotes",
+        rate: new Range(0.46, 0.59),
+        radius: 0.13,
+        speed: new Range(1.15, 1.4),
+        angle: 0.65,
+        rot: new Range(-0.22, 0.22),
+    }),
     smoke_barrel: {
         particle: "explosionSmoke",
         rate: new Range(0.2, 0.3),
