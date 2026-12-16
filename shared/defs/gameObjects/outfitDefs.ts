@@ -7135,7 +7135,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
     }),
     outfitNeedleDrop: defineOutfitSkin("outfitBase", {
-        name: "Needle Drop",
+        name: "Midnight Groove",
         lore: "Even silence has a rhythm.",
         rarity: Rarity.Mythic,
         noDropOnDeath: true,
