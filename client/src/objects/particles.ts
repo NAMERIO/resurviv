@@ -356,6 +356,24 @@ export class ParticleBarn {
                         e.zOrd,
                     );
                     particle.emitterIdx = i;
+                    if (e.type === "pinkMint" && particle !== this.noopParticle) {
+                        const side = e.spawnCount % 2 === 0 ? -1 : 1;
+                        particle.pos.x += side * 0.97;
+                        particle.pos.y += 1.13;
+                        particle.vel.x = side * util.random(0.72, 1.18);
+                        particle.vel.y = util.random(1.24, 1.57);
+                        const sugar = this.addParticle(
+                            "pinkMintSugar",
+                            e.layer,
+                            v2.add(particle.pos, v2.create(-side * 0.35, 0.19)),
+                            v2.create(-side * 0.52, 1.12),
+                            e.scale,
+                            0,
+                            e.parent,
+                            e.zOrd + 1,
+                        );
+                        if (sugar !== this.noopParticle) sugar.setDelay(0.16);
+                    }
                     let rate = getRangeValue(def.rate);
                     if (def.maxRate) {
                         const w = math.easeInExpo(
@@ -2475,6 +2493,24 @@ const ParticleDefs: Record<string, ParticleDef> = {
         color: 0x3576c8,
         ignoreValueAdjust: true,
     }),
+    pinkMint: createSkinTrail({
+        image: ["part-pink-mint-bonbon.img"],
+        life: new Range(1.06, 1.22),
+        drag: 0.82,
+        rotVel: new Range(0.94, 1.57),
+        scale: { start: 0.093, end: 0.049, lerp: new Range(0.37, 1) },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.14) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.48, 1) },
+    }),
+    pinkMintSugar: createSkinTrail({
+        image: ["part-pink-mint-sugar.img"],
+        life: 0.67,
+        drag: 0.9,
+        rotVel: 0.6,
+        scale: { start: 0.081, end: 0.032, lerp: new Range(0.2, 1) },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.22) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.32, 1) },
+    }),
     village_ninja_trail: createSkinTrail({}),
     paladinParticle: createSkinTrail({
         image: ["part-armor-shines-01.img", "part-armor-shines-02.img"],
@@ -2797,6 +2833,14 @@ const EmitterDefs: Record<string, EmitterDef> = {
         particle: "poison_gas",
         rate: new Range(0.12, 0.22),
         speed: new Range(0.25, 0.65),
+    }),
+    pinkMint: createSkinTrailEmitter({
+        particle: "pinkMint",
+        rate: new Range(0.61, 0.72),
+        radius: 0.13,
+        speed: new Range(0, 0),
+        angle: 0,
+        rot: new Range(-0.48, 0.48),
     }),
     village_ninja_trail: createSkinTrailEmitter({}),
     paladinParticle: createSkinTrailEmitter({

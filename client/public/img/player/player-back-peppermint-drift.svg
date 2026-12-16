@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="148" height="148" viewBox="0 0 148 148">
+  <defs>
+    <clipPath id="shell"><circle r="61"/></clipPath>
+    <linearGradient id="cream" x1=".2" y1=".04" x2=".66" y2=".94">
+      <stop stop-color="#fffef5"/>
+      <stop offset=".55" stop-color="#ffefdf"/>
+      <stop offset="1" stop-color="#ffccd0"/>
+    </linearGradient>
+    <linearGradient id="berry" x1=".2" y1=".06" x2=".47" y2="1">
+      <stop stop-color="#ff708b"/>
+      <stop offset=".4" stop-color="#ff235c"/>
+      <stop offset=".74" stop-color="#f51656"/>
+      <stop offset="1" stop-color="#c60849"/>
+    </linearGradient>
+    <radialGradient id="shade" cx=".43" cy=".36" r=".64">
+      <stop offset=".61" stop-color="#a70745" stop-opacity="0"/>
+      <stop offset=".86" stop-color="#a70745" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#870c45" stop-opacity=".21"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(74 74)">
+    <circle r="64" fill="#303033"/>
+    <g clip-path="url(#shell)">
+      <circle r="62" fill="url(#cream)"/>
+      <g transform="rotate(-28)">
+        <path fill="url(#berry)" d="M-68 -70H-38V70H-68Z M-24 -70H-5V70H-24Z M9 -70H28V70H9Z M42 -70H61V70H42Z"/>
+      </g>
+      <circle r="62" fill="url(#shade)"/>
+      <path d="M-52 -10A53 53 0 0 1 -34 -41" fill="none" stroke="#fff" stroke-opacity=".76" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M-25 -47L-20 -49" fill="none" stroke="#fff" stroke-opacity=".88" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>
