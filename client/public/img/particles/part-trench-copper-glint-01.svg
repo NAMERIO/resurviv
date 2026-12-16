@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><title>Copper glint</title><defs><radialGradient id="body" cx="50%" cy="48%" r="59%"><stop offset="0" stop-color="#F6CB92"/><stop offset=".48" stop-color="#D99154"/><stop offset="1" stop-color="#9E4E2C"/></radialGradient><linearGradient id="core" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF1CC"/><stop offset=".5" stop-color="#FFE0AD"/><stop offset="1" stop-color="#E6A466"/></linearGradient></defs>
-<path d="M50 3 Q54 28 60 39 Q65 44 84 50 Q65 56 60 62 Q54 74 50 97 Q46 74 40 62 Q35 56 16 50 Q35 44 40 39 Q46 28 50 3Z" fill="url(#body)"/>
-<path d="M50 12 Q54 37 58 42 Q62 46 75 50 Q62 54 57 59 Q53 68 50 87 Q47 68 43 59 Q38 54 25 50 Q38 46 43 42 Q47 37 50 12Z" fill="url(#core)"/>
-<path d="M50 22 Q53 43 56 46 L67 50 55 53 Q52 60 50 75 Q48 60 45 53 L33 50 45 47 Q48 40 50 22Z" fill="#FFF0C7" opacity=".85"/></svg>
