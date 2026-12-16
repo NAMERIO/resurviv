@@ -903,37 +903,6 @@ function createDroppedMag(image: string): ParticleDef {
 }
 
 const ParticleDefs: Record<string, ParticleDef> = {
-    // Copper/gold pair using the native 100px particle textures.
-    trenchedCopperMainGleam: createSkinTrail({
-        image: ["part-trench-copper-glint-01.img"],
-        life: new Range(0.69, 0.83),
-        drag: 0.22,
-        rotVel: new Range(0, (13 * Math.PI) / 180),
-        scale: {
-            start: new Range(0.151, 0.172),
-            end: new Range(0.105, 0.119),
-            lerp: new Range(0, 1),
-        },
-        alpha: { start: 0.97, end: 0, lerp: new Range(0.56, 1) },
-        alphaIn: { start: 0, end: 0.97, lerp: new Range(0, 0.14) },
-        color: 0xffffff,
-        ignoreValueAdjust: true,
-    }),
-    trenchedCopperGoldGleam: createSkinTrail({
-        image: ["part-trench-copper-glint-02.img"],
-        life: new Range(0.48, 0.61),
-        drag: 0.22,
-        rotVel: new Range(0, (13 * Math.PI) / 180),
-        scale: {
-            start: new Range(0.074, 0.09),
-            end: new Range(0.045, 0.058),
-            lerp: new Range(0, 1),
-        },
-        alpha: { start: 0.97, end: 0, lerp: new Range(0.56, 1) },
-        alphaIn: { start: 0, end: 0.97, lerp: new Range(0, 0.14) },
-        color: 0xffffff,
-        ignoreValueAdjust: true,
-    }),
     ...Object.fromEntries(
         DroppedMagSprites.map((sprite) => [
             `droppedMag:${sprite}`,
