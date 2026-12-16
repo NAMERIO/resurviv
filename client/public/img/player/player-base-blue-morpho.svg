@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" viewBox="-70 -70 140 140">
+  <defs><clipPath id="circleclip"><circle r="62.5"/></clipPath>
+</defs>
+  <g transform="rotate(-90)">
+    <circle r="66.5" fill="#0f1f30"/>
+    <g clip-path="url(#circleclip)">
+      <circle r="62.5" fill="#1d88e3"/>
+      <path d="M -65 -21 Q 0 -42 65 -21 L 65 -66 L -65 -66 Z" fill="#1a6cba"/>
+      <g id="base-contours" fill="#1a6cba">
+        <path d="M -46 24 Q -35 42 -12 51 L -11 55 Q -38 50 -49 29 Z"/>
+        <path d="M -46 24 Q -35 42 -12 51 L -11 55 Q -38 50 -49 29 Z" transform="scale(-1 1)"/>
+      </g>
+      <g fill="#47a9f2">
+        <path d="M -42 27 Q -30 43 -16 48 Q -32 45 -43 30 Z"/>
+        <path d="M -42 27 Q -30 43 -16 48 Q -32 45 -43 30 Z" transform="scale(-1 1)"/>
+      </g>
+      
+    </g>
+  </g>
+</svg>
