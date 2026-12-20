@@ -179,6 +179,8 @@ function getLoadoutTileVisuals(itemType: string, rarity: number) {
 }
 
 export interface Item {
+    progressiveKills?: number;
+    progressiveActive?: boolean;
     id?: string;
     type: string;
     source: string;
@@ -335,11 +337,11 @@ export class LoadoutMenu {
         wins?: number;
         holders?: number;
     } = {
-        selectedElem: null,
-        prevSlot: null,
-        img: "",
-        type: "",
-    };
+            selectedElem: null,
+            prevSlot: null,
+            img: "",
+            type: "",
+        };
 
     emotesLoaded = false;
     selectedCatIdx = 0;
@@ -714,9 +716,9 @@ export class LoadoutMenu {
                             $("#custom-crosshair-error")
                                 .text(
                                     "Failed to process image: " +
-                                        (e instanceof Error
-                                            ? e.message
-                                            : "Unknown error"),
+                                    (e instanceof Error
+                                        ? e.message
+                                        : "Unknown error"),
                                 )
                                 .css("display", "block");
                         }
@@ -1253,8 +1255,19 @@ export class LoadoutMenu {
                 this.loadout.outfit = privateSkin;
                 this.config.set("loadout", this.loadout);
             } else {
-                this.loadout[loadoutType as keyof Loadout] = this.selectedItem
-                    .type as any;
+                if (loadoutType === "outfit") {
+                    const selected = this.selectedItem.type;
+                    const equipped = this.loadout.outfit;
+                    const equippedBase =
+                        OutfitDefs[equipped]?.progressive?.baseOutfit || equipped;
+
+                    if (equippedBase !== selected) {
+                        this.loadout.outfit = selected;
+                    }
+                } else {
+                    this.loadout[loadoutType as keyof Loadout] =
+                        this.selectedItem.type as any;
+                }
             }
         }
         this.loadout = loadout.validate(this.loadout);
@@ -1265,6 +1278,9 @@ export class LoadoutMenu {
         }
         if (this.selectedItem.loadoutType == "crosshair") {
             this.setSelectedCrosshair();
+        }
+        if (loadoutType === "outfit") {
+            this.populateOutfitStyleOptions(this.loadout.outfit);
         }
     }
 
@@ -1344,12 +1360,11 @@ export class LoadoutMenu {
         };
         const localizedLore =
             selectedItem.loadoutType == "emote"
-                ? `${this.localization.translate("loadout-category")}: ${
-                      emoteSubcatNames[selectedItem.subcat]
-                  }`
+                ? `${this.localization.translate("loadout-category")}: ${emoteSubcatNames[selectedItem.subcat]
+                }`
                 : this.selectedItem.displayLore;
         this.modalCustomizeItemLore.html(localizedLore!);
-        const rarityNames = ["stock", "common", "uncommon", "rare", "epic", "mythic"];
+        const rarityNames = ["stock", "common", "uncommon", "rare", "epic", "mythic", "legendary"];
         const rarityVisuals = helpers.getRarityVisuals(this.selectedItem.rarity);
         const localizedRarity = this.localization.translate(
             `loadout-${rarityNames[this.selectedItem.rarity!]}`,
@@ -1489,7 +1504,82 @@ export class LoadoutMenu {
         this.modalCustomizeItemRarity.html("");
         this.modalCustomizeItemStats.hide();
     }
+    populateOutfitStyleOptions(outfitType: string) {
+        const panel = $("#modal-content-right-outfit-style");
+        const options = $("#outfit-style-options");
 
+        options.empty();
+
+        const progressive = OutfitDefs[outfitType]?.progressive;
+
+        if (!progressive) {
+            panel.hide();
+            return;
+        }
+
+        const styles = Object.entries(OutfitDefs)
+            .filter(
+                ([, def]) =>
+                    def.progressive?.baseOutfit === progressive.baseOutfit,
+            )
+            .sort(
+                ([, a], [, b]) =>
+                    a.progressive!.stage - b.progressive!.stage,
+            );
+        const baseItem = this.items.find(
+            (item) => item.type === progressive.baseOutfit,
+        );
+
+        const currentKills = baseItem?.progressiveKills ?? 0;
+        const progressionActive = baseItem?.progressiveActive;
+        for (const [styleType, def] of styles) {
+            const owned = this.items.some(
+                (item) => item.type === styleType,
+            );
+
+            const option = $("<button/>", {
+                type: "button",
+                class: "outfit-style-option",
+                title: owned
+                    ? `Style ${def.progressive!.stage}`
+                    : progressionActive === false
+                        ? "Style no longer obtainable"
+                        : `Reach ${def.progressive!.requiredKills} kills to unlock this style (${currentKills}/${def.progressive!.requiredKills})`,
+            });
+
+            option.toggleClass("locked", !owned);
+            option.toggleClass(
+                "selected",
+                this.loadout.outfit === styleType,
+            );
+
+            if (owned) {
+                option.append(
+                    createLootPreview(
+                        styleType,
+                        "outfit-style-option-image",
+                        { outfitScale: 1.2 },
+                    ),
+                );
+
+                option.on("click", () => {
+                    this.loadout.outfit = styleType;
+                    this.loadout = loadout.validate(this.loadout);
+                    this.config.set("loadout", this.loadout);
+
+                    if (this.loadoutDisplay?.initialized) {
+                        this.loadoutDisplay.setLoadout(this.loadout);
+                    }
+
+                    this.populateOutfitStyleOptions(styleType);
+                });
+            }
+
+            options.append(option);
+        }
+
+        panel.show();
+    }
     clearWeaponStats() {
         $("#weapon-stats-name").html("");
         $("#weapon-stats-rarity").html("");
@@ -1595,8 +1685,8 @@ export class LoadoutMenu {
                 item.type,
                 skinDef.worldImg.sprite,
                 this.localization.translate(`game-${item.type}`) ||
-                    skinDef.name ||
-                    "Gun skin",
+                skinDef.name ||
+                "Gun skin",
                 skinDef.worldImg.tint ?? 0xffffff,
                 skinDef.rarity,
             );
@@ -1615,7 +1705,7 @@ export class LoadoutMenu {
         const MAX_ACCURACY = 10;
         const MAX_MAGAZINE = 100;
         const MAX_RELOAD = 5;
-        const rarityNames = ["stock", "common", "uncommon", "rare", "epic", "mythic"];
+        const rarityNames = ["stock", "common", "uncommon", "rare", "epic", "mythic", "legendary"];
         const rarityColors = [
             "#c5c5c5",
             "#c5c5c5",
@@ -1623,6 +1713,7 @@ export class LoadoutMenu {
             "#00deff",
             "#f600ff",
             "#d96100",
+            "#FFD166",
         ];
         if (def.type === "gun") {
             const gunDef = def as GunDef;
@@ -1781,7 +1872,13 @@ export class LoadoutMenu {
 
         const loadoutItems = this.items.filter((x) => {
             const gameTypeDef = GameObjectDefs[x.type];
-            return gameTypeDef && gameTypeDef.type == category.gameType;
+            const progressive = OutfitDefs[x.type]?.progressive;
+
+            return (
+                gameTypeDef &&
+                gameTypeDef.type == category.gameType &&
+                (!progressive || progressive.stage === 1)
+            );
         });
 
         // Sort items based on currently selected sort
@@ -1834,6 +1931,11 @@ export class LoadoutMenu {
             "display",
             category.loadoutType == "emote" ? "block" : "none",
         );
+        if (category.loadoutType === "outfit") {
+            this.populateOutfitStyleOptions(this.loadout.outfit);
+        } else {
+            $("#modal-content-right-outfit-style").hide();
+        }
         const isWeaponCat = ["primary", "secondary"].includes(category.loadoutType);
         $("#modal-content-right-weapon").css("display", isWeaponCat ? "block" : "none");
         $("#modal-content-right-weapon-skin").css(
@@ -1869,12 +1971,12 @@ export class LoadoutMenu {
         let itemContainer = listItems;
         const displayLoadoutItems = isWeaponCat
             ? loadoutGunSections.flatMap((section) =>
-                  loadoutItems.filter(
-                      (item) =>
-                          (loadoutGunSectionByType.get(item.type) || "Other") ==
-                          section.name,
-                  ),
-              )
+                loadoutItems.filter(
+                    (item) =>
+                        (loadoutGunSectionByType.get(item.type) || "Other") ==
+                        section.name,
+                ),
+            )
             : loadoutItems;
         for (let i = 0; i < displayLoadoutItems.length; i++) {
             const item = displayLoadoutItems[i];
@@ -1991,9 +2093,16 @@ export class LoadoutMenu {
                 ) {
                     loadoutItemDiv = itemInfo.outerDiv;
                 } else if (
+                    category.loadoutType === "outfit" &&
+                    itemInfo.type ===
+                    (OutfitDefs[this.loadout.outfit]?.progressive?.baseOutfit ||
+                        this.loadout.outfit)
+                ) {
+                    loadoutItemDiv = itemInfo.outerDiv;
+                } else if (
                     category.loadoutType != "emote" &&
                     itemInfo.type ==
-                        this.loadout[category.loadoutType as keyof typeof this.loadout]
+                    this.loadout[category.loadoutType as keyof typeof this.loadout]
                 ) {
                     loadoutItemDiv = itemInfo.outerDiv;
                 }
@@ -2161,9 +2270,9 @@ export class LoadoutMenu {
                 const imgDiv = document.createElement("img");
                 imgDiv.src = that.selectedItem.img
                     ? that.selectedItem.img
-                          .replace("url(", "")
-                          .replace(")", "")
-                          .replace(/\'/gi, "")
+                        .replace("url(", "")
+                        .replace(")", "")
+                        .replace(/\'/gi, "")
                     : "";
                 e.originalEvent?.dataTransfer?.setDragImage(imgDiv, 64, 64);
             }

@@ -622,6 +622,7 @@ const _allowedOutfits = [
     // "outfitGojo",
     // "outfitChrollo",
     // "outfitGon",
+    "outfitHisoka",
     // "outfitMeruem",
     // "outfitBlueEnforcer",
     // "outfitJinglyJester",

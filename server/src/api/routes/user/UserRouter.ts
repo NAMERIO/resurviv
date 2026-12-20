@@ -1,6 +1,8 @@
+import { reserveMarketItem, deliverMarketItem, recipientOwnsFamily, canListProgressiveOutfit } from "../../progressiveMarketplace";
 import { createHash, randomInt } from "node:crypto";
 import { and, eq, gte, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
+import { OutfitDefs } from "../../../../../shared/defs/gameObjects/outfitDefs";
 import { CurrentPassType } from "../../../../../shared/defs/gameObjects/passDefs";
 import {
     type AckSoldMarketListingsResponse,
@@ -76,6 +78,7 @@ import {
 import { passUtil } from "../../../../../shared/utils/passUtil";
 import {
     getWeeklyMeleeOffer,
+    getWeeklyMeleeStock,
     getWeeklyRotation,
     WEEKLY_WHEEL_MIN_LEVEL,
     weeklyWheelPool,
@@ -100,6 +103,7 @@ import {
     auctionListingTable,
     gpGiftTable,
     itemsTable,
+    progressiveOutfitProgressTable,
     marketListingTable,
     matchDataTable,
     rewardClaimsTable,
@@ -249,9 +253,9 @@ function tryClaimAprilThanksReward(c: any, userId: string) {
 
         return updatedUser
             ? {
-                  amount: APRIL_THANKS_REWARD_GP,
-                  gpBalance: updatedUser.gpBalance,
-              }
+                amount: APRIL_THANKS_REWARD_GP,
+                gpBalance: updatedUser.gpBalance,
+            }
             : null;
     });
 }
@@ -320,16 +324,16 @@ async function getLootBoxAdStates(userId: string) {
     const rows =
         rewardKeys.length > 0
             ? await db
-                  .select({
-                      rewardKey: rewardClaimsTable.rewardKey,
-                  })
-                  .from(rewardClaimsTable)
-                  .where(
-                      and(
-                          eq(rewardClaimsTable.userId, userId),
-                          inArray(rewardClaimsTable.rewardKey, rewardKeys),
-                      ),
-                  )
+                .select({
+                    rewardKey: rewardClaimsTable.rewardKey,
+                })
+                .from(rewardClaimsTable)
+                .where(
+                    and(
+                        eq(rewardClaimsTable.userId, userId),
+                        inArray(rewardClaimsTable.rewardKey, rewardKeys),
+                    ),
+                )
             : [];
     const claimedKeys = new Set(rows.map((row) => row.rewardKey));
 
@@ -387,6 +391,11 @@ function canManageNews(slug: string) {
 }
 
 function isSupportedMarketItem(itemType: string) {
+    const progressive = OutfitDefs[itemType]?.progressive;
+    if (progressive && progressive.stage !== 1) {
+        return false;
+    }
+
     return getMarketPriceBounds(itemType) !== null;
 }
 
@@ -585,11 +594,56 @@ async function getUserItems(userId: string) {
         .from(itemsTable)
         .where(eq(itemsTable.userId, userId));
 
-    const holderCounts = await getCurrentItemHolderCounts(items.map((item) => item.type));
-    return items.map((item) => ({
-        ...item,
-        holders: holderCounts.get(item.type) ?? 0,
-    }));
+    const holderCounts = await getCurrentItemHolderCounts(
+        items.map((item) => item.type),
+    );
+
+    const hasProgressiveOutfits = items.some(
+        (item) => !!OutfitDefs[item.type]?.progressive,
+    );
+
+    const progressRows = hasProgressiveOutfits
+        ? await db
+            .select()
+            .from(progressiveOutfitProgressTable)
+            .where(
+                eq(progressiveOutfitProgressTable.userId, userId),
+            )
+        : [];
+
+
+    const seasonEnd = Config.battlePassEndDate
+        ? Date.parse(Config.battlePassEndDate)
+        : Infinity;
+
+    return items.map((item) => {
+        const progressive = OutfitDefs[item.type]?.progressive;
+
+        const result = {
+            ...item,
+            holders: holderCounts.get(item.type) ?? 0,
+        };
+
+        if (!progressive) {
+            return result;
+        }
+
+        const progress = progressRows.find(
+            (row) =>
+                row.baseOutfit === progressive.baseOutfit &&
+                row.passType === progressive.passType,
+        );
+
+
+        return {
+            ...result,
+            progressiveKills: progress?.kills ?? 0,
+            progressiveSellable: canListProgressiveOutfit(item.type, progress?.kills ?? 0),
+            progressiveActive:
+                progressive.passType === CurrentPassType &&
+                Date.now() < seasonEnd,
+        };
+    });
 }
 
 async function getCurrentItemHolderCounts(itemTypes: string[], tx: any = db) {
@@ -689,7 +743,7 @@ async function getWeeklyMeleeState(userId: string): Promise<WeeklyMeleeState | n
 
     return {
         ...offer,
-        remainingStock: Math.max(0, offer.totalStock - purchases.length),
+        ...getWeeklyMeleeStock(offer, purchases.length),
         purchased: purchases.some((purchase) => purchase.userId === userId),
     };
 }
@@ -777,6 +831,8 @@ async function buildMarketState(userId: string) {
         id: listing.id,
         itemId: listing.itemId,
         itemType: listing.itemType,
+        styleCount: listing.progressiveStyles?.length,
+        progressiveKills: listing.progressiveKills ?? undefined,
         maker: listing.itemMaker,
         kills: listing.itemKills,
         wins: listing.itemWins,
@@ -798,6 +854,8 @@ async function buildMarketState(userId: string) {
         id: auction.id,
         itemId: auction.itemId,
         itemType: auction.itemType,
+        styleCount: auction.progressiveStyles?.length,
+        progressiveKills: auction.progressiveKills ?? undefined,
         maker: auction.itemMaker,
         kills: auction.itemKills,
         wins: auction.itemWins,
@@ -923,8 +981,8 @@ UserRouter.post("/profile", async (c) => {
             rewardedAdGp: await getRewardedAdGpState(user.id),
             thankYouGift: claimedThanksReward
                 ? {
-                      amount: claimedThanksReward.amount,
-                  }
+                    amount: claimedThanksReward.amount,
+                }
                 : undefined,
             gpGifts,
             skinGifts,
@@ -1375,7 +1433,10 @@ UserRouter.post(
                     return { ok: false as const, error: "item_ticket_locked" as const };
                 }
 
-                if (ownedItems.some((item) => !isSupportedMarketItem(item.type))) {
+                if (ownedItems.some((item) =>
+                    !!OutfitDefs[item.type]?.progressive ||
+                    !isSupportedMarketItem(item.type)
+                )) {
                     return { ok: false as const, error: "invalid_item" as const };
                 }
 
@@ -1761,9 +1822,9 @@ UserRouter.post(
 
                 return updatedUser
                     ? {
-                          ok: true as const,
-                          gpBalance: updatedUser.gpBalance,
-                      }
+                        ok: true as const,
+                        gpBalance: updatedUser.gpBalance,
+                    }
                     : { ok: false as const, error: "server_error" as const };
             });
 
@@ -2067,7 +2128,10 @@ UserRouter.post(
                     return { ok: false as const, error: "already_listed" as const };
                 }
 
-                await tx.delete(itemsTable).where(eq(itemsTable.id, itemId));
+                const snapshot = await reserveMarketItem(tx, user.id, itemId, ownedItem.type);
+                if (!snapshot) {
+                    return { ok: false as const, error: "invalid_item" as const };
+                }
                 const holderCounts = await getCurrentItemHolderCounts([itemType], tx);
 
                 const remainingItems = await tx
@@ -2092,6 +2156,7 @@ UserRouter.post(
                     .where(eq(usersTable.id, user.id));
 
                 await tx.insert(marketListingTable).values({
+                    ...snapshot,
                     sellerUserId: user.id,
                     itemId,
                     itemType,
@@ -2159,9 +2224,11 @@ UserRouter.post(
                     };
                 }
 
-                const buyer = await tx.query.usersTable.findFirst({
-                    where: eq(usersTable.id, user.id),
-                });
+                if (await recipientOwnsFamily(tx, user.id, listing.itemType)) {
+                    return { ok: false as const, error: "already_owned" as const };
+                }
+                const [buyer] = await tx.select({ gpBalance: usersTable.gpBalance })
+                    .from(usersTable).where(eq(usersTable.id, user.id)).for("update");
                 if (!buyer) {
                     return { ok: false as const, error: "server_error" as const };
                 }
@@ -2191,17 +2258,7 @@ UserRouter.post(
                     return { ok: false as const, error: "listing_not_found" as const };
                 }
 
-                await tx.insert(itemsTable).values({
-                    id: listing.itemId,
-                    userId: user.id,
-                    type: listing.itemType,
-                    maker: listing.itemMaker,
-                    kills: listing.itemKills,
-                    wins: listing.itemWins,
-                    holders: listing.itemHolders,
-                    source: "market_buy",
-                    timeAcquired: Date.now(),
-                });
+                await deliverMarketItem(tx, listing, user.id, "market_buy");
 
                 await tx
                     .update(usersTable)
@@ -2321,7 +2378,10 @@ UserRouter.post(
                     return { ok: false as const, error: "already_listed" as const };
                 }
 
-                await tx.delete(itemsTable).where(eq(itemsTable.id, itemId));
+                const snapshot = await reserveMarketItem(tx, user.id, itemId, ownedItem.type);
+                if (!snapshot) {
+                    return { ok: false as const, error: "invalid_item" as const };
+                }
                 const holderCounts = await getCurrentItemHolderCounts(
                     [ownedItem.type],
                     tx,
@@ -2349,6 +2409,7 @@ UserRouter.post(
                     .where(eq(usersTable.id, user.id));
 
                 await tx.insert(auctionListingTable).values({
+                    ...snapshot,
                     sellerUserId: user.id,
                     itemId,
                     itemType: ownedItem.type,
@@ -2424,9 +2485,11 @@ UserRouter.post(
                     return { ok: false as const, error: "bid_too_low" as const };
                 }
 
-                const bidder = await tx.query.usersTable.findFirst({
-                    where: eq(usersTable.id, user.id),
-                });
+                if (await recipientOwnsFamily(tx, user.id, auction.itemType)) {
+                    return { ok: false as const, error: "already_owned" as const };
+                }
+                const [bidder] = await tx.select({ gpBalance: usersTable.gpBalance })
+                    .from(usersTable).where(eq(usersTable.id, user.id)).for("update");
                 const isCurrentTopBidder = auction.highestBidUserId === user.id;
                 const additionalAmount = isCurrentTopBidder
                     ? amount - auction.highestBid
@@ -2534,7 +2597,8 @@ UserRouter.post(
                     const usedSlots = new Set(purchases.map((purchase) => purchase.slot));
                     let slot = 1;
                     while (usedSlots.has(slot)) slot++;
-                    if (slot > offer.totalStock) {
+                    if (slot > offer.releasedStock ||
+                        getWeeklyMeleeStock(offer, purchases.length).remainingStock === 0) {
                         return { success: false, error: "sold_out" };
                     }
 
@@ -2577,7 +2641,7 @@ UserRouter.post(
                         gpBalance: buyer.gpBalance,
                         weeklyMelee: {
                             ...offer,
-                            remainingStock: offer.totalStock - purchases.length - 1,
+                            ...getWeeklyMeleeStock(offer, purchases.length + 1),
                             purchased: true,
                         },
                     };
@@ -2894,23 +2958,15 @@ UserRouter.post(
                         itemKills: marketListingTable.itemKills,
                         itemWins: marketListingTable.itemWins,
                         itemHolders: marketListingTable.itemHolders,
+                        progressiveStyles: marketListingTable.progressiveStyles,
+                        progressiveKills: marketListingTable.progressiveKills,
                     });
 
                 if (canceled.length === 0) {
                     return { ok: false as const, error: "listing_not_found" as const };
                 }
 
-                await tx.insert(itemsTable).values({
-                    id: canceled[0]!.itemId,
-                    userId: user.id,
-                    type: canceled[0]!.itemType,
-                    maker: canceled[0]!.itemMaker,
-                    kills: canceled[0]!.itemKills,
-                    wins: canceled[0]!.itemWins,
-                    holders: canceled[0]!.itemHolders,
-                    source: "market_cancel",
-                    timeAcquired: Date.now(),
-                });
+                await deliverMarketItem(tx, canceled[0]!, user.id, "market_cancel");
 
                 return { ok: true as const };
             });
@@ -2967,6 +3023,8 @@ UserRouter.post(
                         itemKills: auctionListingTable.itemKills,
                         itemWins: auctionListingTable.itemWins,
                         itemHolders: auctionListingTable.itemHolders,
+                        progressiveStyles: auctionListingTable.progressiveStyles,
+                        progressiveKills: auctionListingTable.progressiveKills,
                         highestBid: auctionListingTable.highestBid,
                         highestBidUserId: auctionListingTable.highestBidUserId,
                     });
@@ -2985,17 +3043,7 @@ UserRouter.post(
                         .where(eq(usersTable.id, auction.highestBidUserId));
                 }
 
-                await tx.insert(itemsTable).values({
-                    id: auction.itemId,
-                    userId: user.id,
-                    type: auction.itemType,
-                    maker: auction.itemMaker,
-                    kills: auction.itemKills,
-                    wins: auction.itemWins,
-                    holders: auction.itemHolders,
-                    source: "auction_cancel",
-                    timeAcquired: Date.now(),
-                });
+                await deliverMarketItem(tx, auction, user.id, "auction_cancel");
 
                 return { ok: true as const };
             });

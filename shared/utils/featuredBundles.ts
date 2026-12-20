@@ -73,6 +73,7 @@ export const bundleMinPrice: Record<Rarity, number> = {
     [Rarity.Rare]: 500,
     [Rarity.Epic]: 750,
     [Rarity.Mythic]: 1000,
+    [Rarity.Legendary]: 1500,
 };
 
 function getBundleWindow(

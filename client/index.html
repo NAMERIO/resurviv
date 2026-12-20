@@ -2088,11 +2088,14 @@
             <div class="vault-cards">
               <div id="vault-weekly-melee" class="vault-card">
                 <h3>WEEKLY MELEE</h3>
-                <p>Only 7 available this week. One purchase per player each week.</p>
+                <p>6 per week. One per account.<br>2 each Sunday at 3 AM, 11 AM and 7 PM EST.</p>
                 <div id="vault-melee-item" class="vault-display-box">
                   <div id="vault-melee-preview"></div>
                 </div>
                 <div id="vault-melee-name"></div>
+                <div id="vault-melee-batches" role="img" hidden>
+                  <span></span><span></span><span></span>
+                </div>
                 <div id="vault-melee-stock"></div>
                 <div id="vault-melee-stock-bar">
                   <div id="vault-melee-stock-fill"></div>
@@ -2242,6 +2245,7 @@
                     <option value="3" data-l10n="loadout-rare">Rare</option>
                     <option value="4" data-l10n="loadout-epic">Epic</option>
                     <option value="5" data-l10n="loadout-mythic">Mythic</option>
+                    <option value="6" data-l10n="loadout-legendary">Legendary</option>
                   </select>
                 </div>
                 <div id="market-change-rarity" class="btn-market-filter-gray btn-darken hide-on-mobile">
@@ -2256,6 +2260,7 @@
                     <div class="right-market-btn btn-darken" id="3" data-l10n="loadout-rare">Rare</div>
                     <div class="right-market-btn btn-darken" id="4" data-l10n="loadout-epic">Epic</div>
                     <div class="right-market-btn btn-darken" id="5" data-l10n="loadout-mythic">Mythic</div>
+                    <div class="right-market-btn btn-darken" id="6" data-l10n="loadout-legendary">Legendary</div>
                     <div class="btn-market-divider"></div>
                   </div>
                 </div>
@@ -2675,7 +2680,15 @@
               </div>
             </div>
           </div>
-          <!-- Weapon Skin Panel -->
+          <!-- Outfit Style Panel -->
+          <div id="modal-content-right-outfit-style" class="modal-content-right modal-content-shadow" style="display: none;">
+            <div class="modal-spacer"></div>
+            <div id="outfit-style-picker">
+              <div id="outfit-style-picker-label">Outfit Styles</div>
+              <div id="outfit-style-options" aria-label="Outfit style choices"></div>
+            </div>
+          </div>
+<!-- Weapon Skin Panel -->
           <div id="modal-content-right-weapon-skin" class="modal-content-right modal-content-shadow">
             <div class="modal-spacer"></div>
             <div id="weapon-skin-picker">

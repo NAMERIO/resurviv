@@ -2497,6 +2497,9 @@ const ParticleDefs: Record<string, ParticleDef> = {
     gonParticle: createSkinTrail({
         image: ["part-armor-gon-01.img", "part-armor-gon-02.img"],
     }),
+    hisokaParticle: createSkinTrail({
+        image: ["part-armor-hisoka-01.img", "part-armor-hisoka-02.img"],
+    }),
     meruemParticle: createSkinTrail({
         image: ["part-armor-meruem-01.img", "part-armor-meruem-02.img"],
     }),
@@ -2813,6 +2816,9 @@ const EmitterDefs: Record<string, EmitterDef> = {
     }),
     gonParticle: createSkinTrailEmitter({
         particle: "gonParticle",
+    }),
+    hisokaParticle: createSkinTrailEmitter({
+        particle: "hisokaParticle",
     }),
     meruemParticle: createSkinTrailEmitter({
         particle: "meruemParticle",

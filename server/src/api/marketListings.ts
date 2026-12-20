@@ -1,3 +1,4 @@
+import { deliverMarketItem, recipientOwnsFamily } from "./progressiveMarketplace";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { isSkinLocked, lockedSkins } from "../../../shared/defs/gameObjects/unlockDefs";
 import { marketListingDurationMs } from "../../../shared/utils/marketPricing";
@@ -33,16 +34,24 @@ export async function expireMarketListings(tx: any, targetUserId?: string) {
             itemKills: marketListingTable.itemKills,
             itemWins: marketListingTable.itemWins,
             itemHolders: marketListingTable.itemHolders,
+            progressiveStyles: marketListingTable.progressiveStyles,
+            progressiveKills: marketListingTable.progressiveKills,
         });
 
     if (expiredNow.length === 0) {
         return [];
     }
 
-    await tx
+    for (const listing of expiredNow) {
+        if (listing.progressiveStyles) {
+            await deliverMarketItem(tx, listing, listing.sellerUserId, "Item expired");
+        }
+    }
+    const ordinary = expiredNow.filter((listing: any) => !listing.progressiveStyles);
+    if (ordinary.length) await tx
         .insert(itemsTable)
         .values(
-            expiredNow.map(
+            ordinary.map(
                 (listing: {
                     sellerUserId: string;
                     itemId: string;
@@ -95,7 +104,11 @@ export async function expireAuctionListings(tx: any) {
         .for("update");
 
     for (const auction of expiredAuctions) {
-        const locked = isSkinLocked(auction.itemType);
+        // The winner may have acquired this outfit since placing their bid.
+        const locked = isSkinLocked(auction.itemType) ||
+            (!!auction.highestBidUserId && await recipientOwnsFamily(
+                tx, auction.highestBidUserId, auction.itemType,
+            ));
         const sold = !locked && !!auction.highestBidUserId && auction.highestBid > 0;
         await tx
             .update(auctionListingTable)
@@ -107,17 +120,7 @@ export async function expireAuctionListings(tx: any) {
             .where(eq(auctionListingTable.id, auction.id));
 
         if (sold) {
-            await tx.insert(itemsTable).values({
-                id: auction.itemId,
-                userId: auction.highestBidUserId,
-                type: auction.itemType,
-                maker: auction.itemMaker,
-                kills: auction.itemKills,
-                wins: auction.itemWins,
-                holders: auction.itemHolders,
-                source: "auction_win",
-                timeAcquired: Date.now(),
-            });
+            await deliverMarketItem(tx, auction, auction.highestBidUserId, "auction_win");
 
             await tx
                 .update(usersTable)
@@ -134,17 +137,7 @@ export async function expireAuctionListings(tx: any) {
                     })
                     .where(eq(usersTable.id, auction.highestBidUserId));
             }
-            await tx.insert(itemsTable).values({
-                id: auction.itemId,
-                userId: auction.sellerUserId,
-                type: auction.itemType,
-                maker: auction.itemMaker,
-                kills: auction.itemKills,
-                wins: auction.itemWins,
-                holders: auction.itemHolders,
-                source: locked ? "auction_cancel" : "auction_expired",
-                timeAcquired: Date.now(),
-            });
+            await deliverMarketItem(tx, auction, auction.sellerUserId, locked ? "auction_cancel" : "auction_expired");
         }
     }
 }
@@ -169,6 +162,8 @@ export async function cancelSellerListings(tx: any, sellerUserId: string) {
             itemKills: marketListingTable.itemKills,
             itemWins: marketListingTable.itemWins,
             itemHolders: marketListingTable.itemHolders,
+            progressiveStyles: marketListingTable.progressiveStyles,
+            progressiveKills: marketListingTable.progressiveKills,
         });
 
     const canceledAuctions = await tx
@@ -190,6 +185,8 @@ export async function cancelSellerListings(tx: any, sellerUserId: string) {
             itemKills: auctionListingTable.itemKills,
             itemWins: auctionListingTable.itemWins,
             itemHolders: auctionListingTable.itemHolders,
+            progressiveStyles: auctionListingTable.progressiveStyles,
+            progressiveKills: auctionListingTable.progressiveKills,
             highestBid: auctionListingTable.highestBid,
             highestBidUserId: auctionListingTable.highestBidUserId,
         });
@@ -216,11 +213,17 @@ export async function cancelSellerListings(tx: any, sellerUserId: string) {
         })),
     ];
 
-    if (returnedItems.length > 0) {
+    for (const item of returnedItems) {
+        if (item.progressiveStyles) {
+            await deliverMarketItem(tx, item, sellerUserId, item.source);
+        }
+    }
+    const ordinary = returnedItems.filter(item => !item.progressiveStyles);
+    if (ordinary.length > 0) {
         await tx
             .insert(itemsTable)
             .values(
-                returnedItems.map((item) => ({
+                ordinary.map((item) => ({
                     id: item.itemId,
                     userId: sellerUserId,
                     type: item.itemType,

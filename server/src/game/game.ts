@@ -313,10 +313,10 @@ export class Game {
         ) {
             const teamCount =
                 this.captureTheFlagManager.enabled ||
-                this.kingOfTheHillManager.enabled ||
-                this.dominationManager.enabled ||
-                this.bedWarManager.enabled ||
-                this.plantTheBombManager.enabled
+                    this.kingOfTheHillManager.enabled ||
+                    this.dominationManager.enabled ||
+                    this.bedWarManager.enabled ||
+                    this.plantTheBombManager.enabled
                     ? 2
                     : this.map.mapDef.gameMode.factions!;
             for (let i = 1; i <= teamCount; i++) {
@@ -336,7 +336,7 @@ export class Game {
 
         let selected =
             this.aprilFoolsGunTypes[
-                util.randomInt(0, this.aprilFoolsGunTypes.length - 1)
+            util.randomInt(0, this.aprilFoolsGunTypes.length - 1)
             ];
 
         if (excludeType && selected === excludeType) {
@@ -344,7 +344,7 @@ export class Game {
             while (selected === excludeType && guard-- > 0) {
                 selected =
                     this.aprilFoolsGunTypes[
-                        util.randomInt(0, this.aprilFoolsGunTypes.length - 1)
+                    util.randomInt(0, this.aprilFoolsGunTypes.length - 1)
                     ];
             }
         }
@@ -1194,10 +1194,13 @@ export class Game {
          *
          * it also seems to be unused by the client so we could also remove it?
          */
+        const matchEndedAt = Date.now();
         const rawValues: SaveGameBody["matchData"] = players.map((player) => {
             return {
                 // *NOTE: userId is optional; we save the game stats for non logged users too
                 userId: player.userId,
+                matchStartedAt: this.start,
+                matchEndedAt,
                 region: Config.gameServer.thisRegion,
                 username: player.name,
                 playerId: player.matchDataId,
