@@ -449,6 +449,8 @@ export { KillMsg } from "./killMsg";
 export { KingOfTheHillMsg, KingOfTheHillPhase } from "./kingOfTheHillMsg";
 export { LeaderboardMsg } from "./leaderboardMsg";
 export { MapMsg } from "./mapMsg";
+export { type MapQuestEntry, MapQuestsMsg } from "./mapQuestsMsg";
+export { type MapScoreRow, MapScoresMsg } from "./mapScoresMsg";
 export { PerkModeRoleSelectMsg } from "./perkModeRoleSelectMsg";
 export { PickupMsg } from "./pickupMsg";
 export {
@@ -463,67 +465,3 @@ export { RoleAnnouncementMsg } from "./roleAnnouncementMsg";
 export { SpectateMsg } from "./spectateMsg";
 export { getPlayerStatusUpdateRate, UpdateMsg } from "./updateMsg";
 export { ZoneDeathmatchMsg } from "./zoneDeathmatchMsg";
-
-export type MapScoreRow = {
-    name: string;
-    kills: number;
-    deaths: number;
-    damageDealt: number;
-    damageTaken: number;
-};
-
-export class MapScoresMsg implements AbstractMsg {
-    round = 0;
-    total = 0;
-    firstTo = 0;
-    rows: MapScoreRow[] = [];
-
-    serialize(s: BitStream) {
-        s.writeUint16(this.round);
-        s.writeUint16(this.total);
-        s.writeUint16(this.firstTo);
-        s.writeArray(this.rows, 16, (row) => {
-            s.writeString(row.name, Constants.PlayerNameMaxLen);
-            s.writeUint16(row.kills);
-            s.writeUint16(row.deaths);
-            s.writeUint32(Math.round(row.damageDealt));
-            s.writeUint32(Math.round(row.damageTaken));
-        });
-    }
-
-    deserialize(s: BitStream) {
-        this.round = s.readUint16();
-        this.total = s.readUint16();
-        this.firstTo = s.readUint16();
-        this.rows = s.readArray(16, () => ({
-            name: s.readString(Constants.PlayerNameMaxLen),
-            kills: s.readUint16(),
-            deaths: s.readUint16(),
-            damageDealt: s.readUint32(),
-            damageTaken: s.readUint32(),
-        }));
-    }
-}
-
-export class MapQuestsMsg implements AbstractMsg {
-    kills = 0;
-    entries: { id: string; delta: number; reset: boolean }[] = [];
-
-    serialize(s: BitStream) {
-        s.writeUint16(this.kills);
-        s.writeArray(this.entries, 8, (entry) => {
-            s.writeString(entry.id);
-            s.writeUint32(entry.delta);
-            s.writeUint8(Number(entry.reset));
-        });
-    }
-
-    deserialize(s: BitStream) {
-        this.kills = s.readUint16();
-        this.entries = s.readArray(8, () => ({
-            id: s.readString(),
-            delta: s.readUint32(),
-            reset: !!s.readUint8(),
-        }));
-    }
-}

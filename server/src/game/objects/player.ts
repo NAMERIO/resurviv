@@ -2839,7 +2839,7 @@ export class Player extends BaseGameObject {
         if (!settings) return;
 
         const killCreditSource = this.creditInfectedKill(params);
-        this.mapDeaths++;
+        this.deaths++;
         this.broadcastInfectedKill(params, killCreditSource);
 
         const zombieGroup = this.getInfectedZombieGroup();
@@ -2871,7 +2871,7 @@ export class Player extends BaseGameObject {
         if (!settings) return;
 
         const killCreditSource = this.creditInfectedKill(params);
-        this.mapDeaths++;
+        this.deaths++;
         this.broadcastInfectedKill(params, killCreditSource);
 
         this.dead = true;
@@ -3389,7 +3389,8 @@ export class Player extends BaseGameObject {
     emoteHardTicker = 0;
     emoteCounter = 0;
 
-    mapDeaths = 0;
+    /** Deaths this session, including respawn and infected-mode deaths. */
+    deaths = 0;
     damageTaken = 0;
     damageDealt = 0;
     currentBuildingType = "";
@@ -6104,7 +6105,7 @@ export class Player extends BaseGameObject {
         this.vehicle?.dismount(this, false);
         if (this.downed) this.downed = false;
         this.dead = true;
-        this.mapDeaths++;
+        this.deaths++;
         const isCaptureTheFlagDeath =
             isCaptureTheFlagMiniGame(this.game.miniGame) ||
             isKingOfTheHillMiniGame(this.game.miniGame) ||
