@@ -47,6 +47,8 @@ export type UnlinkAuthResponse =
     | { success: false; error: "not_linked" | "last_login_method" };
 
 export type MarketListing = {
+    styleCount?: number;
+    progressiveKills?: number;
     id: string;
     itemId: string;
     itemType: string;
@@ -74,6 +76,8 @@ export type AuctionBidActivity = {
 };
 
 export type AuctionListing = {
+    styleCount?: number;
+    progressiveKills?: number;
     id: string;
     itemId: string;
     itemType: string;
@@ -451,6 +455,7 @@ export type PlaceAuctionBidResponse = {
     error?:
         | "auction_not_found"
         | "cannot_bid_own_auction"
+        | "already_owned"
         | "bid_too_low"
         | "not_enough_gp"
         | "server_error";
@@ -505,6 +510,7 @@ export type SpinWeeklyWheelResponse =
 
 export type WeeklyMeleeState = WeeklyMeleeOffer & {
     remainingStock: number;
+    remainingThisWeek: number;
     purchased: boolean;
 };
 

@@ -49,6 +49,7 @@ export enum Rarity {
     Rare,
     Epic,
     Mythic,
+    Legendary,
 }
 
 export enum WeaponSlot {

@@ -677,6 +677,22 @@ export const marketListingTable = pgTable(
         itemKills: integer("item_kills").notNull().default(0),
         itemWins: integer("item_wins").notNull().default(0),
         itemHolders: integer("item_holders").notNull().default(1),
+        progressiveStyles:
+            jsonb("progressive_styles").$type<
+                {
+                    id: string;
+                    type: string;
+                    maker: string;
+                    kills: number;
+                    wins: number;
+                    holders: number;
+                    timeAcquired: number;
+                    source: string;
+                    status: number;
+                    ticketLocked: boolean;
+                }[]
+            >(),
+        progressiveKills: integer("progressive_kills"),
         price: integer("price").notNull(),
         status: text("status").notNull().default("active"),
         sellerIpHash: text("seller_ip_hash").notNull().default(""),
@@ -714,6 +730,22 @@ export const auctionListingTable = pgTable(
         itemKills: integer("item_kills").notNull().default(0),
         itemWins: integer("item_wins").notNull().default(0),
         itemHolders: integer("item_holders").notNull().default(1),
+        progressiveStyles:
+            jsonb("progressive_styles").$type<
+                {
+                    id: string;
+                    type: string;
+                    maker: string;
+                    kills: number;
+                    wins: number;
+                    holders: number;
+                    timeAcquired: number;
+                    source: string;
+                    status: number;
+                    ticketLocked: boolean;
+                }[]
+            >(),
+        progressiveKills: integer("progressive_kills"),
         startPrice: integer("start_price").notNull(),
         highestBid: integer("highest_bid").notNull().default(0),
         status: text("status").notNull().default("active"),
@@ -1243,3 +1275,29 @@ export const clanMessagesRelations = relations(clanMessagesTable, ({ one }) => (
         references: [usersTable.id],
     }),
 }));
+
+export const progressiveOutfitProgressTable = pgTable(
+    "progressive_outfit_progress",
+    {
+        userId: text("user_id")
+            .notNull()
+            .references(() => usersTable.id, {
+                onDelete: "cascade",
+                onUpdate: "cascade",
+            }),
+        baseOutfit: text("base_outfit").notNull(),
+        passType: text("pass_type").notNull(),
+        kills: integer("kills").notNull().default(0),
+        updatedAt: timestamp("updated_at", {
+            withTimezone: true,
+        })
+            .notNull()
+            .defaultNow(),
+    },
+    (table) => [
+        primaryKey({
+            columns: [table.userId, table.baseOutfit, table.passType],
+        }),
+        check("progressive_outfit_kills_check", sql`${table.kills} >= 0`),
+    ],
+);

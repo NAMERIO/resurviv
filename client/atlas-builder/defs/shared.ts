@@ -336,7 +336,6 @@ export const SharedAtlas: AtlasDef = {
         "map/map-woodpile-res-02.svg",
 
         // Small Desert Town:
-
         "map/map-building-archway-ceiling-01.svg",
         "map/map-archway-res-01.svg",
         "map/map-crate-18.svg",
