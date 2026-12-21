@@ -41,6 +41,12 @@ export interface OutfitDef {
     moveEmitter?: string;
     /** Render a procedural, world-shifting star field inside the player sprites. */
     galaxyEffect?: boolean;
+    progressive?: {
+        baseOutfit: string;
+        stage: number;
+        requiredKills: number;
+        passType: string;
+    };
 }
 
 export function getOutfitLootImg(def: OutfitDef): OutfitDef["lootImg"] {
@@ -97,6 +103,41 @@ const SkinDefs: Record<string, OutfitDef> = {
             skinLootImg: true,
             tint: 0xffffff,
         },
+    }),
+    outfitSugarRush: defineOutfitSkin("outfitBase", {
+        name: "Sugar Rush",
+        lore: "Sweet but deadly.",
+        rarity: Rarity.Mythic,
+        noDropOnDeath: true,
+        moveEmitter: "pinkMint",
+        skinImg: {
+            baseTint: 0xffffff,
+            handTint: 0xffffff,
+            footTint: 0xfd4180,
+            backpackTint: 0xffffff,
+            baseSprite: "player-base-peppermint-drift.img",
+            handSprite: "player-hands-peppermint-drift.img",
+            backpackSprite: "player-back-peppermint-drift.img",
+        },
+        lootImg: { skinLootImg: true, tint: 0xffffff },
+    }),
+    outfitHighRoller: defineOutfitSkin("outfitBase", {
+        name: "High Roller",
+        lore: "One last lap around the rim.",
+        rarity: Rarity.Mythic,
+        noDropOnDeath: true,
+        moveEmitter: "highRollerDeal",
+        skinImg: {
+            baseTint: 0xffffff,
+            handTint: 0xffffff,
+            footTint: 0xd29845,
+            backpackTint: 0xffffff,
+            baseSprite: "player-base-high-roller.img",
+            handSprite: "player-hands-high-roller.img",
+            backpackSprite: "player-back-high-roller.img",
+            aboveHand: false,
+        },
+        lootImg: { skinLootImg: true, tint: 0xffffff },
     }),
     outfitDemo: defineOutfitSkin("outfitBase", {
         noDrop: true,
@@ -4861,6 +4902,32 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
     }),
 
+    outfitHisoka: defineOutfitSkin("outfitBase", {
+        name: "Hisoka Morow",
+        noDropOnDeath: true,
+        moveEmitter: "hisokaParticle",
+        rarity: 5,
+        lore: "A mysterious and dangerous magician.",
+
+        skinImg: {
+            baseTint: 0x1c1c1c,
+            baseSprite: "player-base-01.img",
+            aboveHand: true,
+            handTint: 0xf2e1df,
+            handSprite: "player-hands-01.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xc65b85,
+            backpackSprite: "player-circle-base-01.img",
+            frontSpritePos: { x: -1.95, y: -0.3702 },
+            frontSprite: "player-accessory-hisoka.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+
     outfitCluckin: defineOutfitSkin("outfitBase", {
         name: "Cluckin",
         noDropOnDeath: true,
@@ -5171,7 +5238,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         noDropOnDeath: true,
         moveEmitter: "paladinParticle",
         lore: "Season 1 clan winner",
-        rarity: 5,
+        rarity: Rarity.Legendary,
         skinImg: {
             baseTint: 0xffffff,
             baseSprite: "player-base-outfitSzn1-1stPlace.img",
@@ -5240,7 +5307,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         noDropOnDeath: true,
         moveEmitter: "crownParticle",
         lore: "Season 2 Clan Champions — [#1] Clan",
-        rarity: 5,
+        rarity: Rarity.Legendary,
         skinImg: {
             baseTint: 0xffffff,
             baseSprite: "player-base-outfitSzn2.img",
@@ -5263,7 +5330,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         noDropOnDeath: true,
         moveEmitter: "silverParticle",
         lore: "Season 3 Clan Champions — [EL1TE] Clan",
-        rarity: 5,
+        rarity: Rarity.Legendary,
         skinImg: {
             baseTint: 0xffffff,
             baseSprite: "player-base-outfitSzn3.img",
@@ -6028,7 +6095,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         noDropOnDeath: true,
         moveEmitter: "gpParticle",
 
-        rarity: 5,
+        rarity: Rarity.Legendary,
         lore: "For those who love Golden Potatoes.",
 
         skinImg: {
@@ -6613,7 +6680,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         noDropOnDeath: true,
         moveEmitter: "pharaohParticle",
 
-        rarity: 5,
+        rarity: Rarity.Legendary,
         lore: "For those who rule long after the sands settle.",
 
         skinImg: {
@@ -7134,6 +7201,62 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
+    outfitNeedleDrop: defineOutfitSkin("outfitBase", {
+        name: "Midnight Groove",
+        lore: "Even silence has a rhythm.",
+        rarity: Rarity.Mythic,
+        noDropOnDeath: true,
+        moveEmitter: "needleDropNotes",
+        skinImg: {
+            baseTint: 0xffffff,
+            handTint: 0xffffff,
+            footTint: 0xff732b,
+            backpackTint: 0xffffff,
+            baseSprite: "player-base-needle-drop.img",
+            handSprite: "player-hands-needle-drop.img",
+            backpackSprite: "player-back-needle-drop.img",
+            aboveHand: false,
+        },
+        lootImg: { skinLootImg: true, tint: 0xffffff },
+    }),
 };
+// Ascendant progressive outfit
+const ascendantKillRequirements = [0, 500, 750, 1250, 1500];
+
+for (let stage = 0; stage < 5; stage++) {
+    const outfitId = stage === 0 ? "outfitAscendant" : `outfitAscendantStage${stage + 1}`;
+
+    SkinDefs[outfitId] = defineOutfitSkin("outfitBase", {
+        name: "The Ascendant",
+        moveEmitter: stage === 4 ? "paladinParticle" : undefined,
+        rarity: Rarity.Legendary,
+        noDrop: true,
+        noDropOnDeath: true,
+        lore: "Greatness is earned, never given.",
+        progressive: {
+            baseOutfit: "outfitAscendant",
+            stage: stage + 1,
+            requiredKills: ascendantKillRequirements[stage],
+            passType: "pass_survivr5",
+        },
+        skinImg: {
+            baseTint: 0x302e2e,
+            baseSprite: "player-base-01.img",
+            aboveHand: true,
+            handTint: 0x302e2e,
+            handSprite: "player-hands-01.img",
+            footTint: 0x302e2e,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0x242222,
+            backpackSprite: "player-circle-base-01.img",
+            frontSpritePos: { x: -1.95, y: -0.3702 },
+            frontSprite: `player-accessory-ascendant-${Math.min(stage + 1, 4)}.img`,
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    });
+}
 
 export const OutfitDefs = { ...BaseDefs, ...SkinDefs };

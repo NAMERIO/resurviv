@@ -17350,10 +17350,10 @@ div.roulette {
   .iap-limited-offers
   .iap-lto-packs-container
   .iap-lto-pack.iap-bundle-rarity-legendary {
-  --bundle-color: #8a3f1f;
-  --bundle-dark: #51200f;
-  --bundle-border: #ff7a45;
-  --bundle-accent: #ffac7a;
+  --bundle-color: #6b4700;
+  --bundle-dark: #3d2800;
+  --bundle-border: #e9a523;
+  --bundle-accent: #ffd166;
 }
 
 #iap-modal
@@ -25098,8 +25098,26 @@ div.roulette {
   text-shadow: 0 2px 5px #000000;
 }
 
+#vault-melee-batches {
+  margin-top: 6px;
+  line-height: 12px;
+}
+
+#vault-melee-batches span {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin: 0 4px;
+  border-radius: 50%;
+  background: #858585;
+}
+
+#vault-melee-batches span.released {
+  background: #ffd966;
+}
+
 #vault-melee-stock {
-  margin-top: 12px;
+  margin-top: 5px;
   color: #ffd966;
   font-size: 17px;
   font-weight: bold;
@@ -25315,4 +25333,114 @@ div.roulette {
 #iap-modal.vault-locked #lock-shop-container {
   z-index: 20;
   pointer-events: none;
+}
+/* Progressive Outfit Style Panel */
+
+#modal-content-right-outfit-style {
+  top: 0;
+  bottom: auto;
+  right: auto;
+  left: 612px;
+  width: 100px;
+  height: auto;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+#outfit-style-picker {
+  padding: 8px;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+#outfit-style-picker-label {
+  margin-bottom: 8px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+#outfit-style-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 450px;
+  overflow-y: auto;
+}
+
+.outfit-style-option {
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  background: #505050;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+}
+
+.outfit-style-option:hover {
+  border-color: rgba(255, 255, 255, 0.75);
+}
+
+.outfit-style-option.selected {
+  border-color: #fff;
+}
+
+.outfit-style-option-image {
+  position: absolute !important;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+  transform: rotate(90deg) !important;
+}
+
+/* Completely hidden locked styles */
+
+.outfit-style-option.locked {
+  background: #303030;
+  cursor: not-allowed;
+}
+
+.outfit-style-option.locked .outfit-style-option-image {
+  display: none;
+  transform: translateY(-5%);
+}
+
+.outfit-style-option.locked::after {
+  content: "";
+  position: absolute;
+  inset: 25%;
+  background-image: url(/img/gui/lock.svg);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  filter: brightness(0) invert(1);
+  pointer-events: none;
+}
+
+/* Mobile support */
+
+@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+  #modal-customize-wrapper > #modal-content-right-outfit-style {
+    left: auto;
+    right: 0;
+    top: 0;
+    width: 90px;
+  }
+
+  #outfit-style-options {
+    max-height: 320px;
+  }
+
+  #outfit-style-picker-label {
+    font-size: 12px;
+  }
 }
