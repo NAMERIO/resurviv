@@ -6568,6 +6568,11 @@ a:active {
   background-size: 20px;
 }
 
+#modal-prestige-arena #create-zone-teams::before,
+#modal-prestige-arena #battle-zone-teams::before {
+  background-image: url(/img/ui/squad-player.svg);
+}
+
 #modal-prestige-arena #create-hide-enemies::before,
 #modal-prestige-arena #battle-hide-enemies::before {
   background-image: url(/img/gui/mag-glass.svg);
@@ -7021,6 +7026,76 @@ a:active {
 #modal-prestige-arena .arena-team-d {
   background: #725293;
   box-shadow: inset 0 -2px #4e3867;
+}
+
+#modal-prestige-arena .arena-team-e {
+  background: #9a6a2a;
+  box-shadow: inset 0 -2px #6b4a1d;
+}
+
+#modal-prestige-arena .arena-team-f {
+  background: #2a8a86;
+  box-shadow: inset 0 -2px #1d605d;
+}
+
+#modal-prestige-arena .arena-team-g {
+  background: #8a3a76;
+  box-shadow: inset 0 -2px #612953;
+}
+
+#modal-prestige-arena .arena-team-h {
+  background: #5b6470;
+  box-shadow: inset 0 -2px #3f464f;
+}
+
+#modal-prestige-arena .arena-team-i {
+  background: #a08a24;
+  box-shadow: inset 0 -2px #6f6019;
+}
+
+#modal-prestige-arena .arena-team-j {
+  background: #3d4fa8;
+  box-shadow: inset 0 -2px #2a3775;
+}
+
+#modal-prestige-arena .arena-team-k {
+  background: #a0522d;
+  box-shadow: inset 0 -2px #703a20;
+}
+
+#modal-prestige-arena .arena-team-l {
+  background: #2e7d4f;
+  box-shadow: inset 0 -2px #205737;
+}
+
+#modal-prestige-arena .arena-team-m {
+  background: #b04a6a;
+  box-shadow: inset 0 -2px #7b344a;
+}
+
+#modal-prestige-arena .arena-team-n {
+  background: #4a7a9a;
+  box-shadow: inset 0 -2px #34566c;
+}
+
+#modal-prestige-arena .arena-team-o {
+  background: #6a4aa0;
+  box-shadow: inset 0 -2px #4a3470;
+}
+
+#modal-prestige-arena #arena-teams-board.arena-many-teams {
+  align-content: start;
+  grid-auto-rows: max-content;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+#modal-prestige-arena #arena-teams-board.arena-many-teams .arena-team-column {
+  grid-template-rows: auto auto;
+}
+
+#modal-prestige-arena #arena-teams-board.arena-many-teams .arena-team-list {
+  overflow: visible;
 }
 
 #modal-prestige-arena .arena-team-title,

@@ -190,6 +190,7 @@ export class Game {
      * cached in a single stream
      */
     msgsToSend = new net.MsgStream(new ArrayBuffer(4096));
+    pendingStateMsgs = new Map<net.MsgType, net.Msg>();
 
     playerBarn: PlayerBarn;
     lootBarn: LootBarn;
@@ -263,9 +264,10 @@ export class Game {
             this.recorder = new Recorder(this);
         }
 
-        this.teamMode = isFreeForAllMiniGame(this.miniGame)
-            ? TeamMode.Solo
-            : config.teamMode;
+        this.teamMode =
+            isFreeForAllMiniGame(this.miniGame) && this.miniGame !== "zone_deathmatch"
+                ? TeamMode.Solo
+                : config.teamMode;
         this.mapName = config.mapName;
         this.isTeamMode = this.teamMode !== TeamMode.Solo;
 
@@ -611,6 +613,11 @@ export class Game {
 
         const start = performance.now();
 
+        for (const [type, msg] of this.pendingStateMsgs) {
+            this.msgsToSend.serializeMsg(type, msg);
+        }
+        this.pendingStateMsgs.clear();
+
         // serialize objects and send msgs
         this.objectRegister.serializeObjs();
         this.recorder?.recordTick();
@@ -946,6 +953,10 @@ export class Game {
     }
 
     broadcastMsg(type: net.MsgType, msg: net.Msg) {
+        if (type === net.MsgType.Leaderboard || type === net.MsgType.ZoneDeathmatch) {
+            this.pendingStateMsgs.set(type, msg);
+            return;
+        }
         this.msgsToSend.serializeMsg(type, msg);
     }
 

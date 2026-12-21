@@ -16,11 +16,37 @@ export const PrivateLobbyMiniGameIds = [
 export type PrivateLobbyMiniGame = (typeof PrivateLobbyMiniGameIds)[number];
 export const DefaultPrivateLobbyMiniGame: PrivateLobbyMiniGame = "pvp";
 
-export const ArenaTeamIds = ["A", "B", "C", "D"] as const;
+export const ArenaTeamIds = [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+] as const;
 export type ArenaTeam = (typeof ArenaTeamIds)[number];
-export const ArenaTeamCounts = [2, 3, 4] as const;
+export const ArenaTeamCounts = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
 export type ArenaTeamCount = (typeof ArenaTeamCounts)[number];
 export const DefaultArenaTeamCount: ArenaTeamCount = 2;
+export const MaxDeathmatchTeamCount = 4;
+export const MaxZoneDeathmatchTeamCount = 15;
+export const MaxArenaLobbyPlayers = 80;
+
+export function capArenaTeamSize(teamSize: number, teamCount: number) {
+    return Math.max(
+        1,
+        Math.min(teamSize, Math.floor(MaxArenaLobbyPlayers / Math.max(1, teamCount))),
+    );
+}
 
 export const AmongUsImpostorCounts = [1, 2, 3] as const;
 export type AmongUsImpostorCount = (typeof AmongUsImpostorCounts)[number];
@@ -32,7 +58,7 @@ export interface PrivateLobbyMiniGameDef {
     icon: string;
     singleTeam?: boolean;
     battleRoyale?: boolean;
-    teamNames: Record<ArenaTeam, string>;
+    teamNames: Partial<Record<ArenaTeam, string>>;
 }
 
 export const PrivateLobbyMiniGameDefs = {
@@ -184,8 +210,12 @@ export function normalizeAmongUsImpostorCount(count: unknown): AmongUsImpostorCo
         : DefaultAmongUsImpostorCount;
 }
 
-export function normalizeArenaTeamCount(count: unknown): ArenaTeamCount {
-    return ArenaTeamCounts.includes(count as ArenaTeamCount)
+export function normalizeArenaTeamCount(
+    count: unknown,
+    maxTeamCount: number = MaxDeathmatchTeamCount,
+): ArenaTeamCount {
+    return ArenaTeamCounts.includes(count as ArenaTeamCount) &&
+        (count as ArenaTeamCount) <= maxTeamCount
         ? (count as ArenaTeamCount)
         : DefaultArenaTeamCount;
 }
@@ -213,6 +243,47 @@ export const FreeForAllLobbyCapacity = 30;
 
 export function isFreeForAllMiniGame(miniGame: PrivateLobbyMiniGame | undefined) {
     return miniGame === "gun_game" || miniGame === "zone_deathmatch";
+}
+
+export function isZoneDeathmatchTeams(
+    miniGame: PrivateLobbyMiniGame | undefined,
+    zoneDeathmatchTeams: boolean | undefined,
+) {
+    return miniGame === "zone_deathmatch" && !!zoneDeathmatchTeams;
+}
+
+export function isFreeForAllArena(
+    miniGame: PrivateLobbyMiniGame | undefined,
+    zoneDeathmatchTeams: boolean | undefined,
+) {
+    return (
+        isFreeForAllMiniGame(miniGame) &&
+        !isZoneDeathmatchTeams(miniGame, zoneDeathmatchTeams)
+    );
+}
+
+export function getMaxArenaTeamCount(
+    miniGame: PrivateLobbyMiniGame | undefined,
+    zoneDeathmatchTeams: boolean | undefined,
+) {
+    return isZoneDeathmatchTeams(miniGame, zoneDeathmatchTeams)
+        ? MaxZoneDeathmatchTeamCount
+        : MaxDeathmatchTeamCount;
+}
+
+export function getArenaTeamCountOptions(
+    miniGame: PrivateLobbyMiniGame | undefined,
+    zoneDeathmatchTeams: boolean | undefined,
+): ArenaTeamCount[] {
+    const max = getMaxArenaTeamCount(miniGame, zoneDeathmatchTeams);
+    return ArenaTeamCounts.filter((count) => count <= max);
+}
+
+export function privateLobbyUsesTeamCount(
+    miniGame: PrivateLobbyMiniGame | undefined,
+    zoneDeathmatchTeams: boolean | undefined,
+) {
+    return miniGame === "pvp" || isZoneDeathmatchTeams(miniGame, zoneDeathmatchTeams);
 }
 
 export function privateLobbyMiniGameUsesRounds(

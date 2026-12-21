@@ -77,6 +77,7 @@ export interface RoomData {
     disablePerks: boolean;
     disableLooting: boolean;
     noLoot: boolean;
+    zoneDeathmatchTeams: boolean;
     showEnemiesOnMap: boolean;
     startingGuns: PrivateLobbyStartingGuns;
     mapSettings: PrivateLobbyMapSettings;
@@ -174,7 +175,7 @@ export const zClientRoomData = z.object({
     arena: z.boolean().optional(),
     teamsLocked: z.boolean().optional(),
     deathmatchFirstTo: z.union([z.literal(1), z.literal(3), z.literal(5)]).optional(),
-    teamCount: z.number().int().min(2).max(4).optional(),
+    teamCount: z.number().int().min(2).max(15).optional(),
     miniGame: z.enum(PrivateLobbyMiniGameIds).optional(),
     amongUsImpostorCount: z.number().int().min(1).max(3).optional(),
     disableAirstrikes: z.boolean().optional(),
@@ -183,6 +184,7 @@ export const zClientRoomData = z.object({
     disablePerks: z.boolean().optional(),
     disableLooting: z.boolean().optional(),
     noLoot: z.boolean().optional(),
+    zoneDeathmatchTeams: z.boolean().optional(),
     showEnemiesOnMap: z.boolean().optional(),
     startingGuns: zStartingGuns.optional(),
     mapSettings: zMapSettings.optional(),

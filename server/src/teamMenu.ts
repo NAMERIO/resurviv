@@ -8,14 +8,18 @@ import { MapDefs } from "../../shared/defs/mapDefs";
 import {
     type ArenaTeam,
     ArenaTeamIds,
+    capArenaTeamSize,
     DefaultAmongUsImpostorCount,
     DefaultArenaTeamCount,
     DefaultPrivateLobbyMiniGame,
     FreeForAllLobbyCapacity,
-    isFreeForAllMiniGame,
+    getMaxArenaTeamCount,
+    isFreeForAllArena,
     isPrivateLobbyMiniGame,
+    isZoneDeathmatchTeams,
     normalizeAmongUsImpostorCount,
     normalizeArenaTeamCount,
+    privateLobbyUsesTeamCount,
 } from "../../shared/defs/miniGame";
 import {
     defaultMapSettings,
@@ -218,6 +222,7 @@ class Room {
         disablePerks: false,
         disableLooting: false,
         noLoot: false,
+        zoneDeathmatchTeams: false,
         showEnemiesOnMap: true,
         startingGuns: emptyStartingGuns(),
         mapSettings: defaultMapSettings(),
@@ -555,9 +560,19 @@ class Room {
             this.data.arena && isPrivateLobbyMiniGame(props.miniGame)
                 ? props.miniGame
                 : DefaultPrivateLobbyMiniGame;
+        this.data.zoneDeathmatchTeams =
+            this.data.arena &&
+            isZoneDeathmatchTeams(this.data.miniGame, props.zoneDeathmatchTeams);
         this.data.teamCount =
-            this.data.arena && this.data.miniGame === "pvp"
-                ? normalizeArenaTeamCount(props.teamCount)
+            this.data.arena &&
+            privateLobbyUsesTeamCount(this.data.miniGame, this.data.zoneDeathmatchTeams)
+                ? normalizeArenaTeamCount(
+                      props.teamCount,
+                      getMaxArenaTeamCount(
+                          this.data.miniGame,
+                          this.data.zoneDeathmatchTeams,
+                      ),
+                  )
                 : DefaultArenaTeamCount;
         if (this.data.arena) {
             const wantsBattleRoyale = isBattleRoyaleMiniGame(this.data.miniGame);
@@ -578,7 +593,8 @@ class Room {
                     this.data.miniGame === "king_of_the_hill" ||
                     this.data.miniGame === "domination" ||
                     this.data.miniGame === "bed_war" ||
-                    this.data.miniGame === "plant_the_bomb") &&
+                    this.data.miniGame === "plant_the_bomb" ||
+                    this.data.zoneDeathmatchTeams) &&
                 modes[gameModeIdx]?.teamMode === TeamMode.Solo
             ) {
                 const fallbackModeIdx = this.data.enabledGameModeIdxs.find((idx) => {
@@ -674,7 +690,7 @@ class Room {
         if (!mode) return;
         const mapName =
             getPrivateLobbyMiniGameMapName(this.data.miniGame) ?? mode.mapName;
-        const warmupKey = `${this.data.region}:${mapName}:${mode.teamMode}:${this.data.miniGame}:${this.data.amongUsImpostorCount}:${this.data.disableAirstrikes}:${this.data.movingZone}:${this.data.zoneMode}:${this.data.disablePerks}:${this.data.disableLooting}:${this.data.noLoot}:${this.data.showEnemiesOnMap}:${this.data.deathmatchFirstTo}:${startingGunsKey(this.data.startingGuns)}:${mapSettingsKey(this.data.mapSettings)}`;
+        const warmupKey = `${this.data.region}:${mapName}:${mode.teamMode}:${this.data.miniGame}:${this.data.amongUsImpostorCount}:${this.data.disableAirstrikes}:${this.data.movingZone}:${this.data.zoneMode}:${this.data.disablePerks}:${this.data.disableLooting}:${this.data.noLoot}:${this.data.zoneDeathmatchTeams}:${this.data.showEnemiesOnMap}:${this.data.deathmatchFirstTo}:${startingGunsKey(this.data.startingGuns)}:${mapSettingsKey(this.data.mapSettings)}`;
         if (this.arenaWarmupKey === warmupKey) return;
         this.arenaWarmupKey = warmupKey;
         void this.teamMenu.server
@@ -683,7 +699,7 @@ class Room {
                 version: GameConfig.protocolVersion,
                 autoFill: false,
                 mapName,
-                teamMode: isFreeForAllMiniGame(this.data.miniGame) ? 1 : mode.teamMode,
+                teamMode: this.isFreeForAllArena() ? 1 : mode.teamMode,
                 arenaPrivate: true,
                 miniGame: this.data.miniGame,
                 amongUsImpostorCount:
@@ -890,14 +906,14 @@ class Room {
     findGameCooldown = 0;
 
     getArenaTeamCapacity() {
-        if (isFreeForAllMiniGame(this.data.miniGame)) return FreeForAllLobbyCapacity;
+        if (this.isFreeForAllArena()) return FreeForAllLobbyCapacity;
         const mode = this.teamMenu.server.modes[this.data.gameModeIdx];
         const cap = Math.max(1, mode?.teamMode ?? 2);
         const miniGameMapName = getPrivateLobbyMiniGameMapName(this.data.miniGame);
         if (this.isSingleTeamArena() && miniGameMapName && miniGameMapName in MapDefs) {
             return Math.min(cap, MapDefs[miniGameMapName].gameMode.maxPlayers);
         }
-        return cap;
+        return capArenaTeamSize(cap, this.getArenaTeamCountLimit());
     }
 
     getBattleRoyaleTeamCapacity() {
@@ -915,7 +931,11 @@ class Room {
 
     getActiveArenaTeams(): ArenaTeam[] {
         if (this.isSingleTeamArena()) return ["A"];
-        if (this.data.miniGame !== "pvp") return ["A", "B"];
+        if (
+            !privateLobbyUsesTeamCount(this.data.miniGame, this.data.zoneDeathmatchTeams)
+        ) {
+            return ["A", "B"];
+        }
         return ArenaTeamIds.slice(0, this.data.teamCount);
     }
 
@@ -937,7 +957,15 @@ class Room {
     }
 
     isSingleTeamArena() {
-        return this.data.arena && isSingleTeamMiniGame(this.data.miniGame);
+        return (
+            this.data.arena &&
+            isSingleTeamMiniGame(this.data.miniGame) &&
+            !isZoneDeathmatchTeams(this.data.miniGame, this.data.zoneDeathmatchTeams)
+        );
+    }
+
+    isFreeForAllArena() {
+        return isFreeForAllArena(this.data.miniGame, this.data.zoneDeathmatchTeams);
     }
 
     isArenaSpectator(player: Player) {
@@ -1267,10 +1295,7 @@ class Room {
         }
 
         if (this.data.arena && !this.isBattleRoyaleArena()) {
-            if (
-                isFreeForAllMiniGame(this.data.miniGame) &&
-                this.getArenaTeamPlayerCount("A") < 2
-            ) {
+            if (this.isFreeForAllArena() && this.getArenaTeamPlayerCount("A") < 2) {
                 this.failFindGame("arena_need_teams", generation);
                 return;
             }
@@ -1384,7 +1409,7 @@ class Room {
 
         const res = await this.teamMenu.server.findGame({
             mapName,
-            teamMode: isFreeForAllMiniGame(this.data.miniGame) ? 1 : mode.teamMode,
+            teamMode: this.isFreeForAllArena() ? 1 : mode.teamMode,
             autoFill: false,
             region: region,
             version: data.version,
@@ -1500,7 +1525,7 @@ class Room {
 
         const res = await this.teamMenu.server.findGame({
             mapName,
-            teamMode: isFreeForAllMiniGame(this.data.miniGame) ? 1 : mode.teamMode,
+            teamMode: this.isFreeForAllArena() ? 1 : mode.teamMode,
             autoFill: false,
             region: this.data.region,
             version: GameConfig.protocolVersion,
@@ -1710,7 +1735,7 @@ export class TeamMenu {
         return {
             gameModeIdx: room.data.gameModeIdx,
             mapName: mode.mapName,
-            teamMode: isFreeForAllMiniGame(room.data.miniGame) ? 1 : mode.teamMode,
+            teamMode: room.isFreeForAllArena() ? 1 : mode.teamMode,
             miniGame: room.data.miniGame,
             findingGame: room.data.findingGame,
             teamCount: room.data.teamCount,

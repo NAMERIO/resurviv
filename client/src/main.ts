@@ -5,14 +5,17 @@ import { isFreeFallTicketLive } from "../../shared/defs/gameObjects/freeFallTick
 import {
     AmongUsImpostorCounts,
     type ArenaTeam,
-    ArenaTeamCounts,
     ArenaTeamIds,
+    capArenaTeamSize,
     DefaultAmongUsImpostorCount,
     DefaultArenaTeamCount,
     DefaultPrivateLobbyMiniGame,
     FreeForAllLobbyCapacity,
+    getArenaTeamCountOptions,
+    getMaxArenaTeamCount,
     getPrivateLobbyMiniGameDef,
-    isFreeForAllMiniGame,
+    isFreeForAllArena,
+    isZoneDeathmatchTeams,
     normalizeAmongUsImpostorCount,
     normalizeArenaTeamCount,
     type PrivateLobbyMiniGame,
@@ -22,6 +25,7 @@ import {
     PrivateLobbyZoneModes,
     privateLobbyMiniGameUsesRounds,
     privateLobbyMiniGameUsesZone,
+    privateLobbyUsesTeamCount,
 } from "../../shared/defs/miniGame";
 import {
     hasCustomMapSettings,
@@ -145,6 +149,10 @@ export class Application {
         "#battle-disable-looting",
     );
     prestigeArenaNoLootBtns = $<HTMLButtonElement>("#create-no-loot, #battle-no-loot");
+    prestigeArenaZoneTeamsBtns = $<HTMLButtonElement>(
+        "#create-zone-teams, #battle-zone-teams",
+    );
+    prestigeArenaRefreshMiniGame?: () => void;
     prestigeArenaBattleHideEnemiesBtn = $<HTMLButtonElement>("#battle-hide-enemies");
     prestigeArenaPlayerCounter = $("#battle-player-counter");
     prestigeArenaPlayerCount = $("#battle-total");
@@ -282,6 +290,7 @@ export class Application {
     prestigeArenaSelectedMap = "main";
     prestigeArenaSelectedTeamMode = 2;
     prestigeArenaSelectedMiniGame: PrivateLobbyMiniGame = DefaultPrivateLobbyMiniGame;
+    prestigeArenaRenderedZoneTeams = false;
     prestigeArenaSelectedImpostorCount = DefaultAmongUsImpostorCount;
     prestigeArenaModalRequestedOpen = false;
     prestigeArenaCurrentTab: "battle" | "history" = "battle";
@@ -330,7 +339,9 @@ export class Application {
     }
 
     getArenaTeamModeDisplayName(teamMode: number, miniGame?: PrivateLobbyMiniGame) {
-        if (isFreeForAllMiniGame(miniGame)) return `${FreeForAllLobbyCapacity} players`;
+        if (isFreeForAllArena(miniGame, this.teamMenu.roomData.zoneDeathmatchTeams)) {
+            return `${FreeForAllLobbyCapacity} players`;
+        }
         if (this.isBattleRoyaleMiniGame(miniGame)) {
             const teamModeMap: Record<number, string> = {
                 1: "Solo",
@@ -340,6 +351,16 @@ export class Application {
             return teamModeMap[teamMode] || "Duo";
         }
         return this.getTeamModeDisplayName(teamMode);
+    }
+
+    normalizeRoomTeamCount(teamCount: unknown) {
+        return normalizeArenaTeamCount(
+            teamCount,
+            getMaxArenaTeamCount(
+                this.teamMenu.roomData.miniGame || this.prestigeArenaSelectedMiniGame,
+                this.teamMenu.roomData.zoneDeathmatchTeams,
+            ),
+        );
     }
 
     getArenaTeamCountDisplayName(teamCount: number) {
@@ -722,7 +743,13 @@ export class Application {
                 );
                 const inviteUrl = new URL(window.location.href);
                 inviteUrl.search = "?arena";
-                inviteUrl.hash = miniGameDef.singleTeam ? `#${code}?A` : `#${code}`;
+                const singleTeam =
+                    miniGameDef.singleTeam &&
+                    !isZoneDeathmatchTeams(
+                        miniGameDef.id,
+                        this.teamMenu.roomData.zoneDeathmatchTeams,
+                    );
+                inviteUrl.hash = singleTeam ? `#${code}?A` : `#${code}`;
                 helpers.copyTextToClipboard(inviteUrl.toString());
                 this.showCopyToast(
                     this.prestigeArenaCopyCodeBtn.offset()?.left ?? e.pageX,
@@ -1009,6 +1036,13 @@ export class Application {
                 this.setPrestigeArenaCreateOption(
                     "noLoot",
                     !this.teamMenu.roomData.noLoot,
+                );
+            });
+            this.prestigeArenaZoneTeamsBtns.on("click", () => {
+                if (!this.canEditPrestigeArenaOptions()) return;
+                this.setPrestigeArenaCreateOption(
+                    "zoneDeathmatchTeams",
+                    !this.teamMenu.roomData.zoneDeathmatchTeams,
                 );
             });
             this.prestigeArenaBattleHideEnemiesBtn.on("click", () => {
@@ -2228,6 +2262,24 @@ export class Application {
             .attr("aria-pressed", String(noLoot))
             .prop("disabled", !canEdit || isBattleRoyale);
 
+        const zoneTeams = isZoneDeathmatchTeams(
+            selectedMiniGame,
+            this.teamMenu.roomData.zoneDeathmatchTeams,
+        );
+        this.prestigeArenaZoneTeamsBtns
+            .toggleClass("hide", selectedMiniGame !== "zone_deathmatch")
+            .toggleClass("active", zoneTeams)
+            .attr("aria-pressed", String(zoneTeams))
+            .text(zoneTeams ? "Teams: On" : "Teams: Off")
+            .prop("disabled", !canEdit);
+        if (
+            selectedMiniGame === "zone_deathmatch" &&
+            this.prestigeArenaSelectedMiniGame === "zone_deathmatch" &&
+            zoneTeams !== this.prestigeArenaRenderedZoneTeams
+        ) {
+            this.prestigeArenaRefreshMiniGame?.();
+        }
+
         const zoneMode = this.teamMenu.roomData.zoneMode || "classic";
         const zoneName =
             PrivateLobbyZoneModes.find((zone) => zone.id === zoneMode)?.name ?? "Classic";
@@ -2323,6 +2375,7 @@ export class Application {
             | "disablePerks"
             | "disableLooting"
             | "noLoot"
+            | "zoneDeathmatchTeams"
             | "showEnemiesOnMap",
         value: boolean,
     ) {
@@ -2389,7 +2442,7 @@ export class Application {
             return deathmatchArenaModes.length ? deathmatchArenaModes : arenaModes;
         };
         const getTeamModesForMiniGame = (miniGame: PrivateLobbyMiniGame) =>
-            isFreeForAllMiniGame(miniGame)
+            isFreeForAllArena(miniGame, this.teamMenu.roomData.zoneDeathmatchTeams)
                 ? [1]
                 : this.isBattleRoyaleMiniGame(miniGame)
                   ? [1, 2, 4]
@@ -2397,7 +2450,11 @@ export class Application {
                       miniGame === "king_of_the_hill" ||
                       miniGame === "domination" ||
                       miniGame === "bed_war" ||
-                      miniGame === "plant_the_bomb"
+                      miniGame === "plant_the_bomb" ||
+                      isZoneDeathmatchTeams(
+                          miniGame,
+                          this.teamMenu.roomData.zoneDeathmatchTeams,
+                      )
                     ? [2, 4, 10, 15]
                     : [1, 2, 4, 10, 15];
         const mapStyleByName = new Map<
@@ -2530,13 +2587,26 @@ export class Application {
             }
             const miniGameDef = getPrivateLobbyMiniGameDef(miniGame);
             this.prestigeArenaSelectedMiniGame = miniGame;
+            this.prestigeArenaRenderedZoneTeams = isZoneDeathmatchTeams(
+                miniGame,
+                this.teamMenu.roomData.zoneDeathmatchTeams,
+            );
             renderModeAndTypeOptions(miniGame);
+            const allowedTeamModes = getTeamModesForMiniGame(miniGame);
             const nextMode =
                 arenaModes.find(
                     (m) =>
                         m.mapName === this.prestigeArenaSelectedMap &&
-                        m.teamMode === this.prestigeArenaSelectedTeamMode,
-                ) || arenaModes[0];
+                        m.teamMode === this.prestigeArenaSelectedTeamMode &&
+                        allowedTeamModes.includes(m.teamMode),
+                ) ||
+                arenaModes.find(
+                    (m) =>
+                        m.mapName === this.prestigeArenaSelectedMap &&
+                        allowedTeamModes.includes(m.teamMode),
+                ) ||
+                arenaModes.find((m) => allowedTeamModes.includes(m.teamMode)) ||
+                arenaModes[0];
             if (nextMode) {
                 applySelection(nextMode.mapName, nextMode.teamMode, syncRoom);
             }
@@ -2584,7 +2654,7 @@ export class Application {
             ) {
                 return;
             }
-            const normalizedTeamCount = normalizeArenaTeamCount(teamCount);
+            const normalizedTeamCount = this.normalizeRoomTeamCount(teamCount);
             if (syncRoom && this.teamMenu.active && this.teamMenu.arena) {
                 this.teamMenu.setRoomProperty("teamCount", normalizedTeamCount);
             } else {
@@ -2689,12 +2759,20 @@ export class Application {
                 this.prestigeArenaBattleTypeSelection.append(createButton());
             }
 
-            if (miniGame === "pvp") {
-                for (const teamCount of ArenaTeamCounts) {
+            if (
+                privateLobbyUsesTeamCount(
+                    miniGame,
+                    this.teamMenu.roomData.zoneDeathmatchTeams,
+                )
+            ) {
+                for (const teamCount of getArenaTeamCountOptions(
+                    miniGame,
+                    this.teamMenu.roomData.zoneDeathmatchTeams,
+                )) {
                     const createButton = () => {
                         const btn = $("<div>", {
                             class: `selection-button-team-count${
-                                normalizeArenaTeamCount(
+                                this.normalizeRoomTeamCount(
                                     this.teamMenu.roomData.teamCount ||
                                         DefaultArenaTeamCount,
                                 ) === teamCount
@@ -2704,7 +2782,7 @@ export class Application {
                             "data-team-count": String(teamCount),
                             role: "button",
                             "aria-pressed": String(
-                                normalizeArenaTeamCount(
+                                this.normalizeRoomTeamCount(
                                     this.teamMenu.roomData.teamCount ||
                                         DefaultArenaTeamCount,
                                 ) === teamCount,
@@ -2794,6 +2872,18 @@ export class Application {
             this.prestigeArenaSelectedMap = configuredArenaMode.mapName;
             this.prestigeArenaSelectedTeamMode = configuredArenaMode.teamMode;
         }
+        this.prestigeArenaRefreshMiniGame = () => {
+            const canSync =
+                !this.teamMenu.active ||
+                !this.teamMenu.arena ||
+                !this.teamMenu.joined ||
+                this.teamMenu.isLeader;
+            applyMiniGameSelection(this.prestigeArenaSelectedMiniGame, canSync);
+            applyTeamCountSelection(
+                this.teamMenu.roomData.teamCount || DefaultArenaTeamCount,
+                false,
+            );
+        };
         applyMiniGameSelection(initialMiniGame, false);
         applyImpostorCountSelection(
             this.teamMenu.roomData.amongUsImpostorCount ||
@@ -2824,7 +2914,7 @@ export class Application {
         );
         this.prestigeArenaBattleTeamCountLabel.text(
             this.getArenaTeamCountDisplayName(
-                normalizeArenaTeamCount(
+                this.normalizeRoomTeamCount(
                     this.teamMenu.roomData.teamCount || DefaultArenaTeamCount,
                 ),
             ),
@@ -2867,7 +2957,7 @@ export class Application {
 
         const miniGame = this.teamMenu.roomData.miniGame;
         if (
-            isFreeForAllMiniGame(miniGame) &&
+            isFreeForAllArena(miniGame, this.teamMenu.roomData.zoneDeathmatchTeams) &&
             (error === "waiting_for_players" || error === "arena_need_teams")
         ) {
             return `${getPrivateLobbyMiniGameDef(miniGame).name} needs at least 2 players to start.`;
@@ -2969,7 +3059,10 @@ export class Application {
         const miniGame = this.prestigeArenaSelectedMiniGame;
         const isAmongUs = miniGame === "among_us";
         const isBattleRoyale = this.isBattleRoyaleMiniGame(miniGame);
-        const canSelectTeamCount = miniGame === "pvp";
+        const canSelectTeamCount = privateLobbyUsesTeamCount(
+            miniGame,
+            this.teamMenu.roomData.zoneDeathmatchTeams,
+        );
         const canSelectFirstTo = privateLobbyMiniGameUsesRounds(miniGame);
         $(".create-first-to-group, .battle-first-to").toggleClass(
             "hide",
@@ -3085,7 +3178,8 @@ export class Application {
                 const joinTarget = miniGameDef.battleRoyale
                     ? "Join"
                     : parsedInvite.preferredTeam
-                      ? miniGameDef.teamNames[parsedInvite.preferredTeam]
+                      ? (miniGameDef.teamNames[parsedInvite.preferredTeam] ??
+                        `Team ${parsedInvite.preferredTeam}`)
                       : "Spectate";
                 this.prestigeArenaJoinBtn.text(
                     `${joinTarget} ${this.getModeDisplayName(mode.mapName)} ${this.getArenaTeamModeDisplayName(mode.teamMode, data.miniGame)} ${miniGameDef.name}`,
@@ -3200,12 +3294,26 @@ export class Application {
         }
 
         const mode = this.siteInfo.info.modes?.[this.teamMenu.roomData.gameModeIdx];
-        const teamSize = isFreeForAllMiniGame(this.teamMenu.roomData.miniGame)
+        const zoneTeams = isZoneDeathmatchTeams(
+            this.teamMenu.roomData.miniGame,
+            this.teamMenu.roomData.zoneDeathmatchTeams,
+        );
+        const teamSize = isFreeForAllArena(
+            this.teamMenu.roomData.miniGame,
+            this.teamMenu.roomData.zoneDeathmatchTeams,
+        )
             ? FreeForAllLobbyCapacity
-            : Math.max(1, mode?.teamMode ?? 2);
+            : zoneTeams
+              ? capArenaTeamSize(
+                    Math.max(1, mode?.teamMode ?? 2),
+                    this.normalizeRoomTeamCount(
+                        this.teamMenu.roomData.teamCount || DefaultArenaTeamCount,
+                    ),
+                )
+              : Math.max(1, mode?.teamMode ?? 2);
         const miniGameDef = getPrivateLobbyMiniGameDef(this.teamMenu.roomData.miniGame);
         const battleRoyaleLobby = !!miniGameDef.battleRoyale;
-        const singleTeam = !!miniGameDef.singleTeam;
+        const singleTeam = !!miniGameDef.singleTeam && !zoneTeams;
         type ArenaLobbyPlayer = (typeof this.teamMenu.players)[number];
         const formatArenaPlayerName = (player: ArenaLobbyPlayer) => {
             const playerName = helpers.htmlEscape(player.accountSlug || player.name);
@@ -3558,10 +3666,10 @@ export class Application {
         this.prestigeArenaBrTeamBoard.addClass("hide").empty();
         const activeTeams: ArenaTeam[] = singleTeam
             ? ["A"]
-            : miniGameDef.id === "pvp"
+            : miniGameDef.id === "pvp" || zoneTeams
               ? ArenaTeamIds.slice(
                     0,
-                    normalizeArenaTeamCount(
+                    this.normalizeRoomTeamCount(
                         this.teamMenu.roomData.teamCount || DefaultArenaTeamCount,
                     ),
                 )
@@ -3575,6 +3683,10 @@ export class Application {
         this.prestigeArenaBattlePane.toggleClass("arena-large-teams", largeTeams);
         this.prestigeArenaTeamsBoard.toggleClass("arena-large-teams", largeTeams);
         this.prestigeArenaTeamsBoard.toggleClass("arena-single-team", singleTeam);
+        this.prestigeArenaTeamsBoard.toggleClass(
+            "arena-many-teams",
+            activeTeams.length > 4,
+        );
         this.prestigeArenaTeamsBoard.toggleClass(
             "arena-capture-the-flag",
             miniGameDef.id === "capture_the_flag" ||

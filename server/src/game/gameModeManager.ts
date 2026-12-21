@@ -118,6 +118,12 @@ export class GameModeManager {
         }
         if (this.game.zoneDeathmatchManager.enabled) {
             const manager = this.game.zoneDeathmatchManager;
+            if (manager.teamPlay) {
+                return players.map((player) => ({
+                    player,
+                    rank: manager.getStandingRank(player),
+                }));
+            }
             return players
                 .sort(
                     (a, b) =>

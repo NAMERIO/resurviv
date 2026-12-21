@@ -209,7 +209,7 @@ export class GameMap {
     scale: "large" | "small";
     center: Vec2;
     bounds: AABB;
-    privateLobbyTeamSpawnAnchors: Record<ArenaTeam, Vec2>;
+    privateLobbyTeamSpawnAnchors: Partial<Record<ArenaTeam, Vec2>>;
     sizeScale = 1;
     layoutMapName = "";
 
@@ -2320,8 +2320,13 @@ export class GameMap {
             getPos = () => {
                 return v2.add(this.center, util.randomPointInCircle(24));
             };
-        } else if (this.game.arenaPrivate && this.game.miniGame === "pvp" && arenaTeam) {
-            const anchor = this.privateLobbyTeamSpawnAnchors[arenaTeam];
+        } else if (
+            this.game.arenaPrivate &&
+            this.game.miniGame === "pvp" &&
+            arenaTeam &&
+            this.privateLobbyTeamSpawnAnchors[arenaTeam]
+        ) {
+            const anchor = this.privateLobbyTeamSpawnAnchors[arenaTeam]!;
             let attempt = 0;
             getPos = () => {
                 if (attempt++ >= 250 && this.game.gas.mode === GasMode.Moving) {
