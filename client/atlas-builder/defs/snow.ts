@@ -52,5 +52,11 @@ export const SnowAtlas: AtlasDef = {
         "map/map-woodpile-res-03.svg",
 
         "map/map-tree-07.svg",
+
+        // Saloon
+        "map/map-building-saloon-floor-01.svg",
+        "map/map-building-saloon-ceiling-01.svg",
+        "map/map-building-saloon-ceiling-02.svg",
+        "map/map-building-saloon-cellar-01.svg",
     ],
 };

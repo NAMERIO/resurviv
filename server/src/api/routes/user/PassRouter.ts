@@ -37,6 +37,10 @@ import {
     usersTable,
 } from "../../db/schema";
 import type { Context } from "../../index";
+import {
+    filterProgressiveRewards,
+    lockProgressiveInventory,
+} from "../../progressiveMarketplace";
 
 // hardcoded for now
 export const passType = CurrentPassType;
@@ -468,8 +472,19 @@ PassRouter.post(
         const now = Date.now();
 
         try {
-            const { pass } = await getPassAndQuests(user.id, now);
+            await getPassAndQuests(user.id, now);
             const result = await db.transaction(async (tx) => {
+                await lockProgressiveInventory(tx, user.id);
+
+                const pass = await tx.query.userPassTable.findFirst({
+                    where: and(
+                        eq(userPassTable.userId, user.id),
+                        eq(userPassTable.passType, passType),
+                    ),
+                });
+
+                if (!pass) throw new Error("Battle Pass not found");
+
                 const { level } = passUtil.getPassLevelAndXp(pass.passType, pass.totalXp);
                 if (pass.unlocks?.[premiumPassUnlockType]) {
                     return {
@@ -504,12 +519,18 @@ PassRouter.post(
                     (total, reward) => total + ("gp" in reward ? (reward.gp ?? 0) : 0),
                     0,
                 );
+                const filteredRewardItems = await filterProgressiveRewards(
+                    tx,
+                    user.id,
+                    rewardItems,
+                );
+
                 const insertedRewards =
-                    rewardItems.length > 0
+                    filteredRewardItems.length > 0
                         ? await tx
                               .insert(itemsTable)
                               .values(
-                                  rewardItems.map((item) => ({
+                                  filteredRewardItems.map((item) => ({
                                       userId: user.id,
                                       type: item,
                                       source: `${pass.passType}_premium`,
@@ -590,8 +611,19 @@ PassRouter.post("/buy_full_pass", validateParams(zBuyFullPassRequest), async (c)
     const now = Date.now();
 
     try {
-        const { pass } = await getPassAndQuests(user.id, now);
+        await getPassAndQuests(user.id, now);
         const result = await db.transaction(async (tx) => {
+            await lockProgressiveInventory(tx, user.id);
+
+            const pass = await tx.query.userPassTable.findFirst({
+                where: and(
+                    eq(userPassTable.userId, user.id),
+                    eq(userPassTable.passType, passType),
+                ),
+            });
+
+            if (!pass) throw new Error("Battle Pass not found");
+
             const maxLevel = passUtil.getPassMaxLevel();
             const { level } = passUtil.getPassLevelAndXp(pass.passType, pass.totalXp);
             const ownsPremiumPass = !!pass.unlocks?.[premiumPassUnlockType];
@@ -638,12 +670,18 @@ PassRouter.post("/buy_full_pass", validateParams(zBuyFullPassRequest), async (c)
                 (total, reward) => total + ("gp" in reward ? (reward.gp ?? 0) : 0),
                 0,
             );
+            const filteredRewardItems = await filterProgressiveRewards(
+                tx,
+                user.id,
+                rewardItems,
+            );
+
             const insertedRewards =
-                rewardItems.length > 0
+                filteredRewardItems.length > 0
                     ? await tx
                           .insert(itemsTable)
                           .values(
-                              rewardItems.map((item) => ({
+                              filteredRewardItems.map((item) => ({
                                   userId: user.id,
                                   type: item,
                                   source: `${pass.passType}_unlock_all`,

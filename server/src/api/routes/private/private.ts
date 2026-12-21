@@ -89,6 +89,11 @@ import {
     usersTable,
 } from "../../db/schema";
 import {
+    filterProgressiveRewards,
+    lockProgressiveInventory,
+} from "../../progressiveMarketplace";
+import { updateProgressiveOutfits } from "../../progressiveOutfits";
+import {
     deleteReplayObject,
     replayStorageEnabled,
     storeReplayObject,
@@ -1031,8 +1036,7 @@ export const PrivateRouter = new Hono<Context>()
             return c.json({ error: "Empty match data" }, 400);
         }
 
-        const gameIds = [...new Set(data.matchData.map((d) => d.gameId))];
-
+        const gameIds = [...new Set(data.matchData.map((d) => d.gameId))].sort();
         // i really don't want the game server to insert duplicated games by accident
         // when saving lost game data...
         const exists = await db
@@ -1053,10 +1057,42 @@ export const PrivateRouter = new Hono<Context>()
 
         await leaderboardCache.invalidateCache(matchData);
 
-        await db.transaction(async (tx) => {
+        const saved = await db.transaction(async (tx) => {
+            for (const gameId of gameIds) {
+                await tx.execute(
+                    sql`SELECT pg_advisory_xact_lock(hashtextextended(${gameId}, 0))`,
+                );
+            }
+
+            const duplicates = await tx
+                .selectDistinct({ gameId: matchDataTable.gameId })
+                .from(matchDataTable)
+                .where(inArray(matchDataTable.gameId, gameIds));
+
+            if (duplicates.length) {
+                return false;
+            }
+
+            const progressiveUserIds = [
+                ...new Set(
+                    matchData.flatMap((data) => (data.userId ? [data.userId] : [])),
+                ),
+            ].sort();
+
+            for (const userId of progressiveUserIds) {
+                await lockProgressiveInventory(tx, userId);
+            }
+
             await tx.insert(matchDataTable).values(matchData);
             await updateEquippedItemStats(tx, matchData);
+            await updateProgressiveOutfits(tx, matchData);
+
+            return true;
         });
+
+        if (!saved) {
+            return c.json({ error: "Match data already saved" }, 400);
+        }
         await logPlayerIPs(matchData);
 
         // Update clan stats for players who are in clans
@@ -1196,6 +1232,8 @@ export const PrivateRouter = new Hono<Context>()
             const now = Date.now();
 
             await db.transaction(async (tx) => {
+                await lockProgressiveInventory(tx, userId);
+
                 let pass = await tx.query.userPassTable.findFirst({
                     where: and(
                         eq(userPassTable.userId, userId),
@@ -1300,13 +1338,19 @@ export const PrivateRouter = new Hono<Context>()
                         0,
                     );
 
+                const filteredRewardItems = await filterProgressiveRewards(
+                    tx,
+                    userId,
+                    unlockedRewardItems,
+                );
+
                 let unlockedNewItems = false;
 
-                if (unlockedRewardItems.length > 0) {
+                if (filteredRewardItems.length > 0) {
                     const insertedRewards = await tx
                         .insert(itemsTable)
                         .values(
-                            unlockedRewardItems.map((item) => ({
+                            filteredRewardItems.map((item) => ({
                                 userId,
                                 type: item,
                                 source: passType,

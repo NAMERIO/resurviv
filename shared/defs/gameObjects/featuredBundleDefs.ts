@@ -283,7 +283,13 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
     bundle_hxh: {
         name: "HxH Set",
         size: "large",
-        items: ["outfitGon", "outfitChrollo", "outfitMeruem", "knife_ben"],
+        items: [
+            "outfitGon",
+            "outfitChrollo",
+            "outfitMeruem",
+            "outfitHisoka",
+            "knife_ben",
+        ],
         price: 3750,
         durationDays: 7,
     },

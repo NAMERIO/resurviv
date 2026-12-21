@@ -19,6 +19,7 @@ export const marketMinPriceByRarity: Record<Rarity, number> = {
     [Rarity.Rare]: 1,
     [Rarity.Epic]: 1,
     [Rarity.Mythic]: 1,
+    [Rarity.Legendary]: 1,
 };
 
 export const marketMaxSellPrice = 10000;
@@ -32,6 +33,7 @@ export const marketReferenceValueByRarity: Record<Rarity, number> = {
     [Rarity.Rare]: 500,
     [Rarity.Epic]: 1200,
     [Rarity.Mythic]: 2500,
+    [Rarity.Legendary]: 3000,
 };
 
 export function getMarketItemRarity(itemType: string) {

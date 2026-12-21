@@ -1194,10 +1194,13 @@ export class Game {
          *
          * it also seems to be unused by the client so we could also remove it?
          */
+        const matchEndedAt = Date.now();
         const rawValues: SaveGameBody["matchData"] = players.map((player) => {
             return {
                 // *NOTE: userId is optional; we save the game stats for non logged users too
                 userId: player.userId,
+                matchStartedAt: this.start,
+                matchEndedAt,
                 region: Config.gameServer.thisRegion,
                 username: player.name,
                 playerId: player.matchDataId,
