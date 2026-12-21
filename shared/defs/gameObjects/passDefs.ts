@@ -722,7 +722,7 @@ export const PassDefs: Record<string, PassDef> = {
             },
             {
                 level: 20,
-                item: "guitar",
+                item: "emote_gingerbread",
             },
             {
                 level: 25,
@@ -742,7 +742,7 @@ export const PassDefs: Record<string, PassDef> = {
             },
             {
                 level: 45,
-                item: "emote_gingerbread",
+                item: "guitar",
             },
             {
                 level: 50,
