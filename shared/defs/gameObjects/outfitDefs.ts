@@ -104,6 +104,23 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
+    outfitSugarRush: defineOutfitSkin("outfitBase", {
+        name: "Sugar Rush",
+        lore: "Sweet but deadly.",
+        rarity: Rarity.Mythic,
+        noDropOnDeath: true,
+        moveEmitter: "pinkMint",
+        skinImg: {
+            baseTint: 0xffffff,
+            handTint: 0xffffff,
+            footTint: 0xfd4180,
+            backpackTint: 0xffffff,
+            baseSprite: "player-base-peppermint-drift.img",
+            handSprite: "player-hands-peppermint-drift.img",
+            backpackSprite: "player-back-peppermint-drift.img",
+        },
+        lootImg: { skinLootImg: true, tint: 0xffffff },
+    }),
     outfitHighRoller: defineOutfitSkin("outfitBase", {
         name: "High Roller",
         lore: "One last lap around the rim.",
