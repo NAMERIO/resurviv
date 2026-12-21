@@ -71,6 +71,7 @@ import { Renderer } from "./renderer";
 import type { ResourceManager } from "./resources";
 import { SDK } from "./sdk/sdk";
 import type { Localization } from "./ui/localization";
+import { MAP_QUESTS_EVENT } from "./ui/mapMissions";
 import { Touch } from "./ui/touch";
 import { UiManager } from "./ui/ui";
 import { UiManager2 } from "./ui/ui2";
@@ -231,6 +232,7 @@ export class Game {
     m_lootBarn!: LootBarn;
     m_gas!: Gas;
     m_uiManager!: UiManager;
+    m_mapQuests?: net.MapQuestsMsg;
     m_ui2Manager!: UiManager2;
     m_emoteBarn!: EmoteBarn;
     m_shotBarn!: ShotBarn;
@@ -4186,6 +4188,7 @@ export class Game {
             case net.MsgType.Joined: {
                 const msg = new net.JoinedMsg();
                 msg.deserialize(stream);
+                this.m_mapQuests = undefined;
                 this.onJoin();
                 this.teamMode = msg.teamMode;
                 antiCheat.setMatch({
@@ -4801,6 +4804,19 @@ export class Game {
                 } else {
                     this.m_ui2Manager.displayPickupMessage(msg.type);
                 }
+                break;
+            }
+            case net.MsgType.MapScores: {
+                const msg = new net.MapScoresMsg();
+                msg.deserialize(stream);
+                this.m_uiManager.mapScores.update(msg);
+                break;
+            }
+            case net.MsgType.MapQuests: {
+                const msg = new net.MapQuestsMsg();
+                msg.deserialize(stream);
+                this.m_mapQuests = msg;
+                window.dispatchEvent(new Event(MAP_QUESTS_EVENT));
                 break;
             }
             case net.MsgType.UpdatePass: {

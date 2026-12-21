@@ -1,0 +1,253 @@
+#map-missions {
+  position: fixed;
+  top: 210px;
+  right: 10px;
+  width: clamp(184px, calc((100vw - 100vh) / 2 - 20px), 252px);
+  font:
+    700 14px / 1.25 "Roboto Condensed",
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-align: left;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 2px #000;
+  user-select: none;
+  z-index: 6;
+}
+
+#map-missions,
+#map-missions * {
+  pointer-events: none;
+}
+
+#map-missions section {
+  margin-bottom: 7px;
+  padding: 8px;
+  background: rgba(6, 14, 19, 0.4);
+  border-radius: 7px;
+}
+
+#map-missions header {
+  margin: 0 2px 5px;
+  font-size: 13px;
+  color: inherit;
+}
+
+#map-missions .map-side header,
+#map-missions .map-style header {
+  text-align: center;
+  color: #ffdb47;
+  font-size: 15px;
+}
+
+#map-missions article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 6px;
+  padding: 7px;
+  background: rgba(0, 0, 0, 0.21);
+  border-radius: 4px;
+}
+
+#map-missions article + article {
+  margin-top: 4px;
+}
+
+#map-missions small {
+  white-space: nowrap;
+  text-align: right;
+  color: #e1e5e6;
+  font-size: 12px;
+}
+
+#map-missions .map-side small {
+  color: #ffdb47;
+  padding-left: 17px;
+  background: url(/img/gui/currency-golden-potato.svg) no-repeat left center / 15px;
+}
+
+#map-missions .map-style small {
+  color: #ffd677;
+}
+
+#map-missions .map-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.53);
+}
+
+#map-missions .map-track div {
+  height: 100%;
+  background: #a0cc42;
+}
+
+#map-missions .map-style .map-track div {
+  background: #e9b440;
+}
+
+#map-missions .map-count {
+  text-align: right;
+  font-size: 13px;
+}
+
+#map-missions .map-remaining {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: #ffdf91;
+}
+
+@media (max-height: 610px) {
+  #map-missions {
+    font-size: 12px;
+  }
+  #map-missions section {
+    padding: 5px;
+    margin-bottom: 4px;
+  }
+  #map-missions article {
+    padding: 4px;
+    gap: 3px;
+  }
+}
+
+@media (min-width: 851px) {
+  #ui-spectate-options-wrapper:not(.ui-spectate-options-wrapper-tablet) {
+    top: var(--spectator-top, 12px) !important;
+    max-height: calc(100vh - var(--spectator-top, 12px) - 8px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+#map-scores {
+  --board: min(100vh, 100vw);
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  color: white;
+  font:
+    bold 16px "Roboto Condensed",
+    sans-serif;
+  pointer-events: none;
+}
+
+#map-scores[hidden],
+#map-scores section[hidden] {
+  display: none;
+}
+
+#map-scores nav {
+  position: absolute;
+  top: 10px;
+  left: min(calc(50% + var(--board) / 2), 100vw - 164px);
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  pointer-events: auto;
+}
+
+#map-scores button {
+  background: rgba(16, 33, 43, 0.82);
+  font: inherit;
+  color: white;
+  cursor: pointer;
+  border: 0;
+  border-radius: 0 5px 5px 0;
+  padding: 10px 14px;
+}
+
+#map-scores button[aria-pressed="true"] {
+  background: #408e89;
+  box-shadow: inset 3px 0 #95ede0;
+}
+
+#map-scores section {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: var(--board);
+  height: var(--board);
+  background: #14252d;
+  pointer-events: auto;
+}
+
+#map-scores h2 {
+  text-align: center;
+  font-size: 21px;
+  line-height: 60px;
+  margin: 0;
+}
+
+#map-scores .scores-scroll {
+  overflow: auto;
+  height: calc(100% - 60px);
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+
+#map-scores table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: right;
+}
+
+#map-scores th,
+#map-scores td {
+  padding: 10px 12px;
+  font-size: clamp(12px, 2vh, 16px);
+  font-variant-numeric: tabular-nums;
+}
+
+#map-scores th {
+  position: sticky;
+  top: 0;
+  background: #203943;
+  color: #92e1d6;
+}
+
+#map-scores tr:nth-child(even) {
+  background: #ffffff0c;
+}
+
+#map-scores tr > :first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+  width: 35%;
+}
+
+/* Narrow screens: the toggle moves over the board, above the title. */
+@media (max-aspect-ratio: 155 / 100) {
+  #map-scores nav {
+    left: 6px;
+    top: 6px;
+    display: flex;
+  }
+  #map-scores button {
+    padding: 7px;
+    border-radius: 4px;
+  }
+  #map-scores h2 {
+    padding-top: 34px;
+  }
+  #map-scores .scores-scroll {
+    height: calc(100% - 94px);
+  }
+}
+
+@media (max-height: 550px), (max-width: 600px) {
+  #map-scores th,
+  #map-scores td {
+    padding: 6px;
+  }
+  #map-scores h2 {
+    font-size: 15px;
+    line-height: 40px;
+  }
+  #map-scores .scores-scroll {
+    height: calc(100% - 74px);
+  }
+}

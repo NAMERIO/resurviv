@@ -49,6 +49,7 @@ import type { Player, PlayerBarn } from "../objects/player";
 import type { Renderer } from "../renderer";
 import { SDK } from "../sdk/sdk";
 import type { Localization } from "./localization";
+import { createMapScores } from "./mapScores";
 import { PieTimer } from "./pieTimer";
 import type { Touch } from "./touch";
 import type { UiManager2 } from "./ui2";
@@ -140,6 +141,7 @@ type CaptureTheFlagScoreState = {
     activeSite?: 0 | 1 | 2;
 };
 export class UiManager {
+    readonly mapScores = createMapScores();
     m_pieTimer = new PieTimer();
     zoneDeathmatchState: ZoneDeathmatchMsg | null = null;
     vehicleHud = new VehicleHud();
@@ -778,6 +780,7 @@ export class UiManager {
     }
 
     m_free() {
+        this.mapScores.destroy();
         this.gasRenderer.free();
         this.clearAmongUsTaskMapMarkers();
 
@@ -3447,6 +3450,7 @@ export class UiManager {
 
     displayMapLarge(clear?: boolean) {
         this.bigmapDisplayed = !clear && !this.bigmapDisplayed;
+        this.mapScores.setOpen(this.bigmapDisplayed);
         if (this.bigmapDisplayed) {
             this.container.alpha = 1;
         } else {

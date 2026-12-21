@@ -80,6 +80,7 @@ import type { ClanUi } from "./ui/clanUi";
 import type { FriendsUi } from "./ui/friendsUi";
 import { LoadoutMenu } from "./ui/loadoutMenu";
 import { Localization } from "./ui/localization";
+import { installMapMissions } from "./ui/mapMissions";
 import { describeMapSettings, MapSettingsPicker } from "./ui/mapSettingsPicker";
 import Menu from "./ui/menu";
 import { MenuModal } from "./ui/menuModal";
@@ -399,6 +400,9 @@ export class Application {
         this.newsManager = new NewsManager(this.account, () => this.loadNews());
         this.loadoutMenu = new LoadoutMenu(this.account, this.localization, this.config);
         this.pass = new Pass(this.account, this.loadoutMenu, this.localization);
+        installMapMissions(this.account, this.localization, () =>
+            this.replay ? null : this.game,
+        );
         this.siteInfo = new SiteInfo(this.config, this.localization);
         this.loadoutMenu.showCombatLoadoutCategories =
             this.canUseCombatLoadoutCategories.bind(this);

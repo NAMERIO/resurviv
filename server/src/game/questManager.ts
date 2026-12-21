@@ -4,6 +4,7 @@ import { isSideQuestType } from "../../../shared/defs/gameObjects/sideQuestDefs"
 import { MapObjectDefs } from "../../../shared/defs/mapObjectDefs";
 import type { ObstacleDef } from "../../../shared/defs/mapObjectsTyping";
 import { TeamModeToString } from "../../../shared/defs/types/misc";
+import { type MapQuestEntry, MapQuestsMsg } from "../../../shared/net/net";
 import type { Game } from "./game";
 import type { Player } from "./objects/player";
 
@@ -13,6 +14,7 @@ export class QuestManager {
 
     quests: Array<{ id: string; delta: number; reset?: boolean }> = [];
     private gameOverFlushed = false;
+    private mapFinalEntries?: MapQuestEntry[];
 
     constructor(player: Player) {
         this.player = player;
@@ -46,12 +48,41 @@ export class QuestManager {
         }
     }
 
+    /**
+     * Progress for the big map's quest panel. Display only: never mutates or
+     * flushes quest progress. Frozen once progress has been flushed.
+     */
+    mapSnapshot() {
+        const msg = new MapQuestsMsg();
+        msg.kills = this.player.kills;
+        if (this.mapFinalEntries) {
+            msg.entries = this.mapFinalEntries;
+            return msg;
+        }
+        for (const quest of this.quests) {
+            const def = QuestDefs[quest.id];
+            if (!def) continue;
+            // Survival is credited once by trackGameOverQuests at the end.
+            const value =
+                def.event === "survived" && !this.gameOverFlushed
+                    ? this.player.timeAlive
+                    : quest.delta;
+            msg.entries.push({
+                id: quest.id,
+                delta: Math.round(value),
+                reset: !!quest.reset,
+            });
+        }
+        return msg;
+    }
+
     flushProgress(winningTeamId?: number) {
         if (!this.player.userId || this.gameOverFlushed) return;
 
         this.trackGameOverQuests(winningTeamId);
 
         this.gameOverFlushed = true;
+        this.mapFinalEntries = this.mapSnapshot().entries;
 
         const progress = this.quests
             .map((quest) => ({

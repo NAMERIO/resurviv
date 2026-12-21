@@ -53,6 +53,7 @@ import { Grid } from "./grid";
 import { GunGameManager } from "./gunGameManager";
 import { KingOfTheHillManager } from "./kingOfTheHillManager";
 import { GameMap } from "./map";
+import { MapUpdates } from "./mapUpdates";
 import { AirdropBarn } from "./objects/airdrop";
 import { BulletBarn } from "./objects/bullet";
 import { DeadBodyBarn } from "./objects/deadBody";
@@ -191,6 +192,8 @@ export class Game {
      */
     msgsToSend = new net.MsgStream(new ArrayBuffer(4096));
     pendingStateMsgs = new Map<net.MsgType, net.Msg>();
+    /** Big map stats table and quest progress, sent outside the tick update. */
+    private readonly mapUpdates = new MapUpdates();
 
     playerBarn: PlayerBarn;
     lootBarn: LootBarn;
@@ -622,6 +625,7 @@ export class Game {
         this.objectRegister.serializeObjs();
         this.recorder?.recordTick();
         this.playerBarn.sendMsgs();
+        this.mapUpdates.send(this);
 
         this.leaderboardDirty = false;
 

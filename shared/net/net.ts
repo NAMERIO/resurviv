@@ -396,6 +396,8 @@ export enum MsgType {
     DeathmatchRound,
     FreeFallTicket,
     ZoneDeathmatch,
+    MapScores,
+    MapQuests,
 }
 
 export enum PickupMsgType {
@@ -447,6 +449,8 @@ export { KillMsg } from "./killMsg";
 export { KingOfTheHillMsg, KingOfTheHillPhase } from "./kingOfTheHillMsg";
 export { LeaderboardMsg } from "./leaderboardMsg";
 export { MapMsg } from "./mapMsg";
+export { type MapQuestEntry, MapQuestsMsg } from "./mapQuestsMsg";
+export { type MapScoreRow, MapScoresMsg } from "./mapScoresMsg";
 export { PerkModeRoleSelectMsg } from "./perkModeRoleSelectMsg";
 export { PickupMsg } from "./pickupMsg";
 export {
