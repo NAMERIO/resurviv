@@ -20,7 +20,7 @@ for (const start of [Date.UTC(2026, 11, 20, 8), Date.UTC(2027, 6, 4, 8)]) {
     assert.equal(first.refreshesAt, start + week);
     assert.equal(
         first.id,
-        getWeeklyRotation(start + 16 * hour).id + "-" + first.itemType,
+        `${getWeeklyRotation(start + 16 * hour).id}-${first.itemType}`,
     );
     assert.notEqual(offer(start - 1).id, first.id);
     assert.notEqual(offer(start + week).id, first.id);

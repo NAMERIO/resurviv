@@ -1102,7 +1102,7 @@ export class ShopMenu {
         const ms = Math.ceil((target - now) / 1000) * 1000;
         const day = 86400000;
         const days = Math.floor(ms / day);
-        const time = (days ? days + "d " : "") + this.formatCountdown(ms % day);
+        const time = (days ? `${days}d ` : "") + this.formatCountdown(ms % day);
         $("#vault-melee-timer").text(
             (weekly ? "Next weekly release in " : "Next batch in ") + time,
         );

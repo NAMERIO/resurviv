@@ -99,7 +99,7 @@ async function run() {
         assert.equal(await reserveMarketItem(tx, seller, first.id, base), null);
         Config.battlePassEndDate = ended;
         assert(canListProgressiveOutfit(base, 0));
-        assert(!canListProgressiveOutfit(base + "Stage2", 1500));
+        assert(!canListProgressiveOutfit(`${base}Stage2`, 1500));
         await tx
             .insert(market)
             .values({ ...(await reserve()), price: 100, createdAt: old });
