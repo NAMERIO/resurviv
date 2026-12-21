@@ -5261,7 +5261,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         noDropOnDeath: true,
         moveEmitter: "silverParticle",
         lore: "Season 1 clan winner",
-        rarity: 5,
+        rarity: Rarity.Legendary,
         skinImg: {
             baseTint: 0xffffff,
             baseSprite: "player-base-outfitSzn1-2ndPlace.img",
@@ -5284,7 +5284,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         noDropOnDeath: true,
         lore: "Season 1 clan winner",
         moveEmitter: "bronzeParticle",
-        rarity: 5,
+        rarity: Rarity.Legendary,
         skinImg: {
             baseTint: 0xffffff,
             baseSprite: "player-base-outfitSzn1-3rdPlace.img",
