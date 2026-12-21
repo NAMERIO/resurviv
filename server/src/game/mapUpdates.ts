@@ -24,20 +24,29 @@ function scores(game: Game) {
     for (const player of game.playerBarn.matchPlayers) {
         if (player.spectatorOnly) continue;
         // Guests sharing a network must remain separate. Never send account keys.
-        const key = player.userId ? player.getMatchParticipantKey() : "guest:" + player.matchDataId;
+        const key = player.userId
+            ? player.getMatchParticipantKey()
+            : `guest:${player.matchDataId}`;
         const row = rows.get(key) ?? {
-            name: player.name, kills: 0, deaths: 0, damageDealt: 0, damageTaken: 0,
+            name: player.name,
+            kills: 0,
+            deaths: 0,
+            damageDealt: 0,
+            damageTaken: 0,
         };
         row.name = player.name;
         // Non-BR reconnects already inherit the previous kill count.
-        row.kills = !player.userId ? player.killedIds.length :
-            br ? row.kills + player.kills : Math.max(row.kills, player.kills);
+        row.kills = !player.userId
+            ? player.killedIds.length
+            : br
+              ? row.kills + player.kills
+              : Math.max(row.kills, player.kills);
         row.deaths += player.mapDeaths;
         row.damageDealt += player.damageDealt;
         row.damageTaken += player.damageTaken;
         rows.set(key, row);
     }
-    msg.rows = Array.from(rows.values(), row => ({
+    msg.rows = Array.from(rows.values(), (row) => ({
         ...row,
         damageDealt: Math.round(row.damageDealt),
         damageTaken: Math.round(row.damageTaken),
@@ -59,8 +68,10 @@ export class MapUpdates {
         this.finished = game.over;
 
         // Avoid disclosing hidden roles or revealing the identity of seekers.
-        const board = game.miniGame === "among_us" || game.miniGame === "hide_and_seek"
-            ? null : scores(game);
+        const board =
+            game.miniGame === "among_us" || game.miniGame === "hide_and_seek"
+                ? null
+                : scores(game);
         const key = JSON.stringify(board);
         if (key !== this.lastScores) {
             this.lastScores = key;
@@ -71,9 +82,11 @@ export class MapUpdates {
             if (player.disconnected) continue;
             if (board && !this.delivered.has(player)) {
                 if (!packet) {
-                    const stream = new net.MsgStream(new ArrayBuffer(
-                        9 + board.rows.length * (net.Constants.PlayerNameMaxLen + 12),
-                    ));
+                    const stream = new net.MsgStream(
+                        new ArrayBuffer(
+                            9 + board.rows.length * (net.Constants.PlayerNameMaxLen + 12),
+                        ),
+                    );
                     stream.serializeMsg(net.MsgType.MapScores, board);
                     packet = stream.getBuffer();
                 }
@@ -85,7 +98,8 @@ export class MapUpdates {
             const signature = JSON.stringify(msg);
             if (this.personal.get(player) === signature) continue;
             this.personal.set(player, signature);
-            const bytes = 4 + msg.entries.reduce((n, entry) => n + entry.id.length + 6, 0);
+            const bytes =
+                4 + msg.entries.reduce((n, entry) => n + entry.id.length + 6, 0);
             player.sendMsg(net.MsgType.MapQuests, msg, bytes);
         }
     }

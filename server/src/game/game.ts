@@ -1,4 +1,3 @@
-import { MapUpdates } from "./mapUpdates";
 import fs from "node:fs";
 import path from "node:path";
 import type { AmongUsRole } from "../../../shared/defs/amongUsRoleDefs";
@@ -54,6 +53,7 @@ import { Grid } from "./grid";
 import { GunGameManager } from "./gunGameManager";
 import { KingOfTheHillManager } from "./kingOfTheHillManager";
 import { GameMap } from "./map";
+import { MapUpdates } from "./mapUpdates";
 import { AirdropBarn } from "./objects/airdrop";
 import { BulletBarn } from "./objects/bullet";
 import { DeadBodyBarn } from "./objects/deadBody";

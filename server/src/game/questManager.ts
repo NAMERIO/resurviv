@@ -1,10 +1,10 @@
-import { MapQuestsMsg } from "../../../shared/net/net";
 import { GameObjectDefs } from "../../../shared/defs/gameObjectDefs";
 import { type QuestDef, QuestDefs } from "../../../shared/defs/gameObjects/questDefs";
 import { isSideQuestType } from "../../../shared/defs/gameObjects/sideQuestDefs";
 import { MapObjectDefs } from "../../../shared/defs/mapObjectDefs";
 import type { ObstacleDef } from "../../../shared/defs/mapObjectsTyping";
 import { TeamModeToString } from "../../../shared/defs/types/misc";
+import { MapQuestsMsg } from "../../../shared/net/net";
 import type { Game } from "./game";
 import type { Player } from "./objects/player";
 
@@ -61,8 +61,10 @@ export class QuestManager {
             const def = QuestDefs[quest.id];
             if (!def) continue;
             // Survival is credited once by trackGameOverQuests at the end.
-            const value = def.event === "survived" && !this.gameOverFlushed
-                ? this.player.timeAlive : quest.delta;
+            const value =
+                def.event === "survived" && !this.gameOverFlushed
+                    ? this.player.timeAlive
+                    : quest.delta;
             msg.entries.push({
                 id: quest.id,
                 delta: Math.round(value),

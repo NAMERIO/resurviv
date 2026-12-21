@@ -4808,8 +4808,11 @@ export class Game {
             case net.MsgType.MapScores: {
                 const msg = new net.MapScoresMsg();
                 msg.deserialize(stream);
-                const title = msg.firstTo ? `Round ${msg.round} · First to ${msg.firstTo}`
-                    : msg.total ? `Round ${msg.round} of ${msg.total}` : "Match Stats";
+                const title = msg.firstTo
+                    ? `Round ${msg.round} · First to ${msg.firstTo}`
+                    : msg.total
+                      ? `Round ${msg.round} of ${msg.total}`
+                      : "Match Stats";
                 this.m_uiManager.mapScores.update(title, msg.rows);
                 break;
             }

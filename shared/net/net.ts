@@ -482,7 +482,7 @@ export class MapScoresMsg implements AbstractMsg {
         s.writeUint16(this.round);
         s.writeUint16(this.total);
         s.writeUint16(this.firstTo);
-        s.writeArray(this.rows, 16, row => {
+        s.writeArray(this.rows, 16, (row) => {
             s.writeString(row.name, Constants.PlayerNameMaxLen);
             s.writeUint16(row.kills);
             s.writeUint16(row.deaths);
@@ -511,7 +511,7 @@ export class MapQuestsMsg implements AbstractMsg {
 
     serialize(s: BitStream) {
         s.writeUint16(this.kills);
-        s.writeArray(this.entries, 8, entry => {
+        s.writeArray(this.entries, 8, (entry) => {
             s.writeString(entry.id);
             s.writeUint32(entry.delta);
             s.writeUint8(Number(entry.reset));

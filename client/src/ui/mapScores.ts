@@ -30,12 +30,18 @@ export function createMapScores() {
         if (root.hidden || view.hidden) return;
         title.textContent = heading;
         const fragment = document.createDocumentFragment();
-        for (const player of [...rows].sort((a,b) =>
-            b.kills - a.kills || a.deaths - b.deaths || b.damageDealt - a.damageDealt
+        for (const player of [...rows].sort(
+            (a, b) =>
+                b.kills - a.kills || a.deaths - b.deaths || b.damageDealt - a.damageDealt,
         )) {
             const row = document.createElement("tr");
-            for (const value of [player.name, player.kills, player.deaths,
-                Math.round(player.damageDealt), Math.round(player.damageTaken)]) {
+            for (const value of [
+                player.name,
+                player.kills,
+                player.deaths,
+                Math.round(player.damageDealt),
+                Math.round(player.damageTaken),
+            ]) {
                 row.insertCell().textContent = String(value);
             }
             fragment.append(row);
@@ -50,9 +56,17 @@ export function createMapScores() {
     }
     buttons[0]!.onclick = () => select(false);
     buttons[1]!.onclick = () => select(true);
-    for (const event of ["mousedown", "mouseup", "pointerdown", "pointerup",
-        "click", "touchstart", "touchend", "wheel"]) {
-        root.addEventListener(event, e => e.stopPropagation());
+    for (const event of [
+        "mousedown",
+        "mouseup",
+        "pointerdown",
+        "pointerup",
+        "click",
+        "touchstart",
+        "touchend",
+        "wheel",
+    ]) {
+        root.addEventListener(event, (e) => e.stopPropagation());
     }
     document.getElementById("big-map")!.append(root);
     return {
@@ -67,6 +81,8 @@ export function createMapScores() {
             root.hidden = !opened || !rows.length;
             render();
         },
-        destroy() { root.remove(); },
+        destroy() {
+            root.remove();
+        },
     };
 }

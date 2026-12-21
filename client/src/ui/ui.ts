@@ -1,4 +1,3 @@
-import { createMapScores } from "./mapScores";
 import $ from "jquery";
 import * as PIXI from "pixi.js-legacy";
 import { GunGameWeapons } from "../../../shared/deathmatch/gunGame";
@@ -50,6 +49,7 @@ import type { Player, PlayerBarn } from "../objects/player";
 import type { Renderer } from "../renderer";
 import { SDK } from "../sdk/sdk";
 import type { Localization } from "./localization";
+import { createMapScores } from "./mapScores";
 import { PieTimer } from "./pieTimer";
 import type { Touch } from "./touch";
 import type { UiManager2 } from "./ui2";
