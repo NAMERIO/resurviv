@@ -31,6 +31,33 @@ export const passUtil = {
             nextLevelXp: passUtil.getPassLevelXp(passType, level),
         };
     },
+    getPassOverflowProgress: function (passType: string, level: number, xp: number) {
+        const reward = PassDefs[passType]?.overflowReward;
+        if (!reward || reward.xp <= 0 || level < passMaxLevel) {
+            return null;
+        }
+        return {
+            xp: xp % reward.xp,
+            targetXp: reward.xp,
+            gp: reward.gp,
+            completed: Math.floor(xp / reward.xp),
+        };
+    },
+    getPassOverflowGp: function (
+        passType: string,
+        oldTotalXp: number,
+        newTotalXp: number,
+    ) {
+        const reward = PassDefs[passType]?.overflowReward;
+        if (!reward) return 0;
+        const getCompleted = (totalXp: number) => {
+            const { level, xp } = passUtil.getPassLevelAndXp(passType, totalXp);
+            return passUtil.getPassOverflowProgress(passType, level, xp)?.completed ?? 0;
+        };
+        return (
+            Math.max(0, getCompleted(newTotalXp) - getCompleted(oldTotalXp)) * reward.gp
+        );
+    },
     timeUntilQuestRefresh: function (timeAcquired: number) {
         const interval = 5 * 60 * 60 * 1000;
         const offset = 25200000;

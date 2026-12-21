@@ -5,6 +5,10 @@ export interface PassDef {
     premiumItems?: PassRewardDef[];
     premiumPrice?: number;
     unlockAllPrice?: number;
+    overflowReward?: {
+        xp: number;
+        gp: number;
+    };
 }
 
 export type PassRewardDef =
@@ -675,6 +679,10 @@ export const PassDefs: Record<string, PassDef> = {
         type: "pass",
         premiumPrice: 1500,
         unlockAllPrice: 10000,
+        overflowReward: {
+            xp: 100,
+            gp: 150,
+        },
         xp: [
             50, 50, 50, 50, 50, 50, 50, 50, 75, 75, 75, 75, 75, 75, 100, 100, 100, 125,
             125, 150, 75, 75, 75,

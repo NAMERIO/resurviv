@@ -185,6 +185,53 @@ function createPassXpTooltip(
     );
 }
 
+function createPassOverflowTooltip(passType: string, passLevel: number, passXp: number) {
+    const overflow = passUtil.getPassOverflowProgress(passType, passLevel, passXp);
+    const reward = PassDefs[passType]?.overflowReward;
+    const remainingXp = overflow
+        ? overflow.targetXp - overflow.xp
+        : getXpToReachPassLevel(
+              passType,
+              Math.max(1, passLevel),
+              passXp,
+              passUtil.getPassMaxLevel(),
+          ) + (reward?.xp ?? 0);
+    return $("<div/>", {
+        class: "pass-xp-tooltip",
+        "aria-hidden": "true",
+    }).append(
+        $("<div/>", {
+            class: "pass-xp-tooltip-value pass-overflow-xp",
+            text: `${Math.ceil(remainingXp).toLocaleString()} XP`,
+        }),
+        $("<div/>", {
+            class: "pass-xp-tooltip-label",
+            text: `to next ${reward?.gp ?? 0} GP`,
+        }),
+    );
+}
+
+function getPassHeaderProgress(
+    passType: string,
+    level: number,
+    xp: number,
+    levelXp: number,
+) {
+    const overflow = passUtil.getPassOverflowProgress(passType, level, xp);
+    if (overflow) {
+        return {
+            current: overflow.xp,
+            target: overflow.targetXp,
+            pct: (overflow.xp / overflow.targetXp) * 100,
+        };
+    }
+    return {
+        current: xp,
+        target: levelXp,
+        pct: level >= passUtil.getPassMaxLevel() ? 100 : (xp / levelXp) * 100,
+    };
+}
+
 function hasPremiumPassUnlock(passData: unknown) {
     const unlocks = (passData as { unlocks?: Record<string, boolean> }).unlocks;
     return !!unlocks?.[premiumPassUnlockType];
@@ -506,14 +553,16 @@ export class Pass {
         const passNameText = formatPassName(this.localization.translate(pass.type));
         $("#pass-name-text").html(passNameText);
         $("#pass-progress-level").html(this.pass.currentLevel);
-        $("#pass-progress-xp-current").html(this.pass.currentXp);
-        $("#pass-progress-xp-target").html(this.pass.levelXp);
-        const pct =
-            this.pass.currentLevel >= passUtil.getPassMaxLevel()
-                ? 100
-                : (this.pass.currentXp / this.pass.levelXp) * 100;
+        const headerProgress = getPassHeaderProgress(
+            pass.type,
+            this.pass.currentLevel,
+            this.pass.currentXp,
+            this.pass.levelXp,
+        );
+        $("#pass-progress-xp-current").html(Math.round(headerProgress.current));
+        $("#pass-progress-xp-target").html(headerProgress.target);
         $("#pass-progress-bar-fill").css({
-            width: `${pct}%`,
+            width: `${headerProgress.pct}%`,
         });
         this.populatePassItems({
             autoScroll: !this.loaded,
@@ -749,6 +798,7 @@ export class Pass {
             passType,
             items: passDef.items.map(serializeReward),
             premiumItems: passDef.premiumItems?.map(serializeReward) ?? [],
+            overflowReward: passDef.overflowReward ?? null,
         });
     }
 
@@ -836,7 +886,8 @@ export class Pass {
         ].sort((a, b) => a - b);
         const highestRewardLevel = trackLevels.at(-1) ?? 1;
         const passItemCount = trackLevels.length;
-        const trackWidth = getPassTrackWidth(passItemCount);
+        const overflowReward = passDef.overflowReward;
+        const trackWidth = getPassTrackWidth(passItemCount + (overflowReward ? 1 : 0));
         $("#pass-items-wrapper .pass-basic-items").css("width", `${trackWidth}px`);
         $("#pass-items-wrapper .pass-premium-items").css("width", `${trackWidth}px`);
         $("#pass-items-wrapper .pass-progress").css("width", `${trackWidth}px`);
@@ -942,6 +993,33 @@ export class Pass {
                     ),
                 ),
             );
+        }
+        if (overflowReward) {
+            const overflowActive = passLevel >= passUtil.getPassMaxLevel();
+            basicPassItems.append(
+                $("<div/>", {
+                    class: `pass-track-item pass-overflow-item golden ${overflowActive ? "unlocked" : "locked"}`,
+                    "aria-label": `${overflowReward.gp} GP - every ${overflowReward.xp} XP after Level ${passUtil.getPassMaxLevel()}`,
+                }).append(
+                    createGoldPotatoReward(overflowReward.gp),
+                    $("<div/>", { class: "pass-overflow-bar" }).append(
+                        $("<div/>", { class: "pass-overflow-bar-fill" }),
+                    ),
+                    $("<div/>", {
+                        class: `pass-overflow-badge ${overflowActive ? "passed" : ""}`,
+                        text: "\u221E",
+                    }).append(
+                        createPassOverflowTooltip(this.pass.data.type, passLevel, passXp),
+                    ),
+                ),
+            );
+            premiumPassItems.append(
+                $("<div/>", {
+                    class: "pass-track-item pass-overflow-spacer",
+                    "aria-hidden": "true",
+                }),
+            );
+            this.updatePassTrackProgress(passLevel, passXp, highestRewardLevel);
         }
         if (options.autoScroll ?? true) {
             scrollPassTrackToLevel(passLevel, passDef.items);
@@ -1121,6 +1199,12 @@ export class Pass {
             (reward) => reward.level > currentPassProgress,
         );
         let rewardProgress = 0;
+        const overflow = passUtil.getPassOverflowProgress(
+            this.pass.data.type,
+            passLevel,
+            currentXp,
+        );
+        const columnCount = rewardItems.length + (passDef.overflowReward ? 1 : 0);
 
         if (rewardItems.length > 0) {
             if (lastRewardIdx < 0) {
@@ -1150,14 +1234,34 @@ export class Pass {
                 rewardProgress = lastRewardIdx + 0.5 + betweenRewards;
             }
         }
+        if (overflow && rewardItems.length > 0) {
+            rewardProgress = rewardItems.length - 0.5 + overflow.xp / overflow.targetXp;
+        }
         const passPercent = math.clamp(
-            rewardItems.length > 0 ? (rewardProgress / rewardItems.length) * 100 : 0,
+            columnCount > 0 ? (rewardProgress / columnCount) * 100 : 0,
             0,
             100,
         );
         $("#start-menu #pass-items-wrapper .pass-progress-bar-fill").css({
             width: `${passPercent}%`,
         });
+        if (passDef.overflowReward) {
+            const overflowPct = overflow ? (overflow.xp / overflow.targetXp) * 100 : 0;
+            $("#start-menu .pass-overflow-bar-fill").css({
+                width: `${overflowPct}%`,
+            });
+            const remainingXp = overflow
+                ? overflow.targetXp - overflow.xp
+                : getXpToReachPassLevel(
+                      this.pass.data.type,
+                      Math.max(1, passLevel),
+                      currentXp,
+                      passUtil.getPassMaxLevel(),
+                  ) + passDef.overflowReward.xp;
+            $("#start-menu .pass-overflow-xp").text(
+                `${Math.ceil(remainingXp).toLocaleString()} XP`,
+            );
+        }
     }
 
     onRequest(account: Account) {
@@ -1527,14 +1631,16 @@ export class Pass {
                 activeAnimStep.targetXp,
             );
             this.pass.levelXp = activeAnimStep.levelXp;
-            const passProgressPct =
-                this.pass.currentLevel >= passUtil.getPassMaxLevel()
-                    ? 100
-                    : (this.pass.currentXp / activeAnimStep.levelXp) * 100;
-            $("#pass-progress-xp-current").html(Math.round(this.pass.currentXp));
-            $("#pass-progress-xp-target").html(this.pass.levelXp);
+            const headerProgress = getPassHeaderProgress(
+                this.pass.data.type,
+                this.pass.currentLevel,
+                this.pass.currentXp,
+                activeAnimStep.levelXp,
+            );
+            $("#pass-progress-xp-current").html(Math.round(headerProgress.current));
+            $("#pass-progress-xp-target").html(headerProgress.target);
             $("#pass-progress-bar-fill").css({
-                width: `${passProgressPct}%`,
+                width: `${headerProgress.pct}%`,
             });
             this.updatePassTrackProgress(this.pass.currentLevel, this.pass.currentXp);
             if (passAnimT >= 1) {

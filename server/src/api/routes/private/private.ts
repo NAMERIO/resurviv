@@ -1330,13 +1330,14 @@ export const PrivateRouter = new Hono<Context>()
                     .concat(premiumUnlockedRewards)
                     .flatMap((reward) => ("item" in reward ? [reward.item] : []))
                     .filter((item) => !!GameObjectDefs[item]);
-                const passGpGain = unlockedRewards
-                    .concat(premiumUnlockedRewards)
-                    .reduce(
-                        (total, reward) =>
-                            total + ("gp" in reward ? (reward.gp ?? 0) : 0),
-                        0,
-                    );
+                const passGpGain =
+                    unlockedRewards
+                        .concat(premiumUnlockedRewards)
+                        .reduce(
+                            (total, reward) =>
+                                total + ("gp" in reward ? (reward.gp ?? 0) : 0),
+                            0,
+                        ) + passUtil.getPassOverflowGp(passType, oldTotalXp, newTotalXp);
 
                 const filteredRewardItems = await filterProgressiveRewards(
                     tx,
