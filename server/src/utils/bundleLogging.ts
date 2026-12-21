@@ -48,10 +48,10 @@ const bundleThemes: Record<
         accent: "#eb53ff",
     },
     legendary: {
-        color: "#8a3f1f",
-        dark: "#51200f",
-        border: "#ff7a45",
-        accent: "#ffac7a",
+        color: "#6b4700",
+        dark: "#3d2800",
+        border: "#e9a523",
+        accent: "#ffd166",
     },
     mythic: {
         color: "#6f0000",

@@ -3972,6 +3972,20 @@ const SkinDefs: Record<string, MeleeDef> = {
             sprite: "loot-melee-barbell-ikou.img",
         },
     }),
+    trenched_copper: defineMeleeSkin("bayonet", {
+        name: "Copper Valor",
+        lore: "Forged in the trenches.",
+        rarity: Rarity.Epic,
+        noPotatoSwap: false,
+        anim: { deployAnims: [], idleAnims: [] },
+        lootImg: { sprite: "loot-melee-trenched-copper.img" },
+        worldImg: {
+            sprite: "loot-melee-trenched-copper.img",
+            pos: { x: -0.5, y: -32.5 },
+            rot: 0.785,
+            scale: { x: 0.35, y: 0.35 },
+        },
+    }),
 };
 
 export const MeleeDefs: Record<string, MeleeDef> = { ...BaseDefs, ...SkinDefs };

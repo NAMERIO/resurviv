@@ -41,6 +41,7 @@ const _allowedStreaks = [
     "streak_samurai",
     "streak_specter",
     "streak_vanish",
+    "streak_shaped_glass",
 ];
 // const _allowedGunSkins = [
 //     "mosin_gilded",
@@ -622,6 +623,7 @@ const _allowedOutfits = [
     // "outfitGojo",
     // "outfitChrollo",
     // "outfitGon",
+    "outfitHisoka",
     // "outfitMeruem",
     // "outfitBlueEnforcer",
     // "outfitJinglyJester",

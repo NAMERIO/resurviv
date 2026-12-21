@@ -31,6 +31,12 @@ function getColorValue(val: (() => number) | number) {
     return val instanceof Function ? val() : val;
 }
 
+const highRollerFaces = [
+    "part-high-roller-spade.img",
+    "part-high-roller-heart.img",
+    "part-high-roller-club.img",
+    "part-high-roller-diamond.img",
+];
 export class Particle {
     active = false;
     ticker = 0;
@@ -61,6 +67,7 @@ export class Particle {
     alphaInEnd!: number;
 
     emitterIdx!: number;
+    cardIndex = 0;
     valueAdjust!: number;
 
     constructor() {
@@ -112,6 +119,7 @@ export class Particle {
         this.alphaInStart = this.alphaIn ? getRangeValue(def.alphaIn?.start!) : 0;
         this.alphaInEnd = this.alphaIn ? getRangeValue(def.alphaIn?.end!) : 0;
         this.emitterIdx = -1;
+        this.cardIndex = 0;
         const tex = Array.isArray(def.image)
             ? def.image[Math.floor(Math.random() * def.image.length)]
             : def.image;
@@ -331,6 +339,27 @@ export class ParticleBarn {
         return emitter;
     }
 
+    private dealCard(card: Particle, emitter: Emitter) {
+        const side = emitter.spawnCount % 2 === 0 ? -1 : 1;
+        card.cardIndex = emitter.spawnCount % highRollerFaces.length;
+        card.pos.x += side * 0.59;
+        card.pos.y += 0.81;
+        card.vel.x = side * 2.32;
+        card.vel.y = 2.45;
+
+        // Flash at the outside corner as the face finishes turning.
+        const glint = this.addParticle(
+            "highRollerGlint",
+            emitter.layer,
+            v2.add(card.pos, v2.create(side * 1.13, 0.94)),
+            v2.create(side * 0.32, 0.38),
+            emitter.scale,
+            0,
+            emitter.parent,
+            emitter.zOrd + 1,
+        );
+        if (glint !== this.noopParticle) glint.setDelay(0.46);
+    }
     m_update(dt: number, camera: Camera) {
         // Update emitters
         for (let i = 0; i < this.emitters.length; i++) {
@@ -341,12 +370,29 @@ export class ParticleBarn {
                 const def = EmitterDefs[e.type];
                 while (e.nextSpawn <= 0 && e.spawnCount < def.maxCount) {
                     const rad = e.scale * e.radius;
-                    const pos = v2.add(e.pos, util.randomPointInCircle(rad));
-                    const dir = v2.rotate(e.dir, (Math.random() - 0.5) * def.angle);
+                    let origin = e.pos;
+                    let heading = e.dir;
+                    const isNeedleDrop = e.type === "needleDropNotes";
+                    const prismatic = isNeedleDrop && Math.random() < 0.04;
+
+                    if (isNeedleDrop) {
+                        const side = Math.random() < 0.5 ? -1 : 1;
+                        origin = v2.add(
+                            origin,
+                            v2.create(
+                                side * util.random(0.48, 0.86),
+                                util.random(0.65, 0.95),
+                            ),
+                        );
+                        heading = v2.create(side * 0.42, 0.9075);
+                    }
+
+                    const pos = v2.add(origin, util.randomPointInCircle(rad));
+                    const dir = v2.rotate(heading, (Math.random() - 0.5) * def.angle);
                     const vel = v2.mul(dir, getRangeValue(def.speed));
                     const rot = getRangeValue(def.rot!);
                     const particle = this.addParticle(
-                        def.particle,
+                        prismatic ? "needleDropPrismatic" : def.particle,
                         e.layer,
                         pos,
                         vel,
@@ -356,7 +402,53 @@ export class ParticleBarn {
                         e.zOrd,
                     );
                     particle.emitterIdx = i;
+                    if (prismatic) {
+                        const second = this.addParticle(
+                            "needleDropPrismatic",
+                            e.layer,
+                            v2.add(
+                                e.pos,
+                                v2.create(
+                                    heading.x > 0
+                                        ? -util.random(0.48, 0.86)
+                                        : util.random(0.48, 0.86),
+                                    util.random(0.65, 0.95),
+                                ),
+                            ),
+                            v2.create(
+                                -heading.x * util.random(1.1, 1.9),
+                                util.random(0.95, 1.4),
+                            ),
+                            e.scale,
+                            util.random(-0.22, 0.22),
+                            e.parent,
+                            e.zOrd,
+                        );
+                        second.emitterIdx = i;
+                    }
+                    if (e.type === "pinkMint" && particle !== this.noopParticle) {
+                        const side = e.spawnCount % 2 === 0 ? -1 : 1;
+                        particle.pos.x += side * 0.97;
+                        particle.pos.y += 1.13;
+                        particle.vel.x = side * util.random(0.72, 1.18);
+                        particle.vel.y = util.random(1.24, 1.57);
+                        const sugar = this.addParticle(
+                            "pinkMintSugar",
+                            e.layer,
+                            v2.add(particle.pos, v2.create(-side * 0.35, 0.19)),
+                            v2.create(-side * 0.52, 1.12),
+                            e.scale,
+                            0,
+                            e.parent,
+                            e.zOrd + 1,
+                        );
+                        if (sugar !== this.noopParticle) sugar.setDelay(0.16);
+                    }
                     let rate = getRangeValue(def.rate);
+                    if (e.type === "highRollerDeal") {
+                        if (e.spawnCount % 2 === 0) rate = 0.13;
+                        if (particle !== this.noopParticle) this.dealCard(particle, e);
+                    }
                     if (def.maxRate) {
                         const w = math.easeInExpo(
                             math.min(1, e.ticker / def.maxElapsed!),
@@ -435,6 +527,7 @@ export class ParticleBarn {
                 } else {
                     p.sprite.scale.set(scale, scale);
                 }
+                if (p.def === ParticleDefs.highRollerDeal) flipCard(p, t);
                 p.sprite.rotation = p.rot;
                 p.sprite.alpha = alpha;
                 p.sprite.visible = true;
@@ -861,6 +954,17 @@ function createStim(overrides: DeepPartial<ParticleDef>): ParticleDef {
     return util.mergeDeep(baseDef, overrides);
 }
 
+function flipCard(card: Particle, t: number) {
+    // Switch to the face edge-on, keeping a thin edge visible during the flip.
+    const flip = Math.cos(Math.PI * math.clamp((t - 0.08) / 0.32, 0, 1));
+    if (flip <= 0) {
+        const face = PIXI.Texture.from(highRollerFaces[card.cardIndex]);
+        if (card.sprite.texture !== face) card.sprite.texture = face;
+    }
+    card.sprite.scale.x *= Math.max(0.085, Math.abs(flip));
+    const side = card.cardIndex % 2 === 0 ? -1 : 1;
+    card.rot = side * (0.08 + 0.43 * (1 - (1 - t) ** 4));
+}
 function createSkinTrail(overrides: DeepPartial<ParticleDef>): ParticleDef {
     const baseDef: ParticleDef = {
         image: ["part-stars-scrolls-01.img", "part-stars-scrolls-02.img"],
@@ -909,6 +1013,34 @@ function createDroppedMag(image: string): ParticleDef {
 }
 
 const ParticleDefs: Record<string, ParticleDef> = {
+    needleDropNotes: createSkinTrail({
+        image: ["part-note-01.img", "part-note-02.img"],
+        color: () => util.randomItem([0xe58b50, 0xebd18a, 0xb49ad9, 0x75b9b2]),
+        life: new Range(1.45, 1.7),
+        drag: new Range(0.18, 0.28),
+        rotVel: new Range(-0.24, 0.24),
+        scale: {
+            start: new Range(0.105, 0.125),
+            end: 0.072,
+            lerp: new Range(0.25, 1),
+        },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.13) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.45, 1) },
+    }),
+    needleDropPrismatic: createSkinTrail({
+        image: ["part-needle-drop-prismatic.img"],
+        color: 0xffffff,
+        life: 1.85,
+        drag: new Range(0.18, 0.28),
+        rotVel: new Range(-0.25, 0.25),
+        scale: {
+            start: 0.13,
+            end: 0.075,
+            lerp: new Range(0.3, 1),
+        },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.55, 1) },
+    }),
     ...Object.fromEntries(
         DroppedMagSprites.map((sprite) => [
             `droppedMag:${sprite}`,
@@ -2481,6 +2613,42 @@ const ParticleDefs: Record<string, ParticleDef> = {
         color: 0x3576c8,
         ignoreValueAdjust: true,
     }),
+    highRollerDeal: createSkinTrail({
+        image: ["part-high-roller-back.img"],
+        life: 1.18,
+        drag: 2.6,
+        rotVel: 0,
+        scale: { start: 0.106, end: 0.078, lerp: new Range(0.68, 1) },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.67, 1) },
+    }),
+    highRollerGlint: createSkinTrail({
+        image: ["part-high-roller-glint.img"],
+        life: 0.34,
+        drag: 0,
+        rotVel: 0.6,
+        scale: { start: 0.078, end: 0.021, lerp: new Range(0.24, 1) },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.22) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.28, 1) },
+    }),
+    pinkMint: createSkinTrail({
+        image: ["part-pink-mint-bonbon.img"],
+        life: new Range(1.06, 1.22),
+        drag: 0.82,
+        rotVel: new Range(0.94, 1.57),
+        scale: { start: 0.093, end: 0.049, lerp: new Range(0.37, 1) },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.14) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.48, 1) },
+    }),
+    pinkMintSugar: createSkinTrail({
+        image: ["part-pink-mint-sugar.img"],
+        life: 0.67,
+        drag: 0.9,
+        rotVel: 0.6,
+        scale: { start: 0.081, end: 0.032, lerp: new Range(0.2, 1) },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.22) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.32, 1) },
+    }),
     village_ninja_trail: createSkinTrail({}),
     paladinParticle: createSkinTrail({
         image: ["part-armor-shines-01.img", "part-armor-shines-02.img"],
@@ -2502,6 +2670,9 @@ const ParticleDefs: Record<string, ParticleDef> = {
     }),
     gonParticle: createSkinTrail({
         image: ["part-armor-gon-01.img", "part-armor-gon-02.img"],
+    }),
+    hisokaParticle: createSkinTrail({
+        image: ["part-armor-hisoka-01.img", "part-armor-hisoka-02.img"],
     }),
     meruemParticle: createSkinTrail({
         image: ["part-armor-meruem-01.img", "part-armor-meruem-02.img"],
@@ -2698,6 +2869,14 @@ function createSkinTrailEmitter(overrides: DeepPartial<EmitterDef>): EmitterDef 
 }
 
 const EmitterDefs: Record<string, EmitterDef> = {
+    needleDropNotes: createSkinTrailEmitter({
+        particle: "needleDropNotes",
+        rate: new Range(0.46, 0.59),
+        radius: 0.13,
+        speed: new Range(1.15, 1.4),
+        angle: 0.65,
+        rot: new Range(-0.22, 0.22),
+    }),
     smoke_barrel: {
         particle: "explosionSmoke",
         rate: new Range(0.2, 0.3),
@@ -2821,6 +3000,22 @@ const EmitterDefs: Record<string, EmitterDef> = {
         rate: new Range(0.12, 0.22),
         speed: new Range(0.25, 0.65),
     }),
+    highRollerDeal: createSkinTrailEmitter({
+        particle: "highRollerDeal",
+        rate: new Range(1.6, 1.84),
+        radius: 0,
+        speed: new Range(0, 0),
+        angle: 0,
+        rot: 0,
+    }),
+    pinkMint: createSkinTrailEmitter({
+        particle: "pinkMint",
+        rate: new Range(0.61, 0.72),
+        radius: 0.13,
+        speed: new Range(0, 0),
+        angle: 0,
+        rot: new Range(-0.48, 0.48),
+    }),
     village_ninja_trail: createSkinTrailEmitter({}),
     paladinParticle: createSkinTrailEmitter({
         particle: "paladinParticle",
@@ -2836,6 +3031,9 @@ const EmitterDefs: Record<string, EmitterDef> = {
     }),
     gonParticle: createSkinTrailEmitter({
         particle: "gonParticle",
+    }),
+    hisokaParticle: createSkinTrailEmitter({
+        particle: "hisokaParticle",
     }),
     meruemParticle: createSkinTrailEmitter({
         particle: "meruemParticle",

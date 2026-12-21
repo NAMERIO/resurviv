@@ -99,6 +99,8 @@ export interface SaveGameBody {
         findGameIp: string;
         outfit?: string;
         melee?: string;
+        matchStartedAt?: number;
+        matchEndedAt?: number;
     })[];
 }
 
