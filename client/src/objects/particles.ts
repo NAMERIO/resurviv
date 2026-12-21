@@ -31,6 +31,12 @@ function getColorValue(val: (() => number) | number) {
     return val instanceof Function ? val() : val;
 }
 
+const highRollerFaces = [
+    "part-high-roller-spade.img",
+    "part-high-roller-heart.img",
+    "part-high-roller-club.img",
+    "part-high-roller-diamond.img",
+];
 export class Particle {
     active = false;
     ticker = 0;
@@ -61,6 +67,7 @@ export class Particle {
     alphaInEnd!: number;
 
     emitterIdx!: number;
+    cardIndex = 0;
     valueAdjust!: number;
 
     constructor() {
@@ -112,6 +119,7 @@ export class Particle {
         this.alphaInStart = this.alphaIn ? getRangeValue(def.alphaIn?.start!) : 0;
         this.alphaInEnd = this.alphaIn ? getRangeValue(def.alphaIn?.end!) : 0;
         this.emitterIdx = -1;
+        this.cardIndex = 0;
         const tex = Array.isArray(def.image)
             ? def.image[Math.floor(Math.random() * def.image.length)]
             : def.image;
@@ -331,6 +339,27 @@ export class ParticleBarn {
         return emitter;
     }
 
+    private dealCard(card: Particle, emitter: Emitter) {
+        const side = emitter.spawnCount % 2 === 0 ? -1 : 1;
+        card.cardIndex = emitter.spawnCount % highRollerFaces.length;
+        card.pos.x += side * 0.59;
+        card.pos.y += 0.81;
+        card.vel.x = side * 2.32;
+        card.vel.y = 2.45;
+
+        // Flash at the outside corner as the face finishes turning.
+        const glint = this.addParticle(
+            "highRollerGlint",
+            emitter.layer,
+            v2.add(card.pos, v2.create(side * 1.13, 0.94)),
+            v2.create(side * 0.32, 0.38),
+            emitter.scale,
+            0,
+            emitter.parent,
+            emitter.zOrd + 1,
+        );
+        if (glint !== this.noopParticle) glint.setDelay(0.46);
+    }
     m_update(dt: number, camera: Camera) {
         // Update emitters
         for (let i = 0; i < this.emitters.length; i++) {
@@ -398,6 +427,10 @@ export class ParticleBarn {
                         second.emitterIdx = i;
                     }
                     let rate = getRangeValue(def.rate);
+                    if (e.type === "highRollerDeal") {
+                        if (e.spawnCount % 2 === 0) rate = 0.13;
+                        if (particle !== this.noopParticle) this.dealCard(particle, e);
+                    }
                     if (def.maxRate) {
                         const w = math.easeInExpo(
                             math.min(1, e.ticker / def.maxElapsed!),
@@ -470,6 +503,7 @@ export class ParticleBarn {
                 }
                 p.sprite.position.set(pos.x, pos.y);
                 p.sprite.scale.set(scale, scale);
+                if (p.def === ParticleDefs.highRollerDeal) flipCard(p, t);
                 p.sprite.rotation = p.rot;
                 p.sprite.alpha = alpha;
                 p.sprite.visible = true;
@@ -896,6 +930,17 @@ function createStim(overrides: DeepPartial<ParticleDef>): ParticleDef {
     return util.mergeDeep(baseDef, overrides);
 }
 
+function flipCard(card: Particle, t: number) {
+    // Switch to the face edge-on, keeping a thin edge visible during the flip.
+    const flip = Math.cos(Math.PI * math.clamp((t - 0.08) / 0.32, 0, 1));
+    if (flip <= 0) {
+        const face = PIXI.Texture.from(highRollerFaces[card.cardIndex]);
+        if (card.sprite.texture !== face) card.sprite.texture = face;
+    }
+    card.sprite.scale.x *= Math.max(0.085, Math.abs(flip));
+    const side = card.cardIndex % 2 === 0 ? -1 : 1;
+    card.rot = side * (0.08 + 0.43 * (1 - (1 - t) ** 4));
+}
 function createSkinTrail(overrides: DeepPartial<ParticleDef>): ParticleDef {
     const baseDef: ParticleDef = {
         image: ["part-stars-scrolls-01.img", "part-stars-scrolls-02.img"],
@@ -2544,6 +2589,24 @@ const ParticleDefs: Record<string, ParticleDef> = {
         color: 0x3576c8,
         ignoreValueAdjust: true,
     }),
+    highRollerDeal: createSkinTrail({
+        image: ["part-high-roller-back.img"],
+        life: 1.18,
+        drag: 2.6,
+        rotVel: 0,
+        scale: { start: 0.106, end: 0.078, lerp: new Range(0.68, 1) },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.67, 1) },
+    }),
+    highRollerGlint: createSkinTrail({
+        image: ["part-high-roller-glint.img"],
+        life: 0.34,
+        drag: 0,
+        rotVel: 0.6,
+        scale: { start: 0.078, end: 0.021, lerp: new Range(0.24, 1) },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.22) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.28, 1) },
+    }),
     village_ninja_trail: createSkinTrail({}),
     paladinParticle: createSkinTrail({
         image: ["part-armor-shines-01.img", "part-armor-shines-02.img"],
@@ -2877,6 +2940,14 @@ const EmitterDefs: Record<string, EmitterDef> = {
         particle: "poison_gas",
         rate: new Range(0.12, 0.22),
         speed: new Range(0.25, 0.65),
+    }),
+    highRollerDeal: createSkinTrailEmitter({
+        particle: "highRollerDeal",
+        rate: new Range(1.6, 1.84),
+        radius: 0,
+        speed: new Range(0, 0),
+        angle: 0,
+        rot: 0,
     }),
     village_ninja_trail: createSkinTrailEmitter({}),
     paladinParticle: createSkinTrailEmitter({
