@@ -803,6 +803,10 @@ export const PassDefs: Record<string, PassDef> = {
                 gp: 120,
             },
             {
+                level: 7,
+                item: "outfitAscendant",
+            },
+            {
                 level: 9,
                 item: "death_snow_burst",
             },

@@ -382,6 +382,11 @@ const rarityVisuals: Record<
         border: "#C61014",
         backgroundColor: "#6F0000",
     },
+    [Rarity.Legendary]: {
+        text: "#FFD166",
+        border: "#C9A227",
+        backgroundColor: "#806515",
+    },
 };
 
 export function getParameterByName<T extends string>(name: string, url?: string): T {
