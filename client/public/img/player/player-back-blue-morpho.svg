@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="148" height="148" viewBox="-74 -74 148 148">
+ <defs><clipPath id="inside"><ellipse rx="61.00982" ry="60.96296"/></clipPath></defs>
+ <g transform="rotate(-90)">
+  <ellipse rx="66.51812" ry="66.47126" fill="#1d88e3" stroke="#0f1f30" stroke-width="11.0166"/>
+  <g clip-path="url(#inside)">
+   <path d="M -65 -19 Q 0 -42 65 -19 V -66 H -65 Z" fill="#1a6cba"/>
+   <g fill="#175b9e"><path d="M -51 -23 Q -38 -48 -8 -56 L -7 -51 Q -32 -44 -47 -20 Z"/><path d="M -51 -23 Q -38 -48 -8 -56 L -7 -51 Q -32 -44 -47 -20 Z" transform="scale(-1 1)"/></g>
+   <g fill="#47a9f2"><path d="M -43 -30 Q -29 -48 -13 -51 Q -30 -44 -41 -27 Z"/><path d="M -43 -30 Q -29 -48 -13 -51 Q -30 -44 -41 -27 Z" transform="scale(-1 1)"/></g>
+  </g>
+ </g>
+</svg>

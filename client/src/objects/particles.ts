@@ -520,7 +520,13 @@ export class ParticleBarn {
                     scale = camera.m_pixels(scale);
                 }
                 p.sprite.position.set(pos.x, pos.y);
-                p.sprite.scale.set(scale, scale);
+                if (p.def === ParticleDefs.morphoButterflyParticle) {
+                    const flutter =
+                        0.78 + 0.22 * Math.cos(p.ticker * Math.PI * 12 + p.rot);
+                    p.sprite.scale.set(scale * flutter, scale);
+                } else {
+                    p.sprite.scale.set(scale, scale);
+                }
                 if (p.def === ParticleDefs.highRollerDeal) flipCard(p, t);
                 p.sprite.rotation = p.rot;
                 p.sprite.alpha = alpha;
@@ -2778,6 +2784,23 @@ const ParticleDefs: Record<string, ParticleDef> = {
         },
         ignoreValueAdjust: true,
     }),
+    morphoButterflyParticle: createSkinTrail({
+        image: [
+            "part-morpho-butterfly-01.img",
+            "part-morpho-butterfly-02.img",
+            "part-morpho-butterfly-03.img",
+        ],
+        life: new Range(1.65, 2.15),
+        drag: new Range(0.08, 0.16),
+        rotVel: new Range(Math.PI * 0.04, Math.PI * 0.12),
+        scale: {
+            start: new Range(0.17, 0.23),
+            end: new Range(0.11, 0.15),
+            lerp: new Range(0, 1),
+        },
+        alpha: { start: 0.95, end: 0, lerp: new Range(0.5, 1) },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.1) },
+    }),
     bleuMarineParisParticle: createSkinTrail({
         image: [
             "part-bleu-marine-eiffel-tower.img",
@@ -3087,6 +3110,13 @@ const EmitterDefs: Record<string, EmitterDef> = {
     }),
     xp_mythic: createHealEmitter({
         particle: "xp_mythic",
+    }),
+    morphoButterflyParticle: createSkinTrailEmitter({
+        particle: "morphoButterflyParticle",
+        rate: new Range(0.32, 0.46),
+        radius: 1.6,
+        speed: new Range(0.35, 0.65),
+        angle: Math.PI * 1.25,
     }),
     bleuMarineParisParticle: createSkinTrailEmitter({
         particle: "bleuMarineParisParticle",
