@@ -1,6 +1,6 @@
-import { OutfitDefs } from "../../../shared/defs/gameObjects/outfitDefs";
 import $ from "jquery";
 import { GameObjectDefs } from "../../../shared/defs/gameObjectDefs";
+import { OutfitDefs } from "../../../shared/defs/gameObjects/outfitDefs";
 import { Rarity } from "../../../shared/gameConfig";
 import type {
     AuctionListing,
@@ -649,14 +649,18 @@ export class ShopMenu {
 
     ownsProgressiveItem(type: string) {
         if (!OutfitDefs[type]?.progressive) return false;
-        return this.account.items.some(item => OutfitDefs[item.type]?.progressive?.baseOutfit === type) ||
-            this.account.userMarketListings.some(row => row.itemType === type) ||
-            this.account.userAuctionListings.some(row => row.itemType === type);
+        return (
+            this.account.items.some(
+                (item) => OutfitDefs[item.type]?.progressive?.baseOutfit === type,
+            ) ||
+            this.account.userMarketListings.some((row) => row.itemType === type) ||
+            this.account.userAuctionListings.some((row) => row.itemType === type)
+        );
     }
 
     buildMarketBuyListings() {
         return this.account.marketListings
-            .filter(row => !this.ownsProgressiveItem(row.itemType))
+            .filter((row) => !this.ownsProgressiveItem(row.itemType))
             .filter((listing) => getMarketPriceBounds(listing.itemType) !== null)
             .map((listing) => {
                 const def = GameObjectDefs[listing.itemType] as any;
@@ -770,7 +774,10 @@ export class ShopMenu {
                     progressiveSellable?: boolean;
                     progressiveKills?: number;
                 };
-                if (progressive && (progressive.stage !== 1 || !state.progressiveSellable)) {
+                if (
+                    progressive &&
+                    (progressive.stage !== 1 || !state.progressiveSellable)
+                ) {
                     return null;
                 }
                 const def = GameObjectDefs[item.type] as any;
@@ -800,9 +807,13 @@ export class ShopMenu {
                     kills: item.kills,
                     wins: item.wins,
                     holders: item.holders,
-                    styleCount: progressive ? this.account.items.filter(
-                        owned => OutfitDefs[owned.type]?.progressive?.baseOutfit === item.type,
-                    ).length : undefined,
+                    styleCount: progressive
+                        ? this.account.items.filter(
+                              (owned) =>
+                                  OutfitDefs[owned.type]?.progressive?.baseOutfit ===
+                                  item.type,
+                          ).length
+                        : undefined,
                     progressiveKills: state.progressiveKills,
                     owned: true,
                     action: "sell_or_auction",
@@ -825,7 +836,7 @@ export class ShopMenu {
             })
             .filter((item): item is AuctionViewListing => item !== null);
         const publicAuctions = this.account.auctionListings
-            .filter(row => !this.ownsProgressiveItem(row.itemType))
+            .filter((row) => !this.ownsProgressiveItem(row.itemType))
             .filter((auction) => getAuctionPriceBounds(auction.itemType) !== null)
             .filter((auction) => auction.sellerSlug !== this.account.profile.slug)
             .map((auction) => this.mapAuctionToViewListing(auction, "bid"))
@@ -1039,7 +1050,8 @@ export class ShopMenu {
         $("#vault-melee-batches")
             .prop("hidden", false)
             .attr("aria-label", `Batch ${melee.batch} of 3 released`)
-            .children().each((i, dot) => {
+            .children()
+            .each((i, dot) => {
                 $(dot).toggleClass("released", i < melee.batch);
             });
         $("#vault-melee-stock").text(
@@ -1079,7 +1091,9 @@ export class ShopMenu {
         if (!melee) return;
         const now = Date.now();
         const weekly = melee.purchased || melee.nextBatchAt == null;
-        const target = weekly ? melee.refreshesAt : (melee.nextBatchAt ?? melee.refreshesAt);
+        const target = weekly
+            ? melee.refreshesAt
+            : (melee.nextBatchAt ?? melee.refreshesAt);
         if (now >= target) {
             $("#vault-melee-timer").text("Refreshing stock...");
             if (now >= melee.refreshesAt) $("#vault-melee-buy").prop("disabled", true);
@@ -1098,7 +1112,8 @@ export class ShopMenu {
         this.renderWeeklyWheel();
         this.updateWeeklyMeleeTimer();
 
-        if (!this.account.loggedIn || this.weeklyWheelSpinning || this.weeklyMeleeBuying) return;
+        if (!this.account.loggedIn || this.weeklyWheelSpinning || this.weeklyMeleeBuying)
+            return;
         const now = Date.now();
         const melee = this.account.weeklyMelee;
         const deadline = Math.min(
@@ -1109,8 +1124,12 @@ export class ShopMenu {
         const due = now >= deadline;
         const watching = this.activeTab === "vault" && melee && melee.remainingStock > 0;
         if (!due && !watching) return;
-        if (now < this.nextVaultCheckAt || this.marketRefreshInFlight ||
-            now < this.marketRefreshCooldownUntil) return;
+        if (
+            now < this.nextVaultCheckAt ||
+            this.marketRefreshInFlight ||
+            now < this.marketRefreshCooldownUntil
+        )
+            return;
         this.nextVaultCheckAt = due ? now + 4000 : Math.min(deadline, now + 30000);
         this.refreshMarket();
     }
@@ -1606,14 +1625,24 @@ export class ShopMenu {
     addStyleCount(image: JQuery, item: Listing | AuctionViewListing) {
         if (!item.styleCount) return;
         image.attr("title", `${item.progressiveKills ?? 0} eliminations`);
-        image.append($("<span/>", {
-            text: `${item.styleCount} style${item.styleCount === 1 ? "" : "s"}`,
-            css: {
-                position: "absolute", bottom: "2px", left: "2px", right: "2px",
-                background: "rgba(0,0,0,0.78)", color: "#fff", fontSize: "12px",
-                textAlign: "center", lineHeight: "17px", pointerEvents: "none", zIndex: 5,
-            },
-        }));
+        image.append(
+            $("<span/>", {
+                text: `${item.styleCount} style${item.styleCount === 1 ? "" : "s"}`,
+                css: {
+                    position: "absolute",
+                    bottom: "2px",
+                    left: "2px",
+                    right: "2px",
+                    background: "rgba(0,0,0,0.78)",
+                    color: "#fff",
+                    fontSize: "12px",
+                    textAlign: "center",
+                    lineHeight: "17px",
+                    pointerEvents: "none",
+                    zIndex: 5,
+                },
+            }),
+        );
     }
 
     buildMarketItem(item: Listing) {

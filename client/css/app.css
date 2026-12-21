@@ -25428,8 +25428,7 @@ div.roulette {
 
 /* Mobile support */
 
-@media (max-width: 850px),
-  (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
   #modal-customize-wrapper > #modal-content-right-outfit-style {
     left: auto;
     right: 0;

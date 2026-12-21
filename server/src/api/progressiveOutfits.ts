@@ -1,4 +1,3 @@
-import { lockProgressiveInventory } from "./progressiveMarketplace";
 import { and, eq, sql } from "drizzle-orm";
 import { OutfitDefs } from "../../../shared/defs/gameObjects/outfitDefs";
 import { CurrentPassType as passType } from "../../../shared/defs/gameObjects/passDefs";
@@ -6,6 +5,7 @@ import { Config } from "../config";
 import type { SaveGameBody } from "../utils/types";
 import type { db } from "./db";
 import { itemsTable, progressiveOutfitProgressTable } from "./db/schema";
+import { lockProgressiveInventory } from "./progressiveMarketplace";
 
 export async function updateProgressiveOutfits(
     tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
@@ -19,17 +19,13 @@ export async function updateProgressiveOutfits(
         ([, def]) => def.progressive?.passType === passType,
     );
 
-    const bases = styles.filter(
-        ([, def]) => def.progressive?.stage === 1,
-    );
+    const bases = styles.filter(([, def]) => def.progressive?.stage === 1);
 
     if (!bases.length) return;
 
-    const userIds = [...new Set(
-        matchData.flatMap((data) =>
-            data.userId ? [data.userId] : [],
-        ),
-    )].sort();
+    const userIds = [
+        ...new Set(matchData.flatMap((data) => (data.userId ? [data.userId] : []))),
+    ].sort();
 
     for (const userId of userIds) {
         await lockProgressiveInventory(tx, userId);
@@ -61,28 +57,21 @@ export async function updateProgressiveOutfits(
             .from(itemsTable)
             .where(eq(itemsTable.userId, userId));
 
-        const ownedTypes = new Set(
-            ownedItems.map((item) => item.type),
-        );
+        const ownedTypes = new Set(ownedItems.map((item) => item.type));
 
         for (const [baseOutfit] of bases) {
             const ownsBase = ownedItems.some(
-                (item) =>
-                    item.type === baseOutfit &&
-                    item.timeAcquired <= matchStartedAt,
+                (item) => item.type === baseOutfit && item.timeAcquired <= matchStartedAt,
             );
 
             if (!ownsBase) continue;
 
             const family = styles.filter(
-                ([, def]) =>
-                    def.progressive?.baseOutfit === baseOutfit,
+                ([, def]) => def.progressive?.baseOutfit === baseOutfit,
             );
 
             const maxKills = Math.max(
-                ...family.map(
-                    ([, def]) => def.progressive!.requiredKills,
-                ),
+                ...family.map(([, def]) => def.progressive!.requiredKills),
             );
 
             const [progress] = await tx

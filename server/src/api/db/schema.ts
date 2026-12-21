@@ -677,18 +677,21 @@ export const marketListingTable = pgTable(
         itemKills: integer("item_kills").notNull().default(0),
         itemWins: integer("item_wins").notNull().default(0),
         itemHolders: integer("item_holders").notNull().default(1),
-        progressiveStyles: jsonb("progressive_styles").$type<{
-            id: string;
-            type: string;
-            maker: string;
-            kills: number;
-            wins: number;
-            holders: number;
-            timeAcquired: number;
-            source: string;
-            status: number;
-            ticketLocked: boolean;
-        }[]>(),
+        progressiveStyles:
+            jsonb("progressive_styles").$type<
+                {
+                    id: string;
+                    type: string;
+                    maker: string;
+                    kills: number;
+                    wins: number;
+                    holders: number;
+                    timeAcquired: number;
+                    source: string;
+                    status: number;
+                    ticketLocked: boolean;
+                }[]
+            >(),
         progressiveKills: integer("progressive_kills"),
         price: integer("price").notNull(),
         status: text("status").notNull().default("active"),
@@ -727,18 +730,21 @@ export const auctionListingTable = pgTable(
         itemKills: integer("item_kills").notNull().default(0),
         itemWins: integer("item_wins").notNull().default(0),
         itemHolders: integer("item_holders").notNull().default(1),
-        progressiveStyles: jsonb("progressive_styles").$type<{
-            id: string;
-            type: string;
-            maker: string;
-            kills: number;
-            wins: number;
-            holders: number;
-            timeAcquired: number;
-            source: string;
-            status: number;
-            ticketLocked: boolean;
-        }[]>(),
+        progressiveStyles:
+            jsonb("progressive_styles").$type<
+                {
+                    id: string;
+                    type: string;
+                    maker: string;
+                    kills: number;
+                    wins: number;
+                    holders: number;
+                    timeAcquired: number;
+                    source: string;
+                    status: number;
+                    ticketLocked: boolean;
+                }[]
+            >(),
         progressiveKills: integer("progressive_kills"),
         startPrice: integer("start_price").notNull(),
         highestBid: integer("highest_bid").notNull().default(0),
@@ -1284,15 +1290,14 @@ export const progressiveOutfitProgressTable = pgTable(
         kills: integer("kills").notNull().default(0),
         updatedAt: timestamp("updated_at", {
             withTimezone: true,
-        }).notNull().defaultNow(),
+        })
+            .notNull()
+            .defaultNow(),
     },
     (table) => [
         primaryKey({
             columns: [table.userId, table.baseOutfit, table.passType],
         }),
-        check(
-            "progressive_outfit_kills_check",
-            sql`${table.kills} >= 0`,
-        ),
+        check("progressive_outfit_kills_check", sql`${table.kills} >= 0`),
     ],
 );
