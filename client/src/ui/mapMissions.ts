@@ -1,10 +1,12 @@
 import { OutfitDefs } from "../../../shared/defs/gameObjects/outfitDefs";
 import { CurrentPassType, PassDefs } from "../../../shared/defs/gameObjects/passDefs";
-
 import { QuestDefs } from "../../../shared/defs/gameObjects/questDefs";
 import type { Account } from "../account";
 import type { Game } from "../game";
 import type { Localization } from "./localization";
+
+/** Dispatched on window when the server sends new in-match quest progress. */
+export const MAP_QUESTS_EVENT = "map-quest-progress";
 
 type OwnedItem = {
     type: string;
@@ -190,7 +192,7 @@ export function installMapMissions(
     // The map toggle sets display on .js-ui-map-show. No per-frame polling.
     const observer = new MutationObserver(update);
     observer.observe(panel, { attributeFilter: ["class", "hidden", "style"] });
-    window.addEventListener("map-quest-progress", update);
+    window.addEventListener(MAP_QUESTS_EVENT, update);
     new ResizeObserver(update).observe(leaderboard);
     window.addEventListener("resize", update);
     for (const event of ["pass", "items", "login"])

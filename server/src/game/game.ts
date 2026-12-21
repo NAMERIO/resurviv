@@ -192,6 +192,8 @@ export class Game {
      */
     msgsToSend = new net.MsgStream(new ArrayBuffer(4096));
     pendingStateMsgs = new Map<net.MsgType, net.Msg>();
+    /** Big map stats table and quest progress, sent outside the tick update. */
+    private readonly mapUpdates = new MapUpdates();
 
     playerBarn: PlayerBarn;
     lootBarn: LootBarn;
@@ -608,8 +610,6 @@ export class Game {
             }
         }
     }
-
-    private readonly mapUpdates = new MapUpdates();
 
     netSync() {
         if (!this.allowJoin) return;
