@@ -231,6 +231,7 @@ export class Game {
     m_lootBarn!: LootBarn;
     m_gas!: Gas;
     m_uiManager!: UiManager;
+    m_mapQuests?: net.MapQuestsMsg;
     m_ui2Manager!: UiManager2;
     m_emoteBarn!: EmoteBarn;
     m_shotBarn!: ShotBarn;
@@ -4186,6 +4187,7 @@ export class Game {
             case net.MsgType.Joined: {
                 const msg = new net.JoinedMsg();
                 msg.deserialize(stream);
+                this.m_mapQuests = undefined;
                 this.onJoin();
                 this.teamMode = msg.teamMode;
                 antiCheat.setMatch({
@@ -4801,6 +4803,21 @@ export class Game {
                 } else {
                     this.m_ui2Manager.displayPickupMessage(msg.type);
                 }
+                break;
+            }
+            case net.MsgType.MapScores: {
+                const msg = new net.MapScoresMsg();
+                msg.deserialize(stream);
+                const title = msg.firstTo ? `Round ${msg.round} · First to ${msg.firstTo}`
+                    : msg.total ? `Round ${msg.round} of ${msg.total}` : "Match Stats";
+                this.m_uiManager.mapScores.update(title, msg.rows);
+                break;
+            }
+            case net.MsgType.MapQuests: {
+                const msg = new net.MapQuestsMsg();
+                msg.deserialize(stream);
+                this.m_mapQuests = msg;
+                window.dispatchEvent(new Event("map-quest-progress"));
                 break;
             }
             case net.MsgType.UpdatePass: {

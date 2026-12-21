@@ -1,3 +1,4 @@
+import { MapUpdates } from "./mapUpdates";
 import fs from "node:fs";
 import path from "node:path";
 import type { AmongUsRole } from "../../../shared/defs/amongUsRoleDefs";
@@ -608,6 +609,8 @@ export class Game {
         }
     }
 
+    private readonly mapUpdates = new MapUpdates();
+
     netSync() {
         if (!this.allowJoin) return;
 
@@ -622,6 +625,7 @@ export class Game {
         this.objectRegister.serializeObjs();
         this.recorder?.recordTick();
         this.playerBarn.sendMsgs();
+        this.mapUpdates.send(this);
 
         this.leaderboardDirty = false;
 

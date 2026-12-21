@@ -1,3 +1,4 @@
+import { MapQuestsMsg } from "../../../shared/net/net";
 import { GameObjectDefs } from "../../../shared/defs/gameObjectDefs";
 import { type QuestDef, QuestDefs } from "../../../shared/defs/gameObjects/questDefs";
 import { isSideQuestType } from "../../../shared/defs/gameObjects/sideQuestDefs";
@@ -46,12 +47,38 @@ export class QuestManager {
         }
     }
 
+    private mapFinalEntries?: MapQuestsMsg["entries"];
+
+    // Display only. Never mutate or flush quest progress from this method.
+    mapSnapshot() {
+        const msg = new MapQuestsMsg();
+        msg.kills = this.player.kills;
+        if (this.mapFinalEntries) {
+            msg.entries = this.mapFinalEntries;
+            return msg;
+        }
+        for (const quest of this.quests) {
+            const def = QuestDefs[quest.id];
+            if (!def) continue;
+            // Survival is credited once by trackGameOverQuests at the end.
+            const value = def.event === "survived" && !this.gameOverFlushed
+                ? this.player.timeAlive : quest.delta;
+            msg.entries.push({
+                id: quest.id,
+                delta: Math.round(value),
+                reset: !!quest.reset,
+            });
+        }
+        return msg;
+    }
+
     flushProgress(winningTeamId?: number) {
         if (!this.player.userId || this.gameOverFlushed) return;
 
         this.trackGameOverQuests(winningTeamId);
 
         this.gameOverFlushed = true;
+        this.mapFinalEntries = this.mapSnapshot().entries;
 
         const progress = this.quests
             .map((quest) => ({

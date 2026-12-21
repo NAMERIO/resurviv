@@ -1,3 +1,4 @@
+import { createMapScores } from "./mapScores";
 import $ from "jquery";
 import * as PIXI from "pixi.js-legacy";
 import { GunGameWeapons } from "../../../shared/deathmatch/gunGame";
@@ -140,6 +141,7 @@ type CaptureTheFlagScoreState = {
     activeSite?: 0 | 1 | 2;
 };
 export class UiManager {
+    readonly mapScores = createMapScores();
     m_pieTimer = new PieTimer();
     zoneDeathmatchState: ZoneDeathmatchMsg | null = null;
     vehicleHud = new VehicleHud();
@@ -778,6 +780,7 @@ export class UiManager {
     }
 
     m_free() {
+        this.mapScores.destroy();
         this.gasRenderer.free();
         this.clearAmongUsTaskMapMarkers();
 
@@ -3447,6 +3450,7 @@ export class UiManager {
 
     displayMapLarge(clear?: boolean) {
         this.bigmapDisplayed = !clear && !this.bigmapDisplayed;
+        this.mapScores.setOpen(this.bigmapDisplayed);
         if (this.bigmapDisplayed) {
             this.container.alpha = 1;
         } else {

@@ -85,6 +85,7 @@ import Menu from "./ui/menu";
 import { MenuModal } from "./ui/menuModal";
 import { LoadoutDisplay } from "./ui/opponentDisplay";
 import { Pass } from "./ui/pass";
+import { installMapMissions } from "./ui/mapMissions";
 import { ProfileUi } from "./ui/profileUi";
 import type { ShopMenu } from "./ui/shopMenu";
 import { describeStartingGuns, StartingGunsPicker } from "./ui/startingGunsPicker";
@@ -399,6 +400,9 @@ export class Application {
         this.newsManager = new NewsManager(this.account, () => this.loadNews());
         this.loadoutMenu = new LoadoutMenu(this.account, this.localization, this.config);
         this.pass = new Pass(this.account, this.loadoutMenu, this.localization);
+        installMapMissions(this.account, this.localization, () =>
+            this.replay ? null : this.game,
+        );
         this.siteInfo = new SiteInfo(this.config, this.localization);
         this.loadoutMenu.showCombatLoadoutCategories =
             this.canUseCombatLoadoutCategories.bind(this);
