@@ -480,6 +480,7 @@ export const LoadoutAtlas: AtlasDef = {
         // melee weapons
         "loot/loot-melee-baton-police.svg",
         "loot/loot-melee-bayonet-rugged.svg",
+        "loot/loot-melee-trenched-copper.svg",
         "loot/loot-melee-butterfly-zero.svg",
         ...Array.from(
             { length: 24 },
