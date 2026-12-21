@@ -109,6 +109,10 @@ export const PerkProperties = {
         speedMult: 1.1,
         distanceMult: 1.1,
     },
+    shaped_glass: {
+        damageMult: 2,
+        healthMult: 0.2,
+    },
     heavy_duty: {
         spreadMult: 0.5,
         speedMult: 1.2,
@@ -1025,6 +1029,21 @@ export const PerkDefs: Record<string, PerkDef> = {
         lore: "More bullet damage, speed and range, but more spread.",
         lootImg: {
             sprite: "loot-perk-overpressure.img",
+            tint: 0xffffff,
+            border: "loot-circle-outer-03.img",
+            borderTint: 0xffffff,
+            scale: 0.275,
+        },
+        sound: {
+            pickup: "perk_pickup_01",
+        },
+    },
+    shaped_glass: {
+        name: "Shaped Glass",
+        type: "perk",
+        lore: "Deal 100% more base damage, but have only 20% of your maximum health.",
+        lootImg: {
+            sprite: "loot-perk-shaped-glass.img",
             tint: 0xffffff,
             border: "loot-circle-outer-03.img",
             borderTint: 0xffffff,

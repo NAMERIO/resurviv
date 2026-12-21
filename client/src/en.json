@@ -1190,6 +1190,8 @@
   "game-camper-desc": "Stand still for 1 second to gain +75% scope zoom, +50% bullet speed, +12% damage and -50% spread. Moving breaks it for 5 seconds.",
   "game-overpressure": "Overpressure",
   "game-overpressure-desc": "+15% bullet spread, but +10% bullet damage, speed and range.",
+  "game-shaped_glass": "Shaped Glass",
+  "game-shaped_glass-desc": "Deal 100% more base damage, but your maximum health is reduced by 80%.",
   "game-heavy_duty": "Heavy Duty Attachments",
   "game-heavy_duty-desc": "-50% spread, +20% bullet speed and thicker bullets.",
   "game-melee_runner": "Melee Runner",

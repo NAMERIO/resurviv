@@ -40,11 +40,13 @@ function advanceStill(player: any, seconds: number) {
 test("new perks are wired up", () => {
     expect(selectablePerks).toContain("camper");
     expect(selectablePerks).toContain("overpressure");
+    expect(selectablePerks).not.toContain("shaped_glass");
     expect(selectablePerks).not.toContain("heavy_duty");
     expect(RoleDefs.tank.perks).toContain("heavy_duty");
     expect(DamageStreakDefs.streak_specter.damageRequirement).toBe(400);
     expect(DamageStreakDefs.streak_vanish.damageRequirement).toBe(200);
-    for (const type of ["camper", "overpressure", "heavy_duty"]) {
+    expect(DamageStreakDefs.streak_shaped_glass.name).toBe("Shaped Glass");
+    for (const type of ["camper", "overpressure", "heavy_duty", "shaped_glass"]) {
         expect(GameObjectDefs[type]).toBeDefined();
     }
 });
@@ -83,6 +85,33 @@ test("overpressure boosts damage, speed and range", async () => {
     expect(shot.damageMult).toBeCloseTo(1.1);
     expect(shot.speedMult).toBeCloseTo(1.1);
     expect(shot.distanceMult).toBeCloseTo(1.1);
+});
+
+test("shaped glass doubles bullet damage and reduces maximum health", async () => {
+    const { game, player } = await setup();
+    player.addPerk("shaped_glass", false);
+    expect(player.maxHealth).toBeCloseTo(20);
+    expect(player.health).toBeCloseTo(20);
+    const shot = fire(game, player);
+    expect(shot.damageMult).toBeCloseTo(2);
+});
+
+test("shaped glass keeps health percentage and never heals", async () => {
+    const { player } = await setup();
+    player.health = 5;
+    player.addPerk("shaped_glass", false);
+    expect(player.health).toBeCloseTo(1);
+    player.removePerk("shaped_glass");
+    expect(player.health).toBeCloseTo(5);
+});
+
+test("shaped glass restores full health when it ends", async () => {
+    const { player } = await setup();
+    player.addPerk("shaped_glass", false);
+    player.health = 10;
+    player.removePerk("shaped_glass");
+    expect(player.maxHealth).toBeCloseTo(100);
+    expect(player.health).toBeCloseTo(50);
 });
 
 test("heavy duty speeds bullets and thickens tracers", async () => {

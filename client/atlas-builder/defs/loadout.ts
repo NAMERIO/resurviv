@@ -718,6 +718,7 @@ export const LoadoutAtlas: AtlasDef = {
         "loot/loot-perk-pyro.svg",
         "loot/loot-perk-camper.svg",
         "loot/loot-perk-overpressure.svg",
+        "loot/loot-perk-shaped-glass.svg",
         "loot/loot-perk-heavy-duty.svg",
         "loot/loot-perk-specter.svg",
         "loot/loot-perk-vanish.svg",
