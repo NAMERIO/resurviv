@@ -313,10 +313,10 @@ export class Game {
         ) {
             const teamCount =
                 this.captureTheFlagManager.enabled ||
-                    this.kingOfTheHillManager.enabled ||
-                    this.dominationManager.enabled ||
-                    this.bedWarManager.enabled ||
-                    this.plantTheBombManager.enabled
+                this.kingOfTheHillManager.enabled ||
+                this.dominationManager.enabled ||
+                this.bedWarManager.enabled ||
+                this.plantTheBombManager.enabled
                     ? 2
                     : this.map.mapDef.gameMode.factions!;
             for (let i = 1; i <= teamCount; i++) {
@@ -336,7 +336,7 @@ export class Game {
 
         let selected =
             this.aprilFoolsGunTypes[
-            util.randomInt(0, this.aprilFoolsGunTypes.length - 1)
+                util.randomInt(0, this.aprilFoolsGunTypes.length - 1)
             ];
 
         if (excludeType && selected === excludeType) {
@@ -344,7 +344,7 @@ export class Game {
             while (selected === excludeType && guard-- > 0) {
                 selected =
                     this.aprilFoolsGunTypes[
-                    util.randomInt(0, this.aprilFoolsGunTypes.length - 1)
+                        util.randomInt(0, this.aprilFoolsGunTypes.length - 1)
                     ];
             }
         }

@@ -4867,7 +4867,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
     }),
 
-     outfitHisoka: defineOutfitSkin("outfitBase", {
+    outfitHisoka: defineOutfitSkin("outfitBase", {
         name: "Hisoka Morow",
         noDropOnDeath: true,
         moveEmitter: "hisokaParticle",
@@ -4878,11 +4878,11 @@ const SkinDefs: Record<string, OutfitDef> = {
             baseTint: 0x1c1c1c,
             baseSprite: "player-base-01.img",
             aboveHand: true,
-            handTint: 0xF2E1DF,
+            handTint: 0xf2e1df,
             handSprite: "player-hands-01.img",
             footTint: 0xffffff,
             footSprite: "player-feet-01.img",
-            backpackTint: 0xC65B85,
+            backpackTint: 0xc65b85,
             backpackSprite: "player-circle-base-01.img",
             frontSpritePos: { x: -1.95, y: -0.3702 },
             frontSprite: "player-accessory-hisoka.img",
@@ -7171,10 +7171,7 @@ const SkinDefs: Record<string, OutfitDef> = {
 const ascendantKillRequirements = [0, 500, 750, 1250, 1500];
 
 for (let stage = 0; stage < 5; stage++) {
-    const outfitId =
-        stage === 0
-            ? "outfitAscendant"
-            : `outfitAscendantStage${stage + 1}`;
+    const outfitId = stage === 0 ? "outfitAscendant" : `outfitAscendantStage${stage + 1}`;
 
     SkinDefs[outfitId] = defineOutfitSkin("outfitBase", {
         name: "The Ascendant",

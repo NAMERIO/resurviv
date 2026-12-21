@@ -1,9 +1,7 @@
-import { lockProgressiveInventory, filterProgressiveRewards } from "../../progressiveMarketplace";
 import { randomInt } from "node:crypto";
 import { and, asc, count, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
-import { updateProgressiveOutfits } from "../../progressiveOutfits";
 import { saveConfig } from "../../../../../config";
 import { GameObjectDefs } from "../../../../../shared/defs/gameObjectDefs";
 import { PassDefs } from "../../../../../shared/defs/gameObjects/passDefs";
@@ -90,6 +88,11 @@ import {
     userQuestTable,
     usersTable,
 } from "../../db/schema";
+import {
+    filterProgressiveRewards,
+    lockProgressiveInventory,
+} from "../../progressiveMarketplace";
+import { updateProgressiveOutfits } from "../../progressiveOutfits";
 import {
     deleteReplayObject,
     replayStorageEnabled,
@@ -325,7 +328,7 @@ async function updateClanStats(matchData: MatchDataTable[]) {
                     data.createdAt &&
                     (!existing.createdAt ||
                         new Date(data.createdAt).getTime() >
-                        new Date(existing.createdAt).getTime())
+                            new Date(existing.createdAt).getTime())
                 ) {
                     existing.createdAt = data.createdAt;
                 }
@@ -355,13 +358,13 @@ async function updateClanStats(matchData: MatchDataTable[]) {
         const memberships =
             userIds.length > 0
                 ? await db
-                    .select({
-                        clanId: clanMembersTable.clanId,
-                        userId: clanMembersTable.userId,
-                        joinedAt: clanMembersTable.joinedAt,
-                    })
-                    .from(clanMembersTable)
-                    .where(inArray(clanMembersTable.userId, userIds))
+                      .select({
+                          clanId: clanMembersTable.clanId,
+                          userId: clanMembersTable.userId,
+                          joinedAt: clanMembersTable.joinedAt,
+                      })
+                      .from(clanMembersTable)
+                      .where(inArray(clanMembersTable.userId, userIds))
                 : [];
         const membershipsByUserId = new Map(
             memberships.map((membership) => [membership.userId, membership]),
@@ -464,10 +467,10 @@ async function updateClanStats(matchData: MatchDataTable[]) {
             const lobbyMultipliers = getLobbyCgpMultipliers(data.playerCount);
             const killCgpMilli = toCgpMilli(
                 kills *
-                Config.clanCgp.killValue *
-                getSurvivalKillCgpMultiplier(data.timeAlive) *
-                matchupMultiplier *
-                lobbyMultipliers.kills,
+                    Config.clanCgp.killValue *
+                    getSurvivalKillCgpMultiplier(data.timeAlive) *
+                    matchupMultiplier *
+                    lobbyMultipliers.kills,
             );
             const winCgpMilli = toCgpMilli(
                 wins * Config.clanCgp.winValue * lobbyMultipliers.wins,
@@ -1070,11 +1073,11 @@ export const PrivateRouter = new Hono<Context>()
                 return false;
             }
 
-            const progressiveUserIds = [...new Set(
-                matchData.flatMap((data) =>
-                    data.userId ? [data.userId] : [],
+            const progressiveUserIds = [
+                ...new Set(
+                    matchData.flatMap((data) => (data.userId ? [data.userId] : [])),
                 ),
-            )].sort();
+            ].sort();
 
             for (const userId of progressiveUserIds) {
                 await lockProgressiveInventory(tx, userId);
@@ -1286,8 +1289,8 @@ export const PrivateRouter = new Hono<Context>()
                             complete: nowComplete,
                             nextRefreshAt:
                                 !wasComplete &&
-                                    nowComplete &&
-                                    isSideQuestType(quest.questType)
+                                nowComplete &&
+                                isSideQuestType(quest.questType)
                                     ? now + SideQuestRefreshCooldownMs
                                     : quest.nextRefreshAt,
                         })
@@ -1320,8 +1323,8 @@ export const PrivateRouter = new Hono<Context>()
                 );
                 const premiumUnlockedRewards = pass.unlocks?.[premiumPassUnlockType]
                     ? (passDef.premiumItems ?? []).filter(
-                        (reward) => reward.level > oldLevel && reward.level <= newLevel,
-                    )
+                          (reward) => reward.level > oldLevel && reward.level <= newLevel,
+                      )
                     : [];
                 const unlockedRewardItems = unlockedRewards
                     .concat(premiumUnlockedRewards)
@@ -1979,13 +1982,13 @@ export const PrivateRouter = new Hono<Context>()
 
             const players = playerIds.length
                 ? await db
-                    .select({
-                        id: usersTable.id,
-                        slug: usersTable.slug,
-                        username: usersTable.username,
-                    })
-                    .from(usersTable)
-                    .where(inArray(usersTable.id, playerIds))
+                      .select({
+                          id: usersTable.id,
+                          slug: usersTable.slug,
+                          username: usersTable.username,
+                      })
+                      .from(usersTable)
+                      .where(inArray(usersTable.id, playerIds))
                 : [];
             const playersById = new Map(players.map((player) => [player.id, player]));
 

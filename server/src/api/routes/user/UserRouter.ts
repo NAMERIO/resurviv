@@ -1,4 +1,3 @@
-import { reserveMarketItem, deliverMarketItem, recipientOwnsFamily, canListProgressiveOutfit } from "../../progressiveMarketplace";
 import { createHash, randomInt } from "node:crypto";
 import { and, eq, gte, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
@@ -103,9 +102,9 @@ import {
     auctionListingTable,
     gpGiftTable,
     itemsTable,
-    progressiveOutfitProgressTable,
     marketListingTable,
     matchDataTable,
+    progressiveOutfitProgressTable,
     rewardClaimsTable,
     skinGiftTable,
     userAuthIdentityTable,
@@ -122,6 +121,12 @@ import {
 } from "../../freeFallTicket/ticketService";
 import type { Context } from "../../index";
 import { expireAuctionListings, expireMarketListings } from "../../marketListings";
+import {
+    canListProgressiveOutfit,
+    deliverMarketItem,
+    recipientOwnsFamily,
+    reserveMarketItem,
+} from "../../progressiveMarketplace";
 import { hashIp } from "../private/ModerationRouter";
 import { ArenaReplayRouter } from "./ArenaReplayRouter";
 import {
@@ -253,9 +258,9 @@ function tryClaimAprilThanksReward(c: any, userId: string) {
 
         return updatedUser
             ? {
-                amount: APRIL_THANKS_REWARD_GP,
-                gpBalance: updatedUser.gpBalance,
-            }
+                  amount: APRIL_THANKS_REWARD_GP,
+                  gpBalance: updatedUser.gpBalance,
+              }
             : null;
     });
 }
@@ -324,16 +329,16 @@ async function getLootBoxAdStates(userId: string) {
     const rows =
         rewardKeys.length > 0
             ? await db
-                .select({
-                    rewardKey: rewardClaimsTable.rewardKey,
-                })
-                .from(rewardClaimsTable)
-                .where(
-                    and(
-                        eq(rewardClaimsTable.userId, userId),
-                        inArray(rewardClaimsTable.rewardKey, rewardKeys),
-                    ),
-                )
+                  .select({
+                      rewardKey: rewardClaimsTable.rewardKey,
+                  })
+                  .from(rewardClaimsTable)
+                  .where(
+                      and(
+                          eq(rewardClaimsTable.userId, userId),
+                          inArray(rewardClaimsTable.rewardKey, rewardKeys),
+                      ),
+                  )
             : [];
     const claimedKeys = new Set(rows.map((row) => row.rewardKey));
 
@@ -594,9 +599,7 @@ async function getUserItems(userId: string) {
         .from(itemsTable)
         .where(eq(itemsTable.userId, userId));
 
-    const holderCounts = await getCurrentItemHolderCounts(
-        items.map((item) => item.type),
-    );
+    const holderCounts = await getCurrentItemHolderCounts(items.map((item) => item.type));
 
     const hasProgressiveOutfits = items.some(
         (item) => !!OutfitDefs[item.type]?.progressive,
@@ -604,13 +607,10 @@ async function getUserItems(userId: string) {
 
     const progressRows = hasProgressiveOutfits
         ? await db
-            .select()
-            .from(progressiveOutfitProgressTable)
-            .where(
-                eq(progressiveOutfitProgressTable.userId, userId),
-            )
+              .select()
+              .from(progressiveOutfitProgressTable)
+              .where(eq(progressiveOutfitProgressTable.userId, userId))
         : [];
-
 
     const seasonEnd = Config.battlePassEndDate
         ? Date.parse(Config.battlePassEndDate)
@@ -634,14 +634,15 @@ async function getUserItems(userId: string) {
                 row.passType === progressive.passType,
         );
 
-
         return {
             ...result,
             progressiveKills: progress?.kills ?? 0,
-            progressiveSellable: canListProgressiveOutfit(item.type, progress?.kills ?? 0),
+            progressiveSellable: canListProgressiveOutfit(
+                item.type,
+                progress?.kills ?? 0,
+            ),
             progressiveActive:
-                progressive.passType === CurrentPassType &&
-                Date.now() < seasonEnd,
+                progressive.passType === CurrentPassType && Date.now() < seasonEnd,
         };
     });
 }
@@ -981,8 +982,8 @@ UserRouter.post("/profile", async (c) => {
             rewardedAdGp: await getRewardedAdGpState(user.id),
             thankYouGift: claimedThanksReward
                 ? {
-                    amount: claimedThanksReward.amount,
-                }
+                      amount: claimedThanksReward.amount,
+                  }
                 : undefined,
             gpGifts,
             skinGifts,
@@ -1433,10 +1434,13 @@ UserRouter.post(
                     return { ok: false as const, error: "item_ticket_locked" as const };
                 }
 
-                if (ownedItems.some((item) =>
-                    !!OutfitDefs[item.type]?.progressive ||
-                    !isSupportedMarketItem(item.type)
-                )) {
+                if (
+                    ownedItems.some(
+                        (item) =>
+                            !!OutfitDefs[item.type]?.progressive ||
+                            !isSupportedMarketItem(item.type),
+                    )
+                ) {
                     return { ok: false as const, error: "invalid_item" as const };
                 }
 
@@ -1822,9 +1826,9 @@ UserRouter.post(
 
                 return updatedUser
                     ? {
-                        ok: true as const,
-                        gpBalance: updatedUser.gpBalance,
-                    }
+                          ok: true as const,
+                          gpBalance: updatedUser.gpBalance,
+                      }
                     : { ok: false as const, error: "server_error" as const };
             });
 
@@ -2128,7 +2132,12 @@ UserRouter.post(
                     return { ok: false as const, error: "already_listed" as const };
                 }
 
-                const snapshot = await reserveMarketItem(tx, user.id, itemId, ownedItem.type);
+                const snapshot = await reserveMarketItem(
+                    tx,
+                    user.id,
+                    itemId,
+                    ownedItem.type,
+                );
                 if (!snapshot) {
                     return { ok: false as const, error: "invalid_item" as const };
                 }
@@ -2227,8 +2236,11 @@ UserRouter.post(
                 if (await recipientOwnsFamily(tx, user.id, listing.itemType)) {
                     return { ok: false as const, error: "already_owned" as const };
                 }
-                const [buyer] = await tx.select({ gpBalance: usersTable.gpBalance })
-                    .from(usersTable).where(eq(usersTable.id, user.id)).for("update");
+                const [buyer] = await tx
+                    .select({ gpBalance: usersTable.gpBalance })
+                    .from(usersTable)
+                    .where(eq(usersTable.id, user.id))
+                    .for("update");
                 if (!buyer) {
                     return { ok: false as const, error: "server_error" as const };
                 }
@@ -2378,7 +2390,12 @@ UserRouter.post(
                     return { ok: false as const, error: "already_listed" as const };
                 }
 
-                const snapshot = await reserveMarketItem(tx, user.id, itemId, ownedItem.type);
+                const snapshot = await reserveMarketItem(
+                    tx,
+                    user.id,
+                    itemId,
+                    ownedItem.type,
+                );
                 if (!snapshot) {
                     return { ok: false as const, error: "invalid_item" as const };
                 }
@@ -2488,8 +2505,11 @@ UserRouter.post(
                 if (await recipientOwnsFamily(tx, user.id, auction.itemType)) {
                     return { ok: false as const, error: "already_owned" as const };
                 }
-                const [bidder] = await tx.select({ gpBalance: usersTable.gpBalance })
-                    .from(usersTable).where(eq(usersTable.id, user.id)).for("update");
+                const [bidder] = await tx
+                    .select({ gpBalance: usersTable.gpBalance })
+                    .from(usersTable)
+                    .where(eq(usersTable.id, user.id))
+                    .for("update");
                 const isCurrentTopBidder = auction.highestBidUserId === user.id;
                 const additionalAmount = isCurrentTopBidder
                     ? amount - auction.highestBid
@@ -2597,8 +2617,10 @@ UserRouter.post(
                     const usedSlots = new Set(purchases.map((purchase) => purchase.slot));
                     let slot = 1;
                     while (usedSlots.has(slot)) slot++;
-                    if (slot > offer.releasedStock ||
-                        getWeeklyMeleeStock(offer, purchases.length).remainingStock === 0) {
+                    if (
+                        slot > offer.releasedStock ||
+                        getWeeklyMeleeStock(offer, purchases.length).remainingStock === 0
+                    ) {
                         return { success: false, error: "sold_out" };
                     }
 

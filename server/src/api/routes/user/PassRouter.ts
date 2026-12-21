@@ -1,4 +1,3 @@
-import { lockProgressiveInventory, filterProgressiveRewards } from "../../progressiveMarketplace";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { GameObjectDefs } from "../../../../../shared/defs/gameObjectDefs";
@@ -38,6 +37,10 @@ import {
     usersTable,
 } from "../../db/schema";
 import type { Context } from "../../index";
+import {
+    filterProgressiveRewards,
+    lockProgressiveInventory,
+} from "../../progressiveMarketplace";
 
 // hardcoded for now
 export const passType = CurrentPassType;
@@ -480,7 +483,7 @@ PassRouter.post(
                     ),
                 });
 
-                if (!pass) throw new Error('Battle Pass not found');
+                if (!pass) throw new Error("Battle Pass not found");
 
                 const { level } = passUtil.getPassLevelAndXp(pass.passType, pass.totalXp);
                 if (pass.unlocks?.[premiumPassUnlockType]) {
@@ -619,7 +622,7 @@ PassRouter.post("/buy_full_pass", validateParams(zBuyFullPassRequest), async (c)
                 ),
             });
 
-            if (!pass) throw new Error('Battle Pass not found');
+            if (!pass) throw new Error("Battle Pass not found");
 
             const maxLevel = passUtil.getPassMaxLevel();
             const { level } = passUtil.getPassLevelAndXp(pass.passType, pass.totalXp);
