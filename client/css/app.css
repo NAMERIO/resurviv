@@ -6562,6 +6562,12 @@ a:active {
     18px 18px;
 }
 
+#modal-prestige-arena #create-no-loot::before,
+#modal-prestige-arena #battle-no-loot::before {
+  background-image: url(/img/gui/no-loot.svg);
+  background-size: 20px;
+}
+
 #modal-prestige-arena #create-hide-enemies::before,
 #modal-prestige-arena #battle-hide-enemies::before {
   background-image: url(/img/gui/mag-glass.svg);
