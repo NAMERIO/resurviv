@@ -7166,6 +7166,24 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
+    outfitNeedleDrop: defineOutfitSkin("outfitBase", {
+        name: "Midnight Groove",
+        lore: "Even silence has a rhythm.",
+        rarity: Rarity.Mythic,
+        noDropOnDeath: true,
+        moveEmitter: "needleDropNotes",
+        skinImg: {
+            baseTint: 0xffffff,
+            handTint: 0xffffff,
+            footTint: 0xff732b,
+            backpackTint: 0xffffff,
+            baseSprite: "player-base-needle-drop.img",
+            handSprite: "player-hands-needle-drop.img",
+            backpackSprite: "player-back-needle-drop.img",
+            aboveHand: false,
+        },
+        lootImg: { skinLootImg: true, tint: 0xffffff },
+    }),
 };
 // Ascendant progressive outfit
 const ascendantKillRequirements = [0, 500, 750, 1250, 1500];
