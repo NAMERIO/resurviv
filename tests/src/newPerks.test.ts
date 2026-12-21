@@ -96,6 +96,24 @@ test("shaped glass doubles bullet damage and reduces maximum health", async () =
     expect(shot.damageMult).toBeCloseTo(2);
 });
 
+test("shaped glass keeps health percentage and never heals", async () => {
+    const { player } = await setup();
+    player.health = 5;
+    player.addPerk("shaped_glass", false);
+    expect(player.health).toBeCloseTo(1);
+    player.removePerk("shaped_glass");
+    expect(player.health).toBeCloseTo(5);
+});
+
+test("shaped glass restores full health when it ends", async () => {
+    const { player } = await setup();
+    player.addPerk("shaped_glass", false);
+    player.health = 10;
+    player.removePerk("shaped_glass");
+    expect(player.maxHealth).toBeCloseTo(100);
+    expect(player.health).toBeCloseTo(50);
+});
+
 test("heavy duty speeds bullets and thickens tracers", async () => {
     const { game, player } = await setup();
     player.addPerk("heavy_duty", false);

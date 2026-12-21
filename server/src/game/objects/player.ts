@@ -2152,7 +2152,9 @@ export class Player extends BaseGameObject {
 
         switch (type) {
             case "shaped_glass":
-                this.health = this.maxHealth;
+                if (this._perkTypes.indexOf(type) === this._perkTypes.length - 1) {
+                    this.health = this._health * PerkProperties.shaped_glass.healthMult;
+                }
                 break;
             case "trick_m9": {
                 const ammo = this.weaponManager.getAmmoStats(
@@ -2185,7 +2187,9 @@ export class Player extends BaseGameObject {
 
         switch (type) {
             case "shaped_glass":
-                this.health = math.min(this._health, GameConfig.player.health);
+                if (!this.hasPerk(type)) {
+                    this.health = this._health / PerkProperties.shaped_glass.healthMult;
+                }
                 break;
             case "trick_m9": {
                 const slot = this.weapons.findIndex((weap) => {
