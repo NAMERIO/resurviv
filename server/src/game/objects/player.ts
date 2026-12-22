@@ -8428,6 +8428,7 @@ export class Player extends BaseGameObject {
             (slot) => this.loadout.emotes[slot] === emoteMsg.type,
         ) ?? -1) as number;
         const emoteDef = GameObjectDefs[emoteMsg.type];
+        if (!emoteDef) return;
 
         if (emoteMsg.isPing) {
             if (this.debug.teleportToPings) {

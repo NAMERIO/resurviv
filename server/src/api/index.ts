@@ -65,10 +65,13 @@ const app = new Hono<Context>();
 const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
 
 app.onError((err: unknown, c) => {
-    server.logger.error(`${c.req.path} Error:`, err);
     if (err instanceof HTTPException) {
+        if (err.status >= 500) {
+            server.logger.error(`${c.req.path} Error:`, err);
+        }
         return err.getResponse();
     }
+    server.logger.error(`${c.req.path} Error:`, err);
     return c.text("Internal Server Error", 500);
 });
 
