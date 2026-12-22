@@ -8,7 +8,13 @@ import {
     createSelfSignedCert,
     derPositiveInteger,
 } from "../../server/src/net/selfSignedCert";
-import { parsePeerAddress } from "../../server/src/net/webTransportServer";
+import {
+    loadWebTransportLib,
+    parsePeerAddress,
+    WebTransportGameServer,
+    type WebTransportHandlers,
+} from "../../server/src/net/webTransportServer";
+import type { ServerLogger } from "../../server/src/utils/logger";
 import { GameConfig, TeamMode } from "../../shared/gameConfig";
 import * as net from "../../shared/net/net";
 import {
@@ -204,6 +210,82 @@ describe("datagrams", () => {
         });
         expect(decodePing(new Uint8Array(5))).toBe(null);
     });
+});
+
+const wtLib = await loadWebTransportLib().catch(() => undefined);
+
+describe.skipIf(!wtLib)("webtransport server", () => {
+    test("joins are checked with the client address and rejections are answered", async () => {
+        const port = 20000 + Math.floor(Math.random() * 20000);
+        const checkedIps: string[] = [];
+        const openedIps: string[] = [];
+        const handlers: WebTransportHandlers = {
+            checkJoin: (ip, query) => {
+                checkedIps.push(ip);
+                const gameId = new URLSearchParams(query).get("gameId") ?? "";
+                return Promise.resolve(
+                    gameId === "good"
+                        ? { ok: true, gameId, ip, disconnectReason: "" }
+                        : { ok: false, status: 403 },
+                );
+            },
+            isMsgRateLimited: () => false,
+            onOpen: (conn) => openedIps.push(conn.ip),
+            onMsg: () => {},
+            onDatagram: () => {},
+            onDrain: () => {},
+            onClose: () => {},
+        };
+        const silent = { info() {}, warn() {}, error() {} } as unknown as ServerLogger;
+        const server = new WebTransportGameServer(
+            {
+                enabled: true,
+                host: "127.0.0.1",
+                port,
+                selfSigned: true,
+                rolloutPercent: 100,
+            },
+            true,
+            undefined,
+            handlers,
+            silent,
+        );
+        expect(await server.start()).toBe(true);
+        const hash = server.info!.certHashes![0];
+        const connect = (gameId: string) => {
+            const client = new wtLib!.WebTransport(
+                `https://127.0.0.1:${port}/play?gameId=${gameId}`,
+                {
+                    serverCertificateHashes: [
+                        { algorithm: "sha-256", value: Buffer.from(hash, "hex") },
+                    ],
+                },
+            );
+            client.closed.catch(() => {});
+            return client;
+        };
+
+        try {
+            const start = performance.now();
+            const rejected = connect("bad");
+            await expect(rejected.ready).rejects.toBeDefined();
+            expect(performance.now() - start).toBeLessThan(3000);
+
+            const accepted = connect("good");
+            await accepted.ready;
+            const stream = await accepted.createBidirectionalStream();
+            const writer = stream.writable.getWriter();
+            await writer.write(encodeFrame(new Uint8Array([1])));
+            for (let i = 0; i < 100 && !openedIps.length; i++) {
+                await new Promise((resolve) => setTimeout(resolve, 20));
+            }
+            expect(checkedIps).toEqual(["127.0.0.1", "127.0.0.1"]);
+            expect(openedIps).toEqual(["127.0.0.1"]);
+            accepted.close();
+        } finally {
+            server.stop();
+        }
+    }, 20000);
 });
 
 describe("helpers", () => {

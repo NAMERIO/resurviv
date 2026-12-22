@@ -42,16 +42,37 @@ interface WtSession {
 
 interface WtRequestArgs {
     header: Record<string, string | undefined>;
-    peerAddress: string;
     [key: string]: unknown;
 }
 
 interface WtHttp3Server {
+    onSessionRequest(args: { peerAddress?: string }): void;
     setRequestCallback(cb: (args: WtRequestArgs) => Promise<unknown>): void;
     sessionStream(path: string): ReadableStream<WtSession>;
     startServer(): void;
+    stopServer(): void;
     ready: Promise<unknown>;
     address(): { port: number; host: string } | null;
+}
+
+interface WtClient {
+    ready: Promise<void>;
+    closed: Promise<unknown>;
+    close(): void;
+    createBidirectionalStream(): Promise<WtBidiStream>;
+}
+
+interface WtLib {
+    Http3Server: new (opts: object) => WtHttp3Server;
+    WebTransport: new (url: string, opts?: object) => WtClient;
+    quicheLoaded: Promise<unknown>;
+}
+
+export async function loadWebTransportLib(): Promise<WtLib> {
+    const moduleName = "@fails-components/webtransport";
+    const lib: WtLib = await import(moduleName);
+    await lib.quicheLoaded;
+    return lib;
 }
 
 export type JoinCheck =
@@ -240,14 +261,9 @@ export class WebTransportGameServer {
             this.logger.info(`WebTransport: certificate sha-256 ${certHash(cert)}`);
         }
 
-        let lib: {
-            Http3Server: new (opts: object) => WtHttp3Server;
-            quicheLoaded: Promise<unknown>;
-        };
+        let lib: WtLib;
         try {
-            const moduleName = "@fails-components/webtransport";
-            lib = await import(moduleName);
-            await lib.quicheLoaded;
+            lib = await loadWebTransportLib();
         } catch (err) {
             this.logger.error(
                 "WebTransport: failed to load @fails-components/webtransport, staying WebSocket only:",
@@ -264,15 +280,30 @@ export class WebTransportGameServer {
             privKey: key,
         });
 
+        let requestPeer = "";
+        const onSessionRequest = server.onSessionRequest.bind(server);
+        server.onSessionRequest = (args) => {
+            requestPeer = args.peerAddress ?? "";
+            try {
+                onSessionRequest(args);
+            } finally {
+                requestPeer = "";
+            }
+        };
+
         server.setRequestCallback(async (args: WtRequestArgs) => {
+            const ip = parsePeerAddress(requestPeer);
             const path = args.header[":path"] ?? "";
             const queryIdx = path.indexOf("?");
             const pathname = queryIdx >= 0 ? path.slice(0, queryIdx) : path;
             const query = queryIdx >= 0 ? path.slice(queryIdx + 1) : "";
             if (pathname !== WebTransportPath) {
-                return { ...args, status: 404 };
+                return { ...args, path: WebTransportPath, status: 404 };
             }
-            const ip = parsePeerAddress(args.peerAddress ?? "");
+            if (!ip) {
+                this.logger.error("WebTransport: no peer address, refusing session");
+                return { ...args, path: WebTransportPath, status: 500 };
+            }
             let check: JoinCheck;
             try {
                 check = await this.handlers.checkJoin(ip, query);
@@ -281,7 +312,7 @@ export class WebTransportGameServer {
                 check = { ok: false, status: 500 };
             }
             if (!check.ok) {
-                return { ...args, status: check.status };
+                return { ...args, path: WebTransportPath, status: check.status };
             }
             return {
                 ...args,
@@ -303,6 +334,11 @@ export class WebTransportGameServer {
             `WebTransport (HTTP/3, UDP) listening on ${addr?.host ?? this.config.host}:${addr?.port ?? this.config.port}`,
         );
         return true;
+    }
+
+    stop() {
+        this.server?.stopServer();
+        this.server = null;
     }
 
     private async acceptLoop(sessions: ReadableStream<WtSession>) {
