@@ -101,6 +101,29 @@ export function getConfig(isProduction: boolean, dir: string) {
             allowMockAccount: isDev,
         },
         defaultItems: {},
+        netcode: {
+            webTransport: {
+                enabled: false,
+                host: "0.0.0.0",
+                port: 8001,
+                selfSigned: false,
+                rolloutPercent: 100,
+            },
+            fastState: {
+                enabled: true,
+                maxPlayers: 48,
+            },
+            inputDatagrams: true,
+            congestion: {
+                enabled: true,
+                highWaterBytes: 96 * 1024,
+                lowWaterBytes: 16 * 1024,
+            },
+            lagCompensation: {
+                enabled: false,
+                maxRewindMs: 150,
+            },
+        },
     };
 
     const dirname = import.meta?.dirname || __dirname;

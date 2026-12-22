@@ -13,6 +13,7 @@ ignoredBuiltDependencies:
 
 onlyBuiltDependencies:
   - '@biomejs/biome'
+  - '@fails-components/webtransport-transport-http3-quiche'
   - '@taufik-nurrohman/color-picker'
   - better-sqlite3
   - canvas

@@ -11,9 +11,12 @@ import { normalizeMapSettings } from "../../shared/defs/privateLobbyMap";
 import { normalizeStartingGuns } from "../../shared/defs/startingGuns";
 import { GameConfig } from "../../shared/gameConfig";
 import * as net from "../../shared/net/net";
+import { decodePing, encodePing, NetPingKind } from "../../shared/net/netcode";
 import { isBattleRoyaleMapName } from "./battleroyale/helpers";
 import { Config } from "./config";
 import { GameProcessManager } from "./game/gameProcessManager";
+import { serializeDisconnect, updateRtt, WsConnection } from "./net/connection";
+import { type JoinCheck, WebTransportGameServer } from "./net/webTransportServer";
 import { GIT_VERSION } from "./utils/gitRevision";
 import { ServerLogger } from "./utils/logger";
 import {
@@ -110,13 +113,64 @@ class GameServer {
             targetGameId: data.targetGameId,
         });
 
+        const wtInfo = this.webTransport?.info;
+        const advertiseWt =
+            !!wtInfo && Math.random() * 100 < Config.netcode.webTransport.rolloutPercent;
+
         return {
             gameId: findGameRes.gameId,
             useHttps: this.region.https,
             hosts: [this.region.address],
             addrs: [this.region.address],
             forcedSpectator: findGameRes.forcedSpectator,
+            webTransport: advertiseWt ? wtInfo : undefined,
         };
+    }
+
+    webTransport: WebTransportGameServer | undefined;
+
+    /** shared by the WebSocket upgrade and the WebTransport session request */
+    async checkJoin(ip: string, query: string): Promise<JoinCheck> {
+        if (Config.gameOffline) {
+            return { ok: false, status: 503 };
+        }
+
+        if (gameHTTPRateLimit.isRateLimited(ip) || gameWsRateLimit.isIpRateLimited(ip)) {
+            return { ok: false, status: 429 };
+        }
+
+        const searchParams = new URLSearchParams(query);
+        const gameId = searchParams.get("gameId");
+
+        if (!gameId) {
+            this.logger.warn("game_id_missing");
+            return { ok: false, status: 403 };
+        }
+        const gameData = this.manager.getById(gameId);
+
+        if (!gameData) {
+            this.logger.warn("invalid_game_id");
+            return { ok: false, status: 403 };
+        }
+
+        const canJoinClosedBattleRoyalePrivateGame =
+            gameData.arenaPrivate && isBattleRoyaleMapName(gameData.mapName);
+        if (!gameData.canJoin && !canJoinClosedBattleRoyalePrivateGame) {
+            this.logger.warn("game_started");
+            return { ok: false, status: 403 };
+        }
+
+        let disconnectReason = "";
+
+        const ipData = await this.checkIp(ip);
+
+        if (ipData?.banned) {
+            disconnectReason = "ip_banned";
+        } else if (ipData?.behindProxy) {
+            disconnectReason = "behind_proxy";
+        }
+
+        return { ok: true, gameId, ip, disconnectReason };
     }
 
     async kickPlayerByIP(encodedIp: string) {
@@ -350,6 +404,8 @@ const gameWsRateLimit = new WebSocketRateLimit(500, 1000, 5);
 app.ws<GameSocketData>("/play", {
     idleTimeout: 30,
     maxPayloadLength: 1024,
+    // uWS drops messages over this; congestion handling pauses updates well before
+    maxBackpressure: Config.netcode.congestion.enabled ? 1024 * 1024 : 64 * 1024,
 
     async upgrade(res, req, context): Promise<void> {
         res.onAborted((): void => {
@@ -367,58 +423,28 @@ app.ws<GameSocketData>("/play", {
             return;
         }
 
-        if (Config.gameOffline) {
+        const check = await server.checkJoin(ip, req.getQuery() ?? "");
+
+        if (!check.ok) {
+            if (res.aborted) return;
+            if (check.status === 403) {
+                forbidden(res);
+                return;
+            }
+            const statusText =
+                check.status === 429
+                    ? "429 Too Many Requests"
+                    : "503 Service Unavailable";
             res.cork(() => {
-                res.writeStatus("503 Service Unavailable");
-                res.write("503 Service Unavailable");
+                res.writeStatus(statusText);
+                res.write(statusText);
                 res.end();
             });
             return;
         }
 
-        if (gameHTTPRateLimit.isRateLimited(ip) || gameWsRateLimit.isIpRateLimited(ip)) {
-            res.cork(() => {
-                res.writeStatus("429 Too Many Requests");
-                res.write("429 Too Many Requests");
-                res.end();
-            });
-            return;
-        }
-
-        const searchParams = new URLSearchParams(req.getQuery());
-        const gameId = searchParams.get("gameId");
-
-        if (!gameId) {
-            server.logger.warn("game_id_missing");
-            forbidden(res);
-            return;
-        }
-        const gameData = server.manager.getById(gameId);
-
-        if (!gameData) {
-            server.logger.warn("invalid_game_id");
-            forbidden(res);
-            return;
-        }
-
-        const canJoinClosedBattleRoyalePrivateGame =
-            gameData.arenaPrivate && isBattleRoyaleMapName(gameData.mapName);
-        if (!gameData.canJoin && !canJoinClosedBattleRoyalePrivateGame) {
-            server.logger.warn("game_started");
-            forbidden(res);
-            return;
-        }
-
+        const { gameId, disconnectReason } = check;
         const socketId = randomUUID();
-        let disconnectReason = "";
-
-        const ipData = await server.checkIp(ip);
-
-        if (ipData?.banned) {
-            disconnectReason = "ip_banned";
-        } else if (ipData?.behindProxy) {
-            disconnectReason = "behind_proxy";
-        }
 
         if (res.aborted) return;
         res.cork(() => {
@@ -445,16 +471,14 @@ app.ws<GameSocketData>("/play", {
         gameWsRateLimit.ipConnected(data.ip);
 
         if (data.disconnectReason) {
-            const disconnectMsg = new net.DisconnectMsg();
-            disconnectMsg.reason = data.disconnectReason;
-            const stream = new net.MsgStream(new ArrayBuffer(128));
-            stream.serializeMsg(net.MsgType.Disconnect, disconnectMsg);
-            socket.send(stream.getBuffer(), true, false);
+            socket.send(serializeDisconnect(data.disconnectReason), true, false);
             socket.end();
             return;
         }
 
-        server.manager.onOpen(data.id, socket);
+        server.manager.onOpen(
+            new WsConnection(socket, Config.netcode.congestion.enabled),
+        );
     },
 
     message(socket: WebSocket<GameSocketData>, message) {
@@ -465,7 +489,18 @@ app.ws<GameSocketData>("/play", {
             socket.getUserData().closed = true;
             return;
         }
+        if (
+            message.byteLength === 6 &&
+            new Uint8Array(message)[0] === net.MsgType.NetPing
+        ) {
+            handleWsPing(socket, new Uint8Array(message));
+            return;
+        }
         server.manager.onMsg(socket.getUserData().id, message);
+    },
+
+    drain(socket: WebSocket<GameSocketData>) {
+        server.manager.onDrain(socket.getUserData().id);
     },
 
     close(socket: WebSocket<GameSocketData>) {
@@ -475,6 +510,71 @@ app.ws<GameSocketData>("/play", {
         gameWsRateLimit.ipDisconnected(data.ip);
     },
 });
+
+function handleWsPing(socket: WebSocket<GameSocketData>, data: Uint8Array) {
+    const ping = decodePing(data);
+    if (!ping) return;
+    if (ping.kind === NetPingKind.ClientRequest) {
+        const conn = server.manager.sockets.get(socket.getUserData().id);
+        if (conn) conn.pingCapable = true;
+        socket.send(
+            encodePing(net.MsgType.NetPing, NetPingKind.ServerEcho, ping.stamp),
+            true,
+            false,
+        );
+    } else if (ping.kind === NetPingKind.ClientEcho) {
+        const conn = server.manager.sockets.get(socket.getUserData().id);
+        if (conn && ping.stamp === conn.pingStamp) {
+            updateRtt(conn, performance.now() - conn.pingSentAt);
+        }
+    }
+}
+
+if (Config.netcode.webTransport.enabled) {
+    const wt = new WebTransportGameServer(
+        Config.netcode.webTransport,
+        Config.netcode.inputDatagrams,
+        Config.gameServer.ssl,
+        {
+            checkJoin: (ip, query) => server.checkJoin(ip, query),
+            isMsgRateLimited: (conn) => !!gameWsRateLimit.isRateLimited(conn.rateLimit),
+            onOpen: (conn) => {
+                gameWsRateLimit.ipConnected(conn.ip);
+                if (conn.disconnectReason) {
+                    conn.end(conn.disconnectReason);
+                    return;
+                }
+                server.manager.onOpen(conn);
+            },
+            onMsg: (conn, data) => {
+                if (
+                    data.byteLength === 6 &&
+                    new Uint8Array(data)[0] === net.MsgType.NetPing
+                ) {
+                    return;
+                }
+                server.manager.onMsg(conn.id, data);
+            },
+            onDatagram: (conn, data) => server.manager.onDatagram(conn.id, data),
+            onDrain: (conn) => server.manager.onDrain(conn.id),
+            onClose: (conn) => {
+                server.manager.onClose(conn.id);
+                gameWsRateLimit.ipDisconnected(conn.ip);
+            },
+        },
+        new ServerLogger("WebTransport"),
+    );
+    wt.start()
+        .then((started) => {
+            if (started) server.webTransport = wt;
+        })
+        .catch((err) => {
+            server.logger.error(
+                "Failed to start WebTransport, staying WebSocket only",
+                err,
+            );
+        });
+}
 
 const pingHTTPRateLimit = new HTTPRateLimit(1, 3000);
 const pingWsRateLimit = new WebSocketRateLimit(50, 1000, 10);

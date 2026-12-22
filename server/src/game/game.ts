@@ -26,6 +26,12 @@ import {
 } from "../../../shared/defs/startingGuns";
 import { GameConfig, TeamMode } from "../../../shared/gameConfig";
 import * as net from "../../../shared/net/net";
+import {
+    DatagramType,
+    decodeInputDatagram,
+    type NetTransportKind,
+    readDatagramType,
+} from "../../../shared/net/netcode";
 import { GameModeStatus } from "../../../shared/types/stats";
 import type { Loadout } from "../../../shared/utils/loadout";
 import { math } from "../../../shared/utils/math";
@@ -52,6 +58,7 @@ import { GameModeManager } from "./gameModeManager";
 import { Grid } from "./grid";
 import { GunGameManager } from "./gunGameManager";
 import { KingOfTheHillManager } from "./kingOfTheHillManager";
+import { LagCompensation } from "./lagCompensation";
 import { GameMap } from "./map";
 import { MapUpdates } from "./mapUpdates";
 import { AirdropBarn } from "./objects/airdrop";
@@ -214,6 +221,7 @@ export class Game {
 
     now!: number;
     tickInterval = 1 / Config.gameTps;
+    lagComp = new LagCompensation();
 
     perfTicker = 0;
     tickTimes: number[] = [];
@@ -223,6 +231,10 @@ export class Game {
     start = Date.now();
 
     profiler = new Profiler();
+
+    /** WebTransport only, set by the game process */
+    sendSocketDatagram?: (id: string, data: Uint8Array) => void;
+    netSockets = new Map<string, { transport: NetTransportKind; datagrams: boolean }>();
 
     recorder?: Recorder;
     readonly arenaLobbyCode: string;
@@ -502,6 +514,7 @@ export class Game {
         this.profiler.addSample("players");
         this.playerBarn.update(dt);
         this.updateEnemyReveal(dt);
+        this.lagComp.record(dt, this.playerBarn.livingPlayers);
         this.profiler.endSample();
 
         this.profiler.addSample("npcs");
@@ -842,7 +855,7 @@ export class Game {
 
         switch (type) {
             case net.MsgType.Input: {
-                player.handleInput(msg as net.InputMsg);
+                player.handleReliableInput(msg as net.InputMsg);
                 break;
             }
             case net.MsgType.Emote: {
@@ -886,7 +899,34 @@ export class Game {
         }
     }
 
+    /** bad datagrams are ignored, never a reason to kick */
+    handleDatagram(data: Uint8Array, socketId: string) {
+        if (!this.netSockets.get(socketId)?.datagrams) return;
+        const player = this.playerBarn.socketIdToPlayer.get(socketId);
+        if (!player || player.disconnected) return;
+        if (readDatagramType(data) !== DatagramType.Input) return;
+        let msg: net.InputMsg;
+        try {
+            msg = decodeInputDatagram(data);
+        } catch {
+            return;
+        }
+        player.handleInputDatagram(msg);
+    }
+
+    setSocketCongested(socketId: string, congested: boolean) {
+        this.playerBarn.socketIdToPlayer.get(socketId)?.setNetCongested(congested);
+    }
+
+    setSocketStats(stats: Array<{ socketId: string; rttMs: number }>) {
+        for (const stat of stats) {
+            const player = this.playerBarn.socketIdToPlayer.get(stat.socketId);
+            if (player) player.netRttMs = stat.rttMs;
+        }
+    }
+
     handleSocketClose(socketId: string) {
+        this.netSockets.delete(socketId);
         const player = this.playerBarn.socketIdToPlayer.get(socketId);
         if (!player) return;
         this.playerBarn.socketIdToPlayer.delete(socketId);

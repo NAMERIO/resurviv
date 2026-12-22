@@ -573,6 +573,47 @@ export interface ConfigType {
          */
         inventory?: Record<string, number>;
     };
+
+    netcode: NetcodeConfig;
+}
+
+export interface NetcodeConfig {
+    /** WebTransport (HTTP/3, UDP) next to WebSocket, which stays the fallback */
+    webTransport: {
+        enabled: boolean;
+        host: string;
+        /** UDP port, must be reachable directly (not through nginx / Cloudflare proxy) */
+        port: number;
+        /** advertised port, defaults to `port` */
+        publicPort?: number;
+        /** advertised hostname, defaults to the region address */
+        publicHost?: string;
+        /** PEM files, default to `gameServer.ssl` */
+        certFile?: string;
+        keyFile?: string;
+        /** development only: generated 13 day certificate pinned by hash */
+        selfSigned: boolean;
+        /** share (0-100) of find_game responses that offer WebTransport */
+        rolloutPercent: number;
+    };
+    /** unreliable player positions for WebTransport clients */
+    fastState: {
+        enabled: boolean;
+        maxPlayers: number;
+    };
+    /** accept movement/aim datagrams from WebTransport clients */
+    inputDatagrams: boolean;
+    /** pause updates for clients whose send buffer is full, then resync */
+    congestion: {
+        enabled: boolean;
+        highWaterBytes: number;
+        lowWaterBytes: number;
+    };
+    /** rewind player hitboxes for bullets by the shooter's latency */
+    lagCompensation: {
+        enabled: boolean;
+        maxRewindMs: number;
+    };
 }
 
 export type PartialConfig = DeepPartial<ConfigType>;

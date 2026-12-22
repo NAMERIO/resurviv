@@ -52,6 +52,12 @@ import {
     TeamMode,
 } from "../../../../shared/gameConfig";
 import * as net from "../../../../shared/net/net";
+import {
+    copyContinuousInput,
+    encodeFastState,
+    type FastStatePlayer,
+    seq16Diff,
+} from "../../../../shared/net/netcode";
 import { ObjectType } from "../../../../shared/net/objectSerializeFns";
 import {
     type GroupStatus,
@@ -80,6 +86,7 @@ import { apiPrivateRouter, validateUserName } from "../../utils/serverHelpers";
 import type { Game, JoinTokenData } from "../game";
 import { Group, Team } from "../group";
 import { InventoryManager } from "../inventoryManager";
+import { PositionHistory } from "../lagCompensation";
 import {
     getHideAndSeekSettings,
     getInfectedSettings,
@@ -3329,6 +3336,21 @@ export class Player extends BaseGameObject {
 
     ack = 0;
     predictInputId = 0;
+
+    /** newest movement/aim input applied, from either channel */
+    private netInputId = -1;
+    private netContinuousInput: net.InputMsg | null = null;
+    private netReliableShootHold = false;
+    netCongested = false;
+    private netNeedsResync = false;
+    private netMissedDeletedPlayers: number[] = [];
+    private netMissedGlobalMsgs: Uint8Array[] = [];
+    private netMissedGlobalBytes = 0;
+    private netFastStateSeq = 0;
+    /** server measured, -1 if unknown */
+    netRttMs = -1;
+    posHistory = new PositionHistory();
+
     predictMove: Vec2 | null = null;
     predictMoveTime = 0;
     predictTickTime = 0;
@@ -5161,9 +5183,28 @@ export class Player extends BaseGameObject {
 
     msgStream = new net.MsgStream(new ArrayBuffer(65536));
     sendMsgs(): void {
-        const msgStream = this.msgStream;
         const game = this.game;
         const playerBarn = game.playerBarn;
+
+        if (this.netCongested && !this._firstUpdate) {
+            this.netSkipUpdate();
+            const target =
+                this.spectating && !this.spectating.dead ? this.spectating : this;
+            this.sendFastState(target);
+            return;
+        }
+        // full resync after updates were skipped
+        const netResync = this.netNeedsResync;
+        this.netNeedsResync = false;
+
+        let msgStream = this.msgStream;
+        if (netResync && this.netMissedGlobalBytes > 0) {
+            msgStream = new net.MsgStream(
+                new ArrayBuffer(
+                    this.msgStream.arrayBuf.byteLength + this.netMissedGlobalBytes,
+                ),
+            );
+        }
         msgStream.stream.index = 0;
 
         if (this._firstUpdate) {
@@ -5206,7 +5247,7 @@ export class Player extends BaseGameObject {
             msgStream.stream.writeBytes(mapStream, 0, mapStream.byteIndex);
         }
 
-        if (playerBarn.aliveCountDirty || this._firstUpdate) {
+        if (playerBarn.aliveCountDirty || this._firstUpdate || netResync) {
             const aliveMsg = new net.AliveCountsMsg();
             this.game.modeManager.updateAliveCounts(aliveMsg.teamAliveCounts);
             msgStream.serializeMsg(net.MsgType.AliveCounts, aliveMsg);
@@ -5217,12 +5258,12 @@ export class Player extends BaseGameObject {
         updateMsg.ack = this.ack;
         updateMsg.started = game.started;
 
-        if (game.gas.dirty || this._firstUpdate) {
+        if (game.gas.dirty || this._firstUpdate || netResync) {
             updateMsg.gasDirty = true;
             updateMsg.gasData = game.gas;
         }
 
-        if (game.gas.timeDirty || this._firstUpdate) {
+        if (game.gas.timeDirty || this._firstUpdate || netResync) {
             updateMsg.gasTDirty = true;
             updateMsg.gasT = game.gas.gasT;
         }
@@ -5295,6 +5336,7 @@ export class Player extends BaseGameObject {
 
         for (const obj of newVisibleObjects) {
             if (
+                netResync ||
                 !this.visibleObjects.has(obj) ||
                 game.objectRegister.dirtyFull[obj.__id]
             ) {
@@ -5307,7 +5349,7 @@ export class Player extends BaseGameObject {
         this.visibleObjects = newVisibleObjects;
 
         updateMsg.activePlayerId = player.__id;
-        if (this.startedSpectating) {
+        if (this.startedSpectating || netResync) {
             updateMsg.activePlayerIdDirty = true;
 
             // build the active player data object manually
@@ -5366,7 +5408,7 @@ export class Player extends BaseGameObject {
             : -1;
 
         updateMsg.playerInfos = (
-            this._firstUpdate
+            this._firstUpdate || netResync
                 ? playerBarn.players
                 : [
                       ...playerBarn.newPlayers,
@@ -5377,14 +5419,21 @@ export class Player extends BaseGameObject {
         ).map((p) => p.getPlayerInfoFor(player));
 
         updateMsg.deletedPlayerIds = playerBarn.deletedPlayers;
+        if (netResync && this.netMissedDeletedPlayers.length) {
+            updateMsg.deletedPlayerIds = [
+                ...this.netMissedDeletedPlayers,
+                ...playerBarn.deletedPlayers,
+            ];
+            this.netMissedDeletedPlayers.length = 0;
+        }
 
-        if (playerBarn.playerStatusTicker > playerBarn.playerStatusRate) {
+        if (playerBarn.playerStatusTicker > playerBarn.playerStatusRate || netResync) {
             let statuses = player.getPlayerStatus();
             updateMsg.playerStatus = statuses;
             updateMsg.playerStatusDirty = true;
         }
 
-        if (player.groupStatusDirty) {
+        if (player.groupStatusDirty || (netResync && player.group)) {
             const teamPlayers = player.group!.players;
 
             let statuses: GroupStatus[] = [];
@@ -5558,6 +5607,18 @@ export class Player extends BaseGameObject {
         }
 
         const indicators = this.game.mapIndicatorBarn.mapIndicators;
+        if (netResync) {
+            // indicators removed while paused are sent once as dead
+            for (const indicator of this.visibleMapIndicators) {
+                if (
+                    !indicators.includes(indicator) &&
+                    updateMsg.mapIndicators.length < 8
+                ) {
+                    updateMsg.mapIndicators.push(indicator);
+                }
+            }
+            this.visibleMapIndicators.clear();
+        }
         for (let i = 0; i < indicators.length; i++) {
             const indicator = indicators[i];
             if (indicator.dirty || !this.visibleMapIndicators.has(indicator)) {
@@ -5569,7 +5630,7 @@ export class Player extends BaseGameObject {
             }
         }
 
-        if (playerBarn.killLeaderDirty || this._firstUpdate) {
+        if (playerBarn.killLeaderDirty || this._firstUpdate || netResync) {
             updateMsg.killLeaderDirty = true;
             updateMsg.killLeaderId = playerBarn.killLeader?.__id ?? 0;
             updateMsg.killLeaderKills = playerBarn.killLeader?.kills ?? 0;
@@ -5584,11 +5645,22 @@ export class Player extends BaseGameObject {
 
         this.msgsToSend.length = 0;
 
+        if (netResync) {
+            for (const missed of this.netMissedGlobalMsgs) {
+                const missedStream = new net.BitStream(missed.buffer as ArrayBuffer);
+                msgStream.stream.writeBytes(missedStream, 0, missed.byteLength);
+            }
+            this.netMissedGlobalMsgs.length = 0;
+            this.netMissedGlobalBytes = 0;
+        }
+
         const globalMsgStream = this.game.msgsToSend.stream;
         msgStream.stream.writeBytes(globalMsgStream, 0, globalMsgStream.byteIndex);
 
         this.sendData(msgStream.getBuffer());
         this._firstUpdate = false;
+
+        this.sendFastState(player);
     }
 
     addAmongUsCameraObjects(visibleObjects: Set<GameObject>) {
@@ -6914,6 +6986,117 @@ export class Player extends BaseGameObject {
                 (!this.revivedBy?.hasPerk("aoe_heal") || // Players can cancel their own revives if they are not revived by aoe heal.
                     this.revivedBy === this.playerBeingRevived)) // Players can cancel their own revives if they are reviving themselves.
         );
+    }
+
+    /**
+     * Discrete actions are always applied. Movement/aim only if no newer state
+     * arrived by datagram.
+     */
+    handleReliableInput(msg: net.InputMsg): void {
+        this.netReliableShootHold = msg.shootHold;
+        if (
+            this.netInputId < 0 ||
+            !this.netContinuousInput ||
+            seq16Diff(msg.inputId, this.netInputId) >= 0
+        ) {
+            this.netInputId = msg.inputId;
+            this.netContinuousInput = msg;
+            this.handleInput(msg);
+            return;
+        }
+        copyContinuousInput(msg, this.netContinuousInput);
+        msg.inputId = this.netInputId;
+        this.handleInput(msg);
+    }
+
+    /** movement/aim only, ignored unless newer than the current state */
+    handleInputDatagram(msg: net.InputMsg): void {
+        if (this.netInputId < 0 || seq16Diff(msg.inputId, this.netInputId) <= 0) {
+            return;
+        }
+        this.netInputId = msg.inputId;
+        this.netContinuousInput = msg;
+
+        const input = new net.InputMsg();
+        copyContinuousInput(input, msg);
+        input.seq = msg.seq;
+        input.inputId = msg.inputId;
+        input.shootHold = this.netReliableShootHold;
+        this.handleInput(input);
+    }
+
+    setNetCongested(congested: boolean) {
+        this.netCongested = congested;
+    }
+
+    /** keeps what the resync after the congestion can not rebuild */
+    private netSkipUpdate() {
+        this.netNeedsResync = true;
+        const deleted = this.game.playerBarn.deletedPlayers;
+        for (let i = 0; i < deleted.length; i++) {
+            this.netMissedDeletedPlayers.push(deleted[i]);
+        }
+        const globalStream = this.game.msgsToSend.stream;
+        if (globalStream.byteIndex > 0) {
+            const bytes = new Uint8Array(globalStream.byteIndex);
+            bytes.set(
+                new Uint8Array(
+                    globalStream.buffer as ArrayBuffer,
+                    0,
+                    globalStream.byteIndex,
+                ),
+            );
+            this.netMissedGlobalMsgs.push(bytes);
+            this.netMissedGlobalBytes += bytes.byteLength;
+        }
+        if (this.netMissedGlobalBytes > 1024 * 1024) {
+            this.game.closeSocket(this.socketId, "index-lost-connection-server");
+        }
+    }
+
+    /** nearest visible players + prediction data, safe to lose */
+    private sendFastState(activePlayer: Player) {
+        const sendDatagram = this.game.sendSocketDatagram;
+        if (!sendDatagram || !Config.netcode.fastState.enabled) return;
+        if (!this.game.netSockets.get(this.socketId)?.datagrams) return;
+        if (!this.game.now) return;
+
+        const players: Array<FastStatePlayer & { dist: number }> = [];
+        const center = activePlayer.pos;
+        for (const obj of this.visibleObjects) {
+            if (obj.__type !== ObjectType.Player || obj === activePlayer) continue;
+            const p = obj as Player;
+            if (p.dead) continue;
+            players.push({
+                id: p.__id,
+                pos: p.pos,
+                dir: p.dir,
+                dist: v2.lengthSqr(v2.sub(p.pos, center)),
+            });
+        }
+        players.sort((a, b) => a.dist - b.dist);
+        if (players.length > Config.netcode.fastState.maxPlayers) {
+            players.length = Config.netcode.fastState.maxPlayers;
+        }
+        players.unshift({
+            id: activePlayer.__id,
+            pos: activePlayer.pos,
+            dir: activePlayer.dir,
+            dist: 0,
+        });
+
+        this.netFastStateSeq = (this.netFastStateSeq + 1) & 0xffff;
+        const data = encodeFastState({
+            seq: this.netFastStateSeq,
+            serverTime: Math.floor(this.game.now) % 0x100000000,
+            ack: this.ack,
+            activeId: activePlayer.__id,
+            activePos: activePlayer.pos,
+            activeLayer: activePlayer.layer,
+            prediction: activePlayer === this ? this.getPredictionData() : null,
+            players,
+        });
+        sendDatagram(this.socketId, data);
     }
 
     handleInput(msg: net.InputMsg): void {

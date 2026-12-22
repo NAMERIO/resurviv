@@ -1475,6 +1475,7 @@ class Room {
                 addrs: res.addrs,
                 hosts: res.hosts,
                 useHttps: res.useHttps,
+                webTransport: res.webTransport,
             });
         }
 
@@ -1581,6 +1582,7 @@ class Room {
                 addrs: res.addrs,
                 hosts: res.hosts,
                 useHttps: res.useHttps,
+                webTransport: res.webTransport,
             });
         }
 

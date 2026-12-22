@@ -1,5 +1,6 @@
 import NanoTimer from "nanotimer";
 import { platform } from "os";
+import type { NetTransportKind } from "../../../shared/net/netcode";
 import { Config } from "../config";
 import { logErrorToWebhook } from "../utils/serverHelpers";
 import { type ProcessMsg, ProcessMsgType } from "../utils/types";
@@ -20,16 +21,28 @@ const socketMsgs: Array<{
     data: Uint8Array;
 }> = [];
 
+const socketDatagrams: Array<{
+    socketId: string;
+    data: Uint8Array;
+}> = [];
+
 const socketIps = new Map<string, string>();
 
 function flushSocketMsgs() {
-    if (!socketMsgs.length) return;
+    if (!socketMsgs.length && !socketDatagrams.length) return;
     sendMsg({
         type: ProcessMsgType.ServerSocketMsg,
         msgs: socketMsgs,
+        datagrams: socketDatagrams.length ? socketDatagrams : undefined,
     });
     socketMsgs.length = 0;
+    socketDatagrams.length = 0;
 }
+
+const socketTransports = new Map<
+    string,
+    { transport: NetTransportKind; datagrams: boolean }
+>();
 
 let lastMsgTime = Date.now();
 
@@ -63,6 +76,11 @@ process.on("message", async (msg: ProcessMsg) => {
             },
         );
 
+        game.netSockets = socketTransports;
+        game.sendSocketDatagram = (id, data) => {
+            socketDatagrams.push({ socketId: id, data });
+        };
+
         await game.init();
         sendMsg({
             type: ProcessMsgType.Created,
@@ -71,10 +89,15 @@ process.on("message", async (msg: ProcessMsg) => {
 
     if (msg.type === ProcessMsgType.SocketOpen) {
         socketIps.set(msg.socketId, msg.ip);
+        socketTransports.set(msg.socketId, {
+            transport: msg.transport ?? "websocket",
+            datagrams: !!msg.datagrams,
+        });
         return;
     }
     if (msg.type === ProcessMsgType.SocketClose) {
         socketIps.delete(msg.socketId);
+        socketTransports.delete(msg.socketId);
     }
 
     if (!game) return;
@@ -95,6 +118,22 @@ process.on("message", async (msg: ProcessMsg) => {
             break;
         case ProcessMsgType.SocketClose:
             game.handleSocketClose(msg.socketId);
+            break;
+        case ProcessMsgType.ClientDatagram:
+            for (const dgram of msg.datagrams) {
+                game.handleDatagram(
+                    dgram.data instanceof Uint8Array
+                        ? dgram.data
+                        : new Uint8Array(dgram.data),
+                    dgram.socketId,
+                );
+            }
+            break;
+        case ProcessMsgType.SocketCongestion:
+            game.setSocketCongested(msg.socketId, msg.congested);
+            break;
+        case ProcessMsgType.SocketStats:
+            game.setSocketStats(msg.stats);
             break;
     }
 });

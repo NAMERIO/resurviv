@@ -1,5 +1,6 @@
 import { api } from "./api";
 import type { Game } from "./game";
+import type { GameSocket } from "./net/webTransportSocket";
 
 interface Detection {
     check: string;
@@ -45,6 +46,12 @@ const OWN_CANVAS_SELECTOR = "#cvs, .among-us-camera-canvas";
 const HOOK_TARGETS: Array<[string, () => unknown, boolean]> = [
     ["WebSocket", () => window.WebSocket, true],
     ["WebSocket.prototype.send", () => WebSocket.prototype.send, true],
+    ["WebTransport", () => window.WebTransport, true],
+    [
+        "WritableStreamDefaultWriter.prototype.write",
+        () => WritableStreamDefaultWriter.prototype.write,
+        false,
+    ],
     // Replaced by common polyfills, and we check hooks with a clean copy anyway
     ["Function.prototype.toString", () => Function.prototype.toString, false],
     ["Function.prototype.call", () => Function.prototype.call, true],
@@ -421,7 +428,7 @@ class AntiCheat {
     private reportsSent = 0;
     private sendTimer = 0;
     private context: ReportContext = {};
-    private socket: WebSocket | null = null;
+    private socket: GameSocket | null = null;
     private socketHandlers: Partial<Record<"send" | "onmessage" | "onclose", unknown>> =
         {};
     private lastRenderCheck = 0;
@@ -506,7 +513,7 @@ class AntiCheat {
         }, MATCH_REPORT_DELAY);
     }
 
-    watchSocket(ws: WebSocket) {
+    watchSocket(ws: GameSocket) {
         this.socket = ws;
         this.socketHandlers = {
             send: ws.send,

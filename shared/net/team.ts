@@ -1,5 +1,7 @@
 // /api/team_v2 websocket msgs typing
 
+import type { WebTransportInfo } from "./netcode";
+
 export interface RoomData {
     roomUrl: string;
     findingGame: boolean;
@@ -30,6 +32,7 @@ export interface TeamJoinGameMsg {
         // server generated data that gets sent back to the server on `joinMsg.matchPriv`
         data: string;
         useHttps: boolean;
+        webTransport?: WebTransportInfo;
     };
 }
 

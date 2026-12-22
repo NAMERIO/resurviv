@@ -69,6 +69,11 @@ import { createLootPreview, helpers } from "./helpers";
 import { InputHandler } from "./input";
 import { InputBinds, InputBindUi } from "./inputBinds";
 import { isNativeMobile, prepareNativeClient } from "./nativePlatform";
+import {
+    buildGameSocketTargets,
+    type GameSocketTarget,
+    resolveTransportMode,
+} from "./net/webTransportSocket";
 import { appendNewsDocument, NewsManager } from "./newsManager";
 import { PingTest } from "./pingTest";
 import { proxy } from "./proxy";
@@ -4751,33 +4756,36 @@ export class Application {
             playerName: this.config.get("playerName"),
         });
 
-        const hosts = matchData.hosts || [];
-        const urls: string[] = [];
-        for (let i = 0; i < hosts.length; i++) {
-            urls.push(
-                `ws${matchData.useHttps ? "s" : ""}://${hosts[i]}/play?gameId=${
-                    matchData.gameId
-                }`,
-            );
-        }
-        const joinGameImpl = (urls: string[], matchData: FindGameMatchData) => {
-            const url = urls.shift();
-            if (!url) {
+        const targets = buildGameSocketTargets(
+            resolveTransportMode(this.config.get("netTransport")),
+            {
+                hosts: matchData.hosts || [],
+                useHttps: matchData.useHttps,
+                gameId: matchData.gameId,
+                webTransport: matchData.webTransport,
+            },
+        );
+        const joinGameImpl = (
+            targets: GameSocketTarget[],
+            matchData: FindGameMatchData,
+        ) => {
+            const target = targets.shift();
+            if (!target) {
                 this.onJoinGameError("join_game_failed");
                 return;
             }
             const onFailure = function () {
-                joinGameImpl(urls, matchData);
+                joinGameImpl(targets, matchData);
             };
             this.game!.tryJoinGame(
-                url,
+                target,
                 matchData.data,
                 this.account.questPriv,
                 onFailure,
                 !this.canUseCombatLoadoutCategories(),
             );
         };
-        joinGameImpl(urls, matchData);
+        joinGameImpl(targets, matchData);
     }
 
     onJoinGameError(err: FindGameError) {

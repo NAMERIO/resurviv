@@ -1,4 +1,3 @@
-import type { WebSocket } from "uWebSockets.js";
 import { type ChildProcess, fork } from "child_process";
 import { randomUUID } from "crypto";
 import { normalizeDeathmatchFirstTo } from "../../../shared/deathmatch/rounds";
@@ -23,12 +22,19 @@ import {
 } from "../../../shared/defs/startingGuns";
 import type { TeamMode } from "../../../shared/gameConfig";
 import * as net from "../../../shared/net/net";
+import {
+    DatagramType,
+    encodePing,
+    NetPingKind,
+    type NetTransportKind,
+} from "../../../shared/net/netcode";
 import { util } from "../../../shared/utils/util";
+import { Config } from "../config";
+import type { GameConnection } from "../net/connection";
 import { ServerLogger } from "../utils/logger";
 import {
     type FindGamePrivateBody,
     type GameData,
-    type GameSocketData,
     type ProcessMsg,
     ProcessMsgType,
     type ServerGameConfig,
@@ -44,17 +50,7 @@ if (process.env.NODE_ENV === "production") {
 
 const GameCreateTimeoutMs = 30000;
 
-function endSocket(socket: WebSocket<GameSocketData>, reason?: string) {
-    if (reason) {
-        const disconnectMsg = new net.DisconnectMsg();
-        disconnectMsg.reason = reason;
-        const stream = new net.MsgStream(new ArrayBuffer(128));
-        stream.serializeMsg(net.MsgType.Disconnect, disconnectMsg);
-        socket.send(stream.getBuffer(), true, false);
-    }
-    socket.end();
-    socket.getUserData().closed = true;
-}
+const ServerPingIntervalMs = 1000;
 
 class GameProcess implements GameData {
     process: ChildProcess;
@@ -156,17 +152,25 @@ class GameProcess implements GameData {
                 case ProcessMsgType.ServerSocketMsg:
                     for (let i = 0; i < msg.msgs.length; i++) {
                         const socketMsg = msg.msgs[i];
-                        const socket = this.manager.sockets.get(socketMsg.socketId);
+                        const conn = this.manager.sockets.get(socketMsg.socketId);
 
-                        if (!socket) continue;
-                        if (socket.getUserData().closed) continue;
-                        socket.send(socketMsg.data, true, false);
+                        if (!conn || conn.closed) continue;
+                        conn.send(socketMsg.data);
+                        this.manager.checkCongestion(conn);
+                    }
+                    if (msg.datagrams) {
+                        for (let i = 0; i < msg.datagrams.length; i++) {
+                            const dgram = msg.datagrams[i];
+                            const conn = this.manager.sockets.get(dgram.socketId);
+                            if (!conn || conn.closed) continue;
+                            conn.sendDatagram(dgram.data);
+                        }
                     }
                     break;
                 case ProcessMsgType.SocketClose:
-                    const socket = this.manager.sockets.get(msg.socketId);
-                    if (socket && !socket.getUserData().closed) {
-                        endSocket(socket, msg.reason);
+                    const conn = this.manager.sockets.get(msg.socketId);
+                    if (conn && !conn.closed) {
+                        conn.end(msg.reason);
                     }
                     break;
             }
@@ -230,11 +234,44 @@ class GameProcess implements GameData {
         this.avaliableSlots = Math.max(0, this.avaliableSlots - playerTokenCount);
     }
 
-    handleSocketOpen(socketId: string, ip: string) {
+    handleSocketOpen(
+        socketId: string,
+        ip: string,
+        transport: NetTransportKind,
+        datagrams: boolean,
+    ) {
         this.send({
             type: ProcessMsgType.SocketOpen,
             socketId,
             ip,
+            transport,
+            datagrams,
+        });
+    }
+
+    private pendingDatagrams: Array<{ socketId: string; data: Uint8Array }> = [];
+
+    /** datagrams are sent to the game process in one IPC message per event loop turn */
+    handleDatagram(data: Uint8Array, socketId: string) {
+        if (!this.pendingDatagrams.length) {
+            setImmediate(() => {
+                const datagrams = this.pendingDatagrams;
+                this.pendingDatagrams = [];
+                this.send({
+                    type: ProcessMsgType.ClientDatagram,
+                    datagrams,
+                });
+            });
+        }
+        // the transport may reuse the buffer before the flush
+        this.pendingDatagrams.push({ socketId, data: data.slice() });
+    }
+
+    handleCongestion(socketId: string, congested: boolean) {
+        this.send({
+            type: ProcessMsgType.SocketCongestion,
+            socketId,
+            congested,
         });
     }
 
@@ -263,7 +300,7 @@ class GameProcess implements GameData {
 }
 
 export class GameProcessManager implements GameManager {
-    readonly sockets = new Map<string, WebSocket<GameSocketData>>();
+    readonly sockets = new Map<string, GameConnection>();
 
     readonly processById = new Map<string, GameProcess>();
     readonly processes: GameProcess[] = [];
@@ -328,6 +365,17 @@ export class GameProcessManager implements GameManager {
                 }
             }
         }, 5000);
+
+        if (
+            Config.netcode.lagCompensation.enabled ||
+            Config.netcode.webTransport.enabled
+        ) {
+            let statsTick = 0;
+            setInterval(() => {
+                this.sendServerPings();
+                if (++statsTick % 2 === 0) this.sendSocketStats();
+            }, ServerPingIntervalMs);
+        }
 
         process.once("SIGINT", () => {
             this.shutdown();
@@ -436,12 +484,11 @@ export class GameProcessManager implements GameManager {
         this.terminatingProcesses.add(gameProc);
         gameProc.failPendingCreate("game process terminated before game was created");
 
-        for (const [, socket] of this.sockets) {
-            const data = socket.getUserData();
-            if (data.closed) continue;
-            if (data.gameId !== gameProc.id) continue;
+        for (const [, conn] of this.sockets) {
+            if (conn.closed) continue;
+            if (conn.gameId !== gameProc.id) continue;
             this.logger.warn(`Closing socket for ${gameProc.id}`);
-            endSocket(socket, reason);
+            conn.end(reason);
         }
 
         // send SIGTERM, if still hasn't terminated after 5 seconds, send SIGKILL >:3
@@ -611,28 +658,93 @@ export class GameProcessManager implements GameManager {
         return { gameId: game.id, forcedSpectator: forceSpectator };
     }
 
-    onOpen(socketId: string, socket: WebSocket<GameSocketData>): void {
-        const data = socket.getUserData();
-        const proc = this.processById.get(data.gameId);
+    onOpen(conn: GameConnection): void {
+        const proc = this.processById.get(conn.gameId);
         if (proc === undefined) {
             this.logger.warn("prcoess not found, closing socket.");
-            endSocket(socket, "index-game-server-closed");
+            conn.end("index-game-server-closed");
             return;
         }
-        this.sockets.set(socketId, socket);
-        proc.handleSocketOpen(socketId, data.ip);
+        this.sockets.set(conn.id, conn);
+        proc.handleSocketOpen(conn.id, conn.ip, conn.transport, conn.supportsDatagrams);
     }
 
     onMsg(socketId: string, msg: ArrayBuffer): void {
-        const data = this.sockets.get(socketId)?.getUserData();
-        if (!data) return;
-        this.processById.get(data.gameId)?.handleMsg(msg, socketId);
+        const conn = this.sockets.get(socketId);
+        if (!conn) return;
+        this.processById.get(conn.gameId)?.handleMsg(msg, socketId);
+    }
+
+    onDatagram(socketId: string, data: Uint8Array): void {
+        if (!Config.netcode.inputDatagrams) return;
+        const conn = this.sockets.get(socketId);
+        if (!conn) return;
+        this.processById.get(conn.gameId)?.handleDatagram(data, socketId);
+    }
+
+    onDrain(socketId: string): void {
+        const conn = this.sockets.get(socketId);
+        if (conn) this.checkCongestion(conn);
+    }
+
+    /** pause updates over the high water mark, resync under the low water mark */
+    checkCongestion(conn: GameConnection) {
+        const cfg = Config.netcode.congestion;
+        if (!cfg.enabled || conn.closed) return;
+        const buffered = conn.bufferedAmount();
+        if (!conn.congested && buffered > cfg.highWaterBytes) {
+            conn.congested = true;
+            this.processById.get(conn.gameId)?.handleCongestion(conn.id, true);
+        } else if (conn.congested && buffered < cfg.lowWaterBytes) {
+            conn.congested = false;
+            this.processById.get(conn.gameId)?.handleCongestion(conn.id, false);
+        }
+    }
+
+    private pingStamp = 1;
+
+    private sendServerPings() {
+        const now = performance.now();
+        for (const conn of this.sockets.values()) {
+            if (conn.closed || !conn.pingCapable) continue;
+            const stamp = (this.pingStamp = (this.pingStamp + 1) >>> 0);
+            conn.pingStamp = stamp;
+            conn.pingSentAt = now;
+            if (conn.supportsDatagrams) {
+                conn.sendDatagram(
+                    encodePing(DatagramType.Ping, NetPingKind.ServerRequest, stamp),
+                );
+            } else {
+                conn.send(
+                    encodePing(net.MsgType.NetPing, NetPingKind.ServerRequest, stamp),
+                );
+            }
+        }
+    }
+
+    private sendSocketStats() {
+        const byGame = new Map<string, Array<{ socketId: string; rttMs: number }>>();
+        for (const conn of this.sockets.values()) {
+            if (conn.closed || conn.rttMs < 0) continue;
+            let list = byGame.get(conn.gameId);
+            if (!list) {
+                list = [];
+                byGame.set(conn.gameId, list);
+            }
+            list.push({ socketId: conn.id, rttMs: conn.rttMs });
+        }
+        for (const [gameId, stats] of byGame) {
+            this.processById.get(gameId)?.send({
+                type: ProcessMsgType.SocketStats,
+                stats,
+            });
+        }
     }
 
     onClose(socketId: string) {
-        const data = this.sockets.get(socketId)?.getUserData();
+        const conn = this.sockets.get(socketId);
         this.sockets.delete(socketId);
-        if (!data) return;
-        this.processById.get(data.gameId)?.handleSocketClose(socketId);
+        if (!conn) return;
+        this.processById.get(conn.gameId)?.handleSocketClose(socketId);
     }
 }

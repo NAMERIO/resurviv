@@ -27,6 +27,7 @@ import {
     Input,
     type WeaponSlot,
 } from "../../../shared/gameConfig";
+import { seq32Diff } from "../../../shared/net/netcode";
 import type { ObjectData, ObjectType } from "../../../shared/net/objectSerializeFns";
 import {
     type DeveloperPlayerVitals,
@@ -60,6 +61,7 @@ import type { InputBinds } from "./../inputBinds";
 import { SnapshotBuffer } from "../interpClock";
 import type { SoundHandle } from "../lib/createJS";
 import type { Map } from "../map";
+import { netState } from "../net/netState";
 import type { Renderer } from "../renderer";
 import type { UiManager2 } from "../ui/ui2";
 import type { LootBarn } from "./loot";
@@ -858,6 +860,28 @@ export class Player implements AbstractObject {
         }
     }
 
+    m_fastStateTime = -1;
+
+    m_applyPosDir(pos: Vec2, dir: Vec2, isNew: boolean) {
+        if (!v2.eq(pos, this.m_visualPosOld)) {
+            this.m_visualPosOld = v2.copy(isNew ? pos : this.m_pos);
+            this.posInterpTicker = 0;
+        }
+        if (!v2.eq(dir, this.m_visualDirOld)) {
+            this.m_visualDirOld = v2.copy(isNew ? dir : this.m_dir);
+            this.dirInterpolationTicker = 0;
+        }
+
+        this.m_netData.m_pos = v2.copy(pos);
+        this.m_netData.m_dir = v2.copy(dir);
+        this.m_snapshots.push(pos, dir, isNew);
+    }
+
+    m_applyFastState(pos: Vec2, dir: Vec2, serverTime: number) {
+        this.m_fastStateTime = serverTime;
+        this.m_applyPosDir(pos, dir, false);
+    }
+
     m_updateData(
         data: ObjectData<ObjectType.Player>,
         fullUpdate: boolean,
@@ -872,18 +896,16 @@ export class Player implements AbstractObject {
             // Snap to the actual spawn instead of interpolating from the menu camera.
             isNew = true;
         }
-        if (!v2.eq(data.pos, this.m_visualPosOld)) {
-            this.m_visualPosOld = v2.copy(isNew ? data.pos : this.m_pos);
-            this.posInterpTicker = 0;
+        // a fast state may already have delivered a newer position
+        const olderThanFastState =
+            !isNew &&
+            this.m_fastStateTime >= 0 &&
+            netState.updateServerTime >= 0 &&
+            seq32Diff(netState.updateServerTime, this.m_fastStateTime) < 0;
+        if (!olderThanFastState) {
+            this.m_applyPosDir(data.pos, data.dir, isNew);
         }
-        if (!v2.eq(data.dir, this.m_visualDirOld)) {
-            this.m_visualDirOld = v2.copy(isNew ? data.dir : this.m_dir);
-            this.dirInterpolationTicker = 0;
-        }
-
-        this.m_netData.m_pos = v2.copy(data.pos);
-        this.m_netData.m_dir = v2.copy(data.dir);
-        this.m_snapshots.push(data.pos, data.dir, isNew);
+        if (isNew) this.m_fastStateTime = -1;
         this.m_netData.m_vehicleId = data.vehicleId;
 
         if (fullUpdate) {

@@ -285,6 +285,7 @@ app.post("/api/find_game", validateParams(zFindGameBody), async (c) => {
                 hosts: data.hosts,
                 addrs: data.addrs,
                 gameId: data.gameId,
+                webTransport: data.webTransport,
             },
         ],
     });

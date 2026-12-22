@@ -9,6 +9,7 @@ import {
 import type { PrivateLobbyMapSettings } from "../../../shared/defs/privateLobbyMap";
 import type { PrivateLobbyStartingGuns } from "../../../shared/defs/startingGuns";
 import { TeamMode } from "../../../shared/gameConfig";
+import type { NetTransportKind, WebTransportInfo } from "../../../shared/net/netcode";
 import type { FindGameError } from "../../../shared/types/api";
 import { zMapSettings, zStartingGuns } from "../../../shared/types/team";
 import { loadoutSchema } from "../../../shared/utils/loadout";
@@ -215,6 +216,7 @@ export type FindGamePrivateRes =
           hosts: string[];
           addrs: string[];
           forcedSpectator?: boolean;
+          webTransport?: WebTransportInfo;
       }
     | { error: FindGameError };
 
@@ -229,6 +231,9 @@ export enum ProcessMsgType {
     ServerSocketMsg,
     SocketClose,
     KickPlayerByIP,
+    ClientDatagram,
+    SocketCongestion,
+    SocketStats,
 }
 
 export interface CreateGameMsg {
@@ -264,6 +269,24 @@ export interface SocketOpenMsg {
     type: ProcessMsgType.SocketOpen;
     socketId: string;
     ip: string;
+    transport?: NetTransportKind;
+    datagrams?: boolean;
+}
+
+export interface SocketClientDatagramMsg {
+    type: ProcessMsgType.ClientDatagram;
+    datagrams: Array<{ socketId: string; data: Uint8Array }>;
+}
+
+export interface SocketCongestionMsg {
+    type: ProcessMsgType.SocketCongestion;
+    socketId: string;
+    congested: boolean;
+}
+
+export interface SocketStatsMsg {
+    type: ProcessMsgType.SocketStats;
+    stats: Array<{ socketId: string; rttMs: number }>;
 }
 
 export interface SocketClientMsg {
@@ -282,6 +305,10 @@ export interface SocketServerMsg {
     msgs: Array<{
         socketId: string;
         data: ArrayBuffer | Uint8Array;
+    }>;
+    datagrams?: Array<{
+        socketId: string;
+        data: Uint8Array;
     }>;
 }
 
@@ -305,4 +332,7 @@ export type ProcessMsg =
     | SocketOpenMsg
     | SocketClientMsg
     | SocketServerMsg
-    | SocketCloseMsg;
+    | SocketCloseMsg
+    | SocketClientDatagramMsg
+    | SocketCongestionMsg
+    | SocketStatsMsg;

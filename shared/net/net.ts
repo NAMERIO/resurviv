@@ -398,6 +398,8 @@ export enum MsgType {
     ZoneDeathmatch,
     MapScores,
     MapQuests,
+    /** transport ping, see netcode.ts */
+    NetPing,
 }
 
 export enum PickupMsgType {

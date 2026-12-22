@@ -322,3 +322,64 @@ pnpm install --frozen-lockfile
 pnpm build
 sudo systemctl reload nginx
 ```
+
+### WebTransport (optional, experimental)
+
+Game servers can offer WebTransport (HTTP/3 over UDP) next to the normal WebSocket connection. It holds up much better than WebSocket when packets are lost. Browsers without WebTransport support, and any client whose WebTransport connection fails, keep using WebSocket, and both kinds of players can be in the same match. It is off by default.
+
+WebTransport does not go through NGINX or Cloudflare. Browsers connect straight to the game server over UDP, so you need:
+ * A UDP port open on the game server (default `8001`).
+ * A hostname that points directly at the game server. If your game server hostname is proxied by Cloudflare (orange cloud), add a separate **DNS only** A record for it, for example `wt-na.example.com`. This makes the server's IP public. Only add an A record: the listener is IPv4 (`host: 0.0.0.0`).
+ * A valid TLS certificate for that hostname.
+
+Open the UDP port, and also open it in your VPS provider's firewall if it has one:
+```sh
+sudo ufw allow 8001/udp
+```
+
+Get a certificate. With the NGINX setup above, certbot can answer the challenge from the client build folder:
+```sh
+sudo apt -y install certbot
+sudo certbot certonly --webroot -w /opt/resurviv/client/dist -d wt-na.example.com
+```
+On a game-only server without NGINX, use `--standalone` instead of `--webroot -w ...` (port 80 must be open).
+
+Add this to `survev-config.hjson` on the game server:
+```hjson
+netcode: {
+    webTransport: {
+        enabled: true
+        port: 8001
+        publicHost: wt-na.example.com
+        certFile: /etc/letsencrypt/live/wt-na.example.com/fullchain.pem
+        keyFile: /etc/letsencrypt/live/wt-na.example.com/privkey.pem
+        rolloutPercent: 100
+    }
+}
+```
+ * `publicHost` is the hostname sent to clients. Leave it out if the game server's normal address already points straight at the server.
+ * `certFile` and `keyFile` default to `gameServer.ssl`. The game server reads them at startup, so it needs read access to them (the systemd unit above runs as root).
+ * `rolloutPercent` is the share of joins that are offered WebTransport.
+
+Install, build and restart:
+```sh
+cd /opt/resurviv
+pnpm install
+pnpm build
+sudo systemctl restart resurviv-game
+journalctl -u resurviv-game -n 100 | grep WebTransport
+```
+
+You should see `WebTransport (HTTP/3, UDP) listening on 0.0.0.0:8001`. `pnpm install` downloads a prebuilt native module for WebTransport. If the server can't load it, the log says `failed to load @fails-components/webtransport` and the server keeps running WebSocket only.
+
+To check it works, join a game with `?netstats=1` in the URL, or press `Ctrl + Shift + N` in game. The overlay shows `transport WebTransport (QUIC)`. Add `?transport=websocket` or `?transport=webtransport` to the URL to force one transport.
+
+Try it on a test server first, then roll it out to players by lowering `rolloutPercent` (for example `10`) and raising it over time.
+
+Certbot renews the certificate automatically, but the game server only reads it at startup. Restart the game server some time in the 30 days after each renewal; your next deploy is enough. If the certificate expires, WebTransport connections fail and clients fall back to WebSocket.
+
+To turn WebTransport off, set `enabled: false` and restart the game server. Everyone then uses WebSocket.
+
+Other `netcode` settings (see `configType.ts`):
+ * `congestion.enabled` (default `true`) also affects WebSocket players. When a client can't keep up, the server pauses its updates and sends a full resync once it has caught up. Set it to `false` to get the old WebSocket behaviour back.
+ * `lagCompensation.enabled` (default `false`) checks bullet hits against where players were on the shooter's screen, up to `maxRewindMs` back. Test it in real fights before turning it on.

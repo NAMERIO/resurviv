@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { MapDefs } from "../defs/mapDefs";
 import type { TeamMode } from "../gameConfig";
+import type { WebTransportInfo } from "../net/netcode";
 
 export const zFindGameBody = z.object({
     region: z.string(),
@@ -21,6 +22,7 @@ export interface FindGameMatchData {
     hosts: string[];
     addrs: string[];
     data: string;
+    webTransport?: WebTransportInfo;
 }
 
 export type FindGameError =

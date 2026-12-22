@@ -17,6 +17,17 @@ import type {
 } from "../../shared/defs/mapObjectsTyping";
 import { GameConfig, Input, TeamMode, WeaponSlot } from "../../shared/gameConfig";
 import * as net from "../../shared/net/net";
+import {
+    DatagramType,
+    decodeFastState,
+    decodePing,
+    encodeInputDatagram,
+    encodePing,
+    type FastState,
+    NetPingKind,
+    readDatagramType,
+    seq32Diff,
+} from "../../shared/net/netcode";
 import { ObjectType } from "../../shared/net/objectSerializeFns";
 import type { Bullet } from "../../shared/net/updateMsg";
 import { collider } from "../../shared/utils/collider";
@@ -45,6 +56,17 @@ import type { InputBinds, InputBindUi } from "./inputBinds";
 import { interpClock } from "./interpClock";
 import type { SoundHandle } from "./lib/createJS";
 import { Map } from "./map";
+import { netState } from "./net/netState";
+import { NetStats, NetStatsOverlay } from "./net/netStats";
+import {
+    createGameSocket,
+    type GameSocket,
+    type GameSocketTarget,
+    noteWebTransportFailure,
+    noteWebTransportSuccess,
+    SocketState,
+    WebTransportSocket,
+} from "./net/webTransportSocket";
 import { AirdropBarn } from "./objects/airdrop";
 import type { Building } from "./objects/building";
 import { BulletBarn, createBullet } from "./objects/bullet";
@@ -204,15 +226,33 @@ export interface Ctx {
 }
 
 const minAimInputIntervalMs = 10;
+/** extra copies of each input datagram */
+const InputDatagramRepeats = 2;
+const InputDatagramRepeatInterval = 0.016;
+const ReliableInputKeepaliveMs = 200;
+const NetStatsParam =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("netstats") === "1";
 
 export class Game {
     initialized = false;
     teamMode: TeamMode = TeamMode.Solo;
 
     victoryMusic: SoundHandle | null = null;
-    m_ws: WebSocket | null = null;
+    m_ws: GameSocket | null = null;
     connecting = false;
     connected = false;
+
+    m_netStats = new NetStats();
+    m_netOverlay = new NetStatsOverlay();
+    /** server time of the newest prediction data applied */
+    m_netPredictionTime = -1;
+    m_netInputDatagram: Uint8Array | null = null;
+    m_netInputRepeats = 0;
+    m_netInputRepeatTicker = 0;
+    m_netInputDatagramsAccepted = false;
+    m_netLastDatagramAt = -1;
+    m_netLastReliableInputTime = 0;
 
     m_touch!: Touch;
     m_camera!: Camera;
@@ -364,7 +404,7 @@ export class Game {
     }
 
     tryJoinGame(
-        url: string,
+        target: GameSocketTarget,
         matchPriv: string,
         questPriv: string,
         onConnectFail: () => void,
@@ -382,14 +422,23 @@ export class Game {
             this.connecting = true;
             this.connected = false;
             try {
-                this.m_ws = new WebSocket(url);
-                this.m_ws.binaryType = "arraybuffer";
+                this.m_ws = createGameSocket(target);
+                this.m_netStats.reset(target.transport);
+                this.m_netInputDatagramsAccepted = !!target.inputDatagrams;
+                this.m_netLastDatagramAt = -1;
+                if (this.m_ws instanceof WebTransportSocket) {
+                    this.m_ws.ondatagram = (data) => this.m_onDatagram(data);
+                }
                 this.m_ws.onerror = (_err) => {
                     this.m_ws?.close();
                 };
                 this.m_ws.onopen = () => {
                     this.connecting = false;
                     this.connected = true;
+                    if (target.transport === "webtransport") {
+                        noteWebTransportSuccess();
+                    }
+                    console.info(`Game connection: ${target.transport} ${target.url}`);
                     const name = this.m_config.get("playerName")!;
                     const joinMessage = new net.JoinMsg();
                     joinMessage.protocol = GameConfig.protocolVersion;
@@ -419,7 +468,16 @@ export class Game {
                     this.m_sendMessage(net.MsgType.Join, joinMessage, 8192);
                 };
                 this.m_ws.onmessage = (e) => {
-                    const msgStream = new net.MsgStream(e.data);
+                    const data = e.data as ArrayBuffer;
+                    this.m_netStats.onBytesIn(data.byteLength);
+                    if (
+                        data.byteLength === 6 &&
+                        new Uint8Array(data)[0] === net.MsgType.NetPing
+                    ) {
+                        this.m_onNetPing(new Uint8Array(data));
+                        return;
+                    }
+                    const msgStream = new net.MsgStream(data);
                     while (true) {
                         const type = msgStream.deserializeMsgType();
                         if (type == net.MsgType.None) {
@@ -439,6 +497,12 @@ export class Game {
                     this.connecting = false;
                     this.connected = false;
                     if (connecting) {
+                        if (target.transport === "webtransport") {
+                            console.warn(
+                                `WebTransport connection failed (${e.reason || e.code}), falling back`,
+                            );
+                            noteWebTransportFailure();
+                        }
                         onConnectFail();
                     } else if (connected && !this.m_gameOver && !displayingStats) {
                         console.warn(
@@ -621,6 +685,9 @@ export class Game {
         this.seqInFlight = false;
         this.seqSendTime = 0;
         this.m_prediction.reset();
+        this.m_netPredictionTime = -1;
+        this.m_netInputDatagram = null;
+        this.m_netInputRepeats = 0;
         this.m_predictedShotTimes = [];
         this.m_lastLocalShotFx = null;
         interpClock.reset();
@@ -665,11 +732,13 @@ export class Game {
 
         if (this.m_ws) {
             this.m_ws.onmessage = function () {};
+            if (this.m_ws instanceof WebTransportSocket) this.m_ws.ondatagram = null;
             this.m_ws.close();
             this.m_ws = null;
         }
         this.connecting = false;
         this.connected = false;
+        this.m_netOverlay.setVisible(false);
         if (this.initialized) {
             this.initialized = false;
             this.m_updatePass = false;
@@ -724,6 +793,7 @@ export class Game {
         }
 
         this.debugHUD.m_update(dt, this);
+        this.m_updateNet(dt);
 
         if (!this.editor && this.canUseDeveloper()) {
             this.editor = new Editor(this.m_config);
@@ -1331,6 +1401,7 @@ export class Game {
         this.m_inputMsgTimeout -= dt;
         if (diff || (aimDiff && aimSendReady) || this.m_inputMsgTimeout < 0) {
             this.m_lastInputSendTime = inputNow;
+            const startsPing = !this.seqInFlight;
             if (!this.seqInFlight) {
                 this.seq = (this.seq + 1) % 256;
                 this.seqSendTime = Date.now();
@@ -1338,7 +1409,17 @@ export class Game {
                 inputMsg.seq = this.seq;
             }
             inputMsg.inputId = this.m_prediction.nextInputId();
-            this.m_sendMessage(net.MsgType.Input, inputMsg, 128);
+            // aim-only changes go by datagram only on WebTransport
+            const aimOnly = !diff && this.m_inputMsgTimeout >= 0 && !startsPing;
+            if (
+                !aimOnly ||
+                !this.m_netAimByDatagram() ||
+                inputNow - this.m_netLastReliableInputTime >= ReliableInputKeepaliveMs
+            ) {
+                this.m_sendMessage(net.MsgType.Input, inputMsg, 128);
+                this.m_netLastReliableInputTime = inputNow;
+            }
+            this.m_sendInputDatagram(inputMsg);
             this.m_prediction.onInputSent(
                 inputMsg,
                 this.getPredictedItemUseTime(inputMsg),
@@ -3939,7 +4020,11 @@ export class Game {
     }
 
     m_processGameUpdate(msg: net.UpdateMsg) {
+        // a fast state may already have delivered this tick or a newer one
+        const order = interpClock.compare(msg.serverTime);
         interpClock.onSnapshot(msg.serverTime, performance.now());
+        this.m_netStats.onUpdate(msg.serverTime, order < 0, order === 0);
+        netState.updateServerTime = msg.serverTime;
         const ctx: Ctx = {
             audioManager: this.m_audioManager,
             renderer: this.m_renderer,
@@ -4039,11 +4124,23 @@ export class Game {
         // The server can keep sending updates briefly after the match ends. Do not
         // let those updates reopen spectator mode over the final results screen.
         this.m_spectating = this.m_activeId != this.m_localId && !this.m_gameOver;
-        this.m_prediction.onServerUpdate(
-            msg.prediction,
-            this.getPredictionTarget(),
-            this.getPredictionWorld(),
-        );
+        // skip prediction data older than what a fast state already applied
+        if (
+            !msg.prediction ||
+            this.m_netPredictionTime < 0 ||
+            msg.serverTime < 0 ||
+            seq32Diff(msg.serverTime, this.m_netPredictionTime) > 0
+        ) {
+            this.m_prediction.onServerUpdate(
+                msg.prediction,
+                this.getPredictionTarget(),
+                this.getPredictionWorld(),
+            );
+            if (msg.prediction && msg.serverTime >= 0) {
+                this.m_netPredictionTime = msg.serverTime;
+            }
+        }
+        netState.updateServerTime = -1;
         if (this.m_spectating) {
             this.m_uiManager.setSpectateTarget(
                 this.m_activeId,
@@ -4844,6 +4941,158 @@ export class Game {
         }
     }
 
+    m_updateNet(dt: number) {
+        const ws = this.m_ws;
+        if (ws && ws.readyState === SocketState.Open) {
+            const stamp = this.m_netStats.tickPing(dt);
+            if (stamp !== null) {
+                if (ws instanceof WebTransportSocket) {
+                    const ping = encodePing(
+                        DatagramType.Ping,
+                        NetPingKind.ClientRequest,
+                        stamp,
+                    );
+                    if (ws.sendDatagram(ping))
+                        this.m_netStats.onBytesOut(ping.byteLength);
+                } else {
+                    const ping = encodePing(
+                        net.MsgType.NetPing,
+                        NetPingKind.ClientRequest,
+                        stamp,
+                    );
+                    this.m_netStats.onBytesOut(ping.byteLength);
+                    ws.send(ping);
+                }
+            }
+
+            // repeat the newest input datagram so one loss does not delay it
+            if (
+                ws instanceof WebTransportSocket &&
+                this.m_netInputDatagram &&
+                this.m_netInputRepeats > 0
+            ) {
+                this.m_netInputRepeatTicker -= dt;
+                if (this.m_netInputRepeatTicker <= 0) {
+                    this.m_netInputRepeatTicker = InputDatagramRepeatInterval;
+                    this.m_netInputRepeats--;
+                    if (ws.sendDatagram(this.m_netInputDatagram)) {
+                        this.m_netStats.onBytesOut(this.m_netInputDatagram.byteLength);
+                    }
+                }
+            }
+        }
+
+        this.m_netStats.update();
+        if (
+            this.m_input.keyDown(Key.Control) &&
+            this.m_input.keyDown(Key.Shift) &&
+            this.m_input.keyPressed(Key.N)
+        ) {
+            this.m_config.set("netStatsOverlay", !this.m_config.get("netStatsOverlay"));
+        }
+        const showOverlay = !!this.m_config.get("netStatsOverlay") || NetStatsParam;
+        if (showOverlay !== this.m_netOverlay.visible) {
+            this.m_netOverlay.setVisible(showOverlay);
+        }
+        const predStats = this.m_prediction.stats;
+        this.m_netOverlay.update(dt, this.m_netStats, {
+            updatePing: this.pings.length ? this.pings[this.pings.length - 1] : -1,
+            interpDelay: interpClock.delayMs,
+            interpJitter: interpClock.jitterMs,
+            predictionOn: this.m_prediction.active,
+            corrections: predStats.correctionsPerSec,
+            avgCorrection: predStats.avgCorrection,
+        });
+    }
+
+    m_sendInputDatagram(inputMsg: net.InputMsg) {
+        const ws = this.m_ws;
+        if (!(ws instanceof WebTransportSocket) || ws.readyState !== SocketState.Open)
+            return;
+        const data = encodeInputDatagram(inputMsg);
+        this.m_netInputDatagram = data;
+        this.m_netInputRepeats = InputDatagramRepeats;
+        this.m_netInputRepeatTicker = InputDatagramRepeatInterval;
+        if (ws.sendDatagram(data)) this.m_netStats.onBytesOut(data.byteLength);
+    }
+
+    m_onNetPing(data: Uint8Array) {
+        const ping = decodePing(data);
+        if (!ping) return;
+        if (ping.kind === NetPingKind.ServerEcho) {
+            this.m_netStats.onPingEcho(ping.stamp);
+        } else if (ping.kind === NetPingKind.ServerRequest) {
+            const ws = this.m_ws;
+            if (!ws || ws.readyState !== SocketState.Open) return;
+            if (ws instanceof WebTransportSocket) {
+                ws.sendDatagram(
+                    encodePing(DatagramType.Ping, NetPingKind.ClientEcho, ping.stamp),
+                );
+            } else {
+                ws.send(
+                    encodePing(net.MsgType.NetPing, NetPingKind.ClientEcho, ping.stamp),
+                );
+            }
+        }
+    }
+
+    /** only while datagrams are actually flowing */
+    m_netAimByDatagram() {
+        return (
+            this.m_ws instanceof WebTransportSocket &&
+            this.m_netInputDatagramsAccepted &&
+            this.m_netLastDatagramAt >= 0 &&
+            performance.now() - this.m_netLastDatagramAt < 1500
+        );
+    }
+
+    m_onDatagram(data: Uint8Array) {
+        this.m_netLastDatagramAt = performance.now();
+        this.m_netStats.onBytesIn(data.byteLength);
+        switch (readDatagramType(data)) {
+            case DatagramType.Ping:
+                this.m_onNetPing(data);
+                break;
+            case DatagramType.FastState: {
+                let state: FastState;
+                try {
+                    state = decodeFastState(data);
+                } catch {
+                    return;
+                }
+                this.m_netStats.onFastState(state.seq);
+                this.m_processFastState(state);
+                break;
+            }
+        }
+    }
+
+    /** only applied when newer than what the client already has */
+    m_processFastState(state: FastState) {
+        if (!this.initialized || !this.m_playerBarn || !this.m_activePlayer) return;
+        if (!interpClock.onSnapshot(state.serverTime, performance.now())) return;
+
+        for (let i = 0; i < state.players.length; i++) {
+            const p = state.players[i];
+            const obj = this.m_objectCreator.m_getObjById(p.id);
+            if (!obj || obj.__type !== ObjectType.Player) continue;
+            (obj as Player).m_applyFastState(p.pos, p.dir, state.serverTime);
+        }
+
+        if (
+            state.prediction &&
+            state.activeId === this.m_localId &&
+            this.m_activeId === this.m_localId
+        ) {
+            this.m_netPredictionTime = state.serverTime;
+            this.m_prediction.onServerUpdate(
+                state.prediction,
+                this.getPredictionTarget(),
+                this.getPredictionWorld(),
+            );
+        }
+    }
+
     m_sendMessage(type: net.MsgType, data: net.Msg, maxLen?: number) {
         const bufSz = maxLen || 128;
         const msgStream = new net.MsgStream(new ArrayBuffer(bufSz));
@@ -4854,9 +5103,11 @@ export class Game {
     m_sendMessageImpl(msgStream: net.MsgStream) {
         // Separate function call so sendMessage can be optimized;
         // v8 won't optimize functions containing a try/catch
-        if (this.m_ws && this.m_ws.readyState == this.m_ws.OPEN) {
+        if (this.m_ws && this.m_ws.readyState == SocketState.Open) {
             try {
-                this.m_ws.send(msgStream.getBuffer());
+                const buf = msgStream.getBuffer();
+                this.m_netStats.onBytesOut(buf.byteLength);
+                this.m_ws.send(buf);
             } catch (e) {
                 console.error("sendMessageException", e);
                 this.m_ws.close();

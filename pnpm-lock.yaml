@@ -253,6 +253,13 @@ importers:
       unique-username-generator:
         specifier: ^1.5.1
         version: 1.5.1
+    optionalDependencies:
+      '@fails-components/webtransport':
+        specifier: 1.6.14
+        version: 1.6.14
+      '@fails-components/webtransport-transport-http3-quiche':
+        specifier: 1.6.14
+        version: 1.6.14
 
   shared:
     dependencies:
@@ -893,6 +900,14 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fails-components/webtransport-transport-http3-quiche@1.6.14':
+    resolution: {integrity: sha512-oS+P403WpBuxAHnACflgOm3XMSOV86vZl7uixsOcj4Cph44Joi+tvcBdsChFbkGNF5f1aTS7VjhZXkT1l6KQ0Q==}
+    engines: {node: '>=20'}
+
+  '@fails-components/webtransport@1.6.14':
+    resolution: {integrity: sha512-E0l/5Ly+58ozzX0XnPNNfdbwyPDnjtO/QN4c9GQpJFDEz2TtERhyGjf5kaCANhSbLEdjZdQoUQ3/VMVqQfgwnw==}
+    engines: {node: '>=20'}
 
   '@floating-ui/core@1.7.5':
     resolution: {integrity: sha512-1Ih4WTWyw0+lKyFMcBHGbb5U5FtuHJuujoyyr5zTaWS5EYMeT6Jb2AuDeftsCsEuchO+mM2ij5+q9crhydzLhQ==}
@@ -2102,6 +2117,11 @@ packages:
     resolution: {integrity: sha512-RMr0FhtfXemyinomL4hrWcYJxmX6deFdCxpJzhDttxgO1+bcCnkk+9drydLVDmAMG7NE6aN/fl4F7ucU/90gAA==}
     engines: {node: '>=0.10.0'}
 
+  cmake-js@9.0.0:
+    resolution: {integrity: sha512-eYvfzcf95SjTvPTRJcNZT13u76f5zB20aPmab4YfKFZZhl9tIK5L6X8o/t9VPizF1sbB57Ah2a14ohHSnlX0dA==}
+    engines: {node: ^22.22.2 || ^24.15.0 || >=26}
+    hasBin: true
+
   codefend@3.2.0:
     resolution: {integrity: sha512-O2vYCusIaw4CUejlTOlft7WUebL11G3/S4anL8nHfFozBq8vnRA5j4gD+GN0QQkQZYV7iDyo2y1HvU4xjodpxA==}
     engines: {node: '>=18.0.0'}
@@ -2793,6 +2813,10 @@ packages:
     resolution: {integrity: sha512-6B3tLtFqtQS4ekarvLVMZ+X+VlvQekbe4taUkf/rhVO3d/h0M2rfARm/pXLcPEsjjMsFgrFgSrhQIxcSVrBz8w==}
     engines: {node: '>=18'}
 
+  isexe@4.0.0:
+    resolution: {integrity: sha512-FFUtZMpoZ8RqHS3XeXEmHWLA4thH+ZxCv2lOiPIn1Xc7CxrqhWzNSDzD+/chS/zbYezmiwWLdQC09JdQKmthOw==}
+    engines: {node: '>=20'}
+
   ismobilejs@1.1.1:
     resolution: {integrity: sha512-VaFW53yt8QO61k2WJui0dHf4SlL8lxBofUuUmwBo0ljPk0Drz2TiuDW4jo3wDcv41qy/SxrJ+VAzJ/qYqsmzRw==}
 
@@ -3118,6 +3142,9 @@ packages:
 
   node-addon-api@7.1.1:
     resolution: {integrity: sha512-5m3bsyrjFWE1xf7nz7YXdN4udnVtXK6/Yfgn5qnahL6bCkf2yKt4k3nuTKAtT4r3IG8JNR2ncsIMdZuAzJjHQQ==}
+
+  node-api-headers@1.9.0:
+    resolution: {integrity: sha512-2oNILP4jXwRB4ywnYKjVk1YyJ96n2D4EOVJO6S3oYZ5PtbJrw3Yt9TpAuX3nBLMuzn74rnfGQrv13pS9vC+YiA==}
 
   node-api-version@0.2.1:
     resolution: {integrity: sha512-2xP/IGGMmmSQpI1+O/k72jF/ykvZ89JeuKX3TLJAYPDVLUalrshrLHkeVcCCZqG/eEa635cr8IBYzgnDvM2O8Q==}
@@ -3461,6 +3488,11 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
+    engines: {node: '>=10'}
+    hasBin: true
+
   serialize-error@7.0.1:
     resolution: {integrity: sha512-8I8TjW5KMOKsZQTvoxjuSIa7foAwPWGOts+6o7sgjz41/qMD9VQHEDxi6PBvK2l0MXUmqZyNpUK+T2tQaaElvw==}
     engines: {node: '>=10'}
@@ -3665,6 +3697,10 @@ packages:
   tar@7.5.22:
     resolution: {integrity: sha512-MFO/QzvtAOmJbkhOaCTvbGcFN9L9b+JunIsDwaKljSOdcLMea3NJ1k9Usz/rjdfSXTq4dfzfeS7W4p4YOAAHeA==}
     engines: {node: '>=18'}
+
+  tar@8.1.12:
+    resolution: {integrity: sha512-4XjYPYgLAbjmPxcXv/3CNUO3aNJ17yVhYGbGLlI7ZUnT9BU8Jy24Vs1+6IhLzx3DGPdTom1SNkuvvXblX4CH2w==}
+    engines: {node: '>=22'}
 
   temp-file@3.4.0:
     resolution: {integrity: sha512-C5tjlC/HCtVUOi3KWVokd4vHVViOmGjtLwIh4MuzPo/nMYTV/p1urt3RnMz2IWXDdKEGJH3k5+KPxtqRsUYGtg==}
@@ -3904,6 +3940,11 @@ packages:
   which@4.0.0:
     resolution: {integrity: sha512-GlaYyEb07DPxYCKhKzplCWBJtvxZcZMrL+4UkrTSJHHPyZU4mYYTv3qaOe77H7EODLSSopAUFAc6W8U4yqvscg==}
     engines: {node: ^16.13.0 || >=18.0.0}
+    hasBin: true
+
+  which@7.0.0:
+    resolution: {integrity: sha512-RancgH2dmbLdHl6LRhEqvklWMgl/Hdnun0Y90KhBOLkMefg8Qa7/Zel8Sm+8HEcP6DEjzsWzpkuBQEZok58isA==}
+    engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     hasBin: true
 
   why-is-node-running@2.3.0:
@@ -4465,6 +4506,27 @@ snapshots:
     optional: true
 
   '@esbuild/win32-x64@0.27.4':
+    optional: true
+
+  '@fails-components/webtransport-transport-http3-quiche@1.6.14':
+    dependencies:
+      '@types/debug': 4.1.13
+      bindings: 1.5.0
+      cmake-js: 9.0.0
+      debug: 4.4.3
+      node-addon-api: 7.1.1
+      prebuild-install: 7.1.3
+    transitivePeerDependencies:
+      - supports-color
+    optional: true
+
+  '@fails-components/webtransport@1.6.14':
+    dependencies:
+      '@types/debug': 4.1.13
+      bindings: 1.5.0
+      debug: 4.4.3
+    transitivePeerDependencies:
+      - supports-color
     optional: true
 
   '@floating-ui/core@1.7.5':
@@ -5716,6 +5778,18 @@ snapshots:
 
   cluster-key-slot@1.1.2: {}
 
+  cmake-js@9.0.0:
+    dependencies:
+      debug: 4.4.3
+      node-api-headers: 1.9.0
+      rc: 1.2.8
+      semver: 7.8.6
+      tar: 8.1.12
+      which: 7.0.0
+    transitivePeerDependencies:
+      - supports-color
+    optional: true
+
   codefend@3.2.0:
     dependencies:
       cli-table3: 0.6.5
@@ -6488,6 +6562,9 @@ snapshots:
   isexe@3.1.5:
     optional: true
 
+  isexe@4.0.0:
+    optional: true
+
   ismobilejs@1.1.1: {}
 
   jackspeak@3.4.3:
@@ -6773,6 +6850,9 @@ snapshots:
     optional: true
 
   node-addon-api@7.1.1: {}
+
+  node-api-headers@1.9.0:
+    optional: true
 
   node-api-version@0.2.1:
     dependencies:
@@ -7196,6 +7276,9 @@ snapshots:
 
   semver@7.7.4: {}
 
+  semver@7.8.6:
+    optional: true
+
   serialize-error@7.0.1:
     dependencies:
       type-fest: 0.13.1
@@ -7452,6 +7535,9 @@ snapshots:
       minizlib: 3.1.0
       yallist: 5.0.0
 
+  tar@8.1.12:
+    optional: true
+
   temp-file@3.4.0:
     dependencies:
       async-exit-hook: 2.0.1
@@ -7629,6 +7715,11 @@ snapshots:
   which@4.0.0:
     dependencies:
       isexe: 3.1.5
+    optional: true
+
+  which@7.0.0:
+    dependencies:
+      isexe: 4.0.0
     optional: true
 
   why-is-node-running@2.3.0:

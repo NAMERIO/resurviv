@@ -13,6 +13,8 @@ const DELAY_GROW_RATE = 0.5;
 const DELAY_SHRINK_RATE = 0.15;
 const MIN_DELAY_MS = 15;
 const MAX_DELAY_MS = 250;
+/** further back than this is a server reset, not a late snapshot */
+const STALE_WINDOW_MS = 5000;
 
 export class InterpClock {
     active = false;
@@ -50,7 +52,19 @@ export class InterpClock {
         return this.jitter;
     }
 
-    onSnapshot(rawServerTime: number, now: number) {
+    /** > 0 newer than the newest snapshot, 0 same, < 0 older */
+    compare(rawServerTime: number) {
+        if (!this.active || rawServerTime < 0 || this.lastRawServerTime < 0) return 1;
+        let diff = (rawServerTime - this.lastRawServerTime + UINT32_RANGE) % UINT32_RANGE;
+        if (diff > UINT32_RANGE / 2) diff -= UINT32_RANGE;
+        if (diff < -STALE_WINDOW_MS) return 1;
+        return diff;
+    }
+
+    /** false for duplicate or outdated snapshots (two channels deliver them) */
+    onSnapshot(rawServerTime: number, now: number): boolean {
+        if (this.compare(rawServerTime) <= 0) return false;
+
         let serverTime: number;
         let resync = !this.active;
         if (rawServerTime < 0) {
@@ -99,6 +113,7 @@ export class InterpClock {
             this.renderTime = now - this.delay;
         }
         this.active = true;
+        return true;
     }
 
     tick(now: number) {

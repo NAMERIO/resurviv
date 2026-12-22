@@ -100,6 +100,10 @@ const defaultConfig = {
     fpsCap: 0,
     interpolation: true,
     movementPrediction: false,
+    /** overridden by ?transport= */
+    netTransport: "auto" as "auto" | "websocket" | "webtransport",
+    /** Ctrl+Shift+N or ?netstats=1 */
+    netStatsOverlay: false,
     localRotation: true,
     screenShake: true,
     controllerDeadZone: 0.18,

@@ -173,6 +173,8 @@ export class Bullet {
     damageSelf!: boolean;
     damage!: number;
     damageMult!: number;
+    /** lag compensation, 0 = current positions */
+    lagCompRewindMs = 0;
     soundTargetArenaTeam?: "A" | "B";
     hasModifier!: boolean;
     speedMult!: number;
@@ -225,6 +227,10 @@ export class Bullet {
         } else {
             this.player = undefined;
         }
+        this.lagCompRewindMs =
+            this.reflectCount === 0
+                ? this.bulletManager.game.lagComp.rewindMsFor(this.player)
+                : 0;
 
         // Add random jitter to the bullet distance. This makes spray patterns
         // for low spread, high rate-of-fire guns like the vector look better.
@@ -418,6 +424,33 @@ export class Bullet {
         }
     }
 
+    /** rewound players can be in grid cells the segment does not cross */
+    private addRewoundPlayers(objects: GameObject[], posOld: Vec2, rewindMs: number) {
+        const margin =
+            this.bulletManager.game.lagComp.queryMargin(rewindMs) +
+            GameConfig.player.maxVisualRadius;
+        const aabb = collider.createAabb(
+            v2.create(
+                Math.min(posOld.x, this.pos.x) - margin,
+                Math.min(posOld.y, this.pos.y) - margin,
+            ),
+            v2.create(
+                Math.max(posOld.x, this.pos.x) + margin,
+                Math.max(posOld.y, this.pos.y) + margin,
+            ),
+        );
+        const nearby = this.bulletManager.game.grid.intersectCollider(aabb);
+        let known: Set<GameObject> | undefined;
+        for (let i = 0; i < nearby.length; i++) {
+            const obj = nearby[i];
+            if (obj.__type !== ObjectType.Player) continue;
+            known ??= new Set(objects);
+            if (known.has(obj)) continue;
+            known.add(obj);
+            objects.push(obj);
+        }
+    }
+
     checkForCollisions(posOld: Vec2): void {
         if (this.skipCollision) return;
 
@@ -427,6 +460,8 @@ export class Bullet {
             posOld,
             this.pos,
         );
+        const rewindMs = this.lagCompRewindMs;
+        if (rewindMs > 0) this.addRewoundPlayers(objects, posOld, rewindMs);
 
         for (let i = 0; i < objects.length; i++) {
             const obj = objects[i];
@@ -598,7 +633,12 @@ export class Bullet {
                           ? coldet.intersectSegmentCircle(
                                 posOld,
                                 this.pos,
-                                obj.pos,
+                                rewindMs > 0
+                                    ? this.bulletManager.game.lagComp.positionAt(
+                                          obj,
+                                          rewindMs,
+                                      )
+                                    : obj.pos,
                                 obj.rad,
                             )
                           : null;
