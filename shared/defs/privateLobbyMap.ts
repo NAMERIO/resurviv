@@ -1,4 +1,4 @@
-import type { PrivateLobbyMiniGame } from "./miniGame";
+import { isBotDuelMiniGame, type PrivateLobbyMiniGame } from "./miniGame";
 
 export const PrivateLobbyMapSizes = [
     { id: "normal", name: "Normal", scale: 1 },
@@ -28,7 +28,9 @@ const MapSizeMiniGames: readonly PrivateLobbyMiniGame[] = [
 export function privateLobbyMiniGameUsesMapSettings(
     miniGame: PrivateLobbyMiniGame | undefined,
 ) {
-    return !!miniGame && MapSizeMiniGames.includes(miniGame);
+    return (
+        isBotDuelMiniGame(miniGame) || (!!miniGame && MapSizeMiniGames.includes(miniGame))
+    );
 }
 
 export function defaultMapSettings(): PrivateLobbyMapSettings {

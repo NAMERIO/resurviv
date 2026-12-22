@@ -7,7 +7,7 @@ import type {
     StructureDef,
     SurfaceData,
 } from "../../../shared/defs/mapObjectsTyping";
-import type { ArenaTeam } from "../../../shared/defs/miniGame";
+import { type ArenaTeam, isBotDuelMiniGame } from "../../../shared/defs/miniGame";
 import {
     getMapSizeScale,
     isBattleRoyaleMapSize,
@@ -299,11 +299,14 @@ export class GameMap {
 
         this.sizeScale = getMapSizeScale(game.mapSettings.size);
 
-        const baseMapDef = MapDefs[game.config.mapName] as MapDef;
+        const baseMapDef = MapDefs[
+            game.botDuel ? game.mapName : game.config.mapName
+        ] as MapDef;
 
         assert(baseMapDef, `Invalid map name: ${game.config.mapName}`);
 
         const brMapDef =
+            !game.botDuel &&
             isBattleRoyaleMapSize(game.mapSettings.size) &&
             !isBattleRoyaleMapName(game.config.mapName)
                 ? (MapDefs[`br_${game.config.mapName}` as keyof typeof MapDefs] as
@@ -320,6 +323,34 @@ export class GameMap {
                 ...util.cloneDeep(baseMapDef.lootTable),
                 ...mapDef.lootTable,
             };
+        }
+
+        // Practice maps use an open layout with only spaced cover.
+        // Mutate the per-game clone, never the shared map definition.
+        if (game.botDuel) {
+            const gen = mapDef.mapGen;
+            gen.map.rivers = {
+                ...gen.map.rivers,
+                lakes: [],
+                weights: [],
+                masks: [],
+                spawnCabins: false,
+            };
+            gen.places = [];
+            gen.customSpawnRules = { locationSpawns: [], placeSpawns: [] };
+            gen.fixedSpawns = [{}];
+            gen.randomSpawns = [];
+            gen.importantSpawns = [];
+            gen.spawnReplacements = [{}];
+            gen.densitySpawns = [
+                {
+                    container_01: 14,
+                    container_02: 14,
+                    container_03: 14,
+                    tree_01: 245,
+                    stone_01: 190,
+                },
+            ];
         }
 
         this.mapId = mapDef.mapId;
@@ -2301,7 +2332,11 @@ export class GameMap {
     }
 
     getSpawnPos(group?: Group, team?: Team, arenaTeam?: ArenaTeam): Vec2 {
-        if (Config.debug.spawnMode === "fixed" && !this.amongUsMode) {
+        if (
+            !this.game.botDuel &&
+            Config.debug.spawnMode === "fixed" &&
+            !this.amongUsMode
+        ) {
             return v2.copy(Config.debug.spawnPos ?? this.center);
         }
 
@@ -2322,7 +2357,7 @@ export class GameMap {
             };
         } else if (
             this.game.arenaPrivate &&
-            this.game.miniGame === "pvp" &&
+            (this.game.miniGame === "pvp" || isBotDuelMiniGame(this.game.miniGame)) &&
             arenaTeam &&
             this.privateLobbyTeamSpawnAnchors[arenaTeam]
         ) {

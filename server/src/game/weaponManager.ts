@@ -954,6 +954,13 @@ export class WeaponManager {
     }
 
     fireWeapon(offHand: boolean, forceFire?: boolean) {
+        // Burst rounds and charged releases can happen after the input tick.
+        if (
+            this.player.practiceBot &&
+            !this.player.game.botDuelController.canFire(this.player)
+        ) {
+            return;
+        }
         if (
             this.player.vehicle &&
             !NpcDefs[this.player.vehicle.type].vehicle?.allowDriverWeapons

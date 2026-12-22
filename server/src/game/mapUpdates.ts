@@ -23,10 +23,7 @@ function scores(game: Game) {
     const rows = new Map<string, net.MapScoreRow>();
     for (const player of game.playerBarn.matchPlayers) {
         if (player.spectatorOnly) continue;
-        // Guests sharing a network must remain separate. Never send account keys.
-        const key = player.userId
-            ? player.getMatchParticipantKey()
-            : `guest:${player.matchDataId}`;
+        const key = player.getMatchParticipantKey();
         const row = rows.get(key) ?? {
             name: player.name,
             kills: 0,
@@ -37,7 +34,7 @@ function scores(game: Game) {
         row.name = player.name;
         // Non-BR reconnects already inherit the previous kill count.
         row.kills = !player.userId
-            ? player.killedIds.length
+            ? row.kills + player.killedIds.length
             : br
               ? row.kills + player.kills
               : Math.max(row.kills, player.kills);
@@ -79,13 +76,11 @@ export class MapUpdates {
         }
         let packet: Uint8Array | undefined;
         for (const player of game.playerBarn.players) {
-            if (player.disconnected) continue;
+            if (player.disconnected || player.practiceBot) continue;
             if (board && !this.delivered.has(player)) {
                 if (!packet) {
                     const stream = new net.MsgStream(
-                        new ArrayBuffer(
-                            9 + board.rows.length * (net.Constants.PlayerNameMaxLen + 12),
-                        ),
+                        new ArrayBuffer(board.packetByteLength()),
                     );
                     stream.serializeMsg(net.MsgType.MapScores, board);
                     packet = stream.getBuffer();

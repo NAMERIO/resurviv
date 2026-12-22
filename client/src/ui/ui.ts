@@ -9,6 +9,7 @@ import { type RoleDef, RoleDefs } from "../../../shared/defs/gameObjects/roleDef
 import type { MapDef } from "../../../shared/defs/mapDefs";
 import { MapObjectDefs } from "../../../shared/defs/mapObjectDefs";
 import type { ObstacleDef } from "../../../shared/defs/mapObjectsTyping";
+import { isBotDuelMiniGame } from "../../../shared/defs/miniGame";
 import { Action, GameConfig, GasMode, TeamMode } from "../../../shared/gameConfig";
 import {
     CaptureTheFlagFlagStatus,
@@ -2235,7 +2236,9 @@ export class UiManager {
         $("#ui-kill-leaderboard-title").text("Round scores");
         $("<div>", {
             class: "deathmatch-round-heading",
-            text: `ROUND ${msg.roundNumber} | FIRST TO ${msg.firstTo}`,
+            text: msg.firstTo
+                ? `ROUND ${msg.roundNumber} | FIRST TO ${msg.firstTo}`
+                : `ROUND ${msg.roundNumber} | INFINITE`,
         }).appendTo(container);
         for (const { team, teamId, wins } of msg.teams) {
             const row = $("<div>", {
@@ -2244,8 +2247,12 @@ export class UiManager {
                 "border-left-color",
                 helpers.colorToHexString(this.game.m_playerBarn.getTeamColor(teamId)),
             );
-            $("<div>", { text: `Team ${team}` }).appendTo(row);
-            $("<div>", { text: `${wins} / ${msg.firstTo}` }).appendTo(row);
+            $("<div>", {
+                text: msg.firstTo ? `Team ${team}` : team === "A" ? "You" : "Bot",
+            }).appendTo(row);
+            $("<div>", {
+                text: msg.firstTo ? `${wins} / ${msg.firstTo}` : String(wins),
+            }).appendTo(row);
             row.toggleClass(
                 "deathmatch-team-winner",
                 msg.matchOver && team === msg.winner,
@@ -2254,7 +2261,7 @@ export class UiManager {
         }
         if (msg.roundOver) {
             const result = msg.winner
-                ? `Team ${msg.winner} wins${msg.matchOver ? " the match" : " the round"}`
+                ? `${msg.firstTo ? `Team ${msg.winner}` : msg.winner === "A" ? "You" : "Bot"} ${!msg.firstTo && msg.winner === "A" ? "win" : "wins"}${msg.matchOver ? " the match" : " the round"}`
                 : "Round draw";
             $("<div>", {
                 class: "deathmatch-round-status",
@@ -2313,7 +2320,11 @@ export class UiManager {
     }
 
     updateLeaderboard(players: LeaderboardMsg["players"]) {
-        if (this.game.m_deathmatchFirstTo > 0) return;
+        if (
+            this.game.m_deathmatchFirstTo > 0 ||
+            isBotDuelMiniGame(this.game.m_privateMiniGame)
+        )
+            return;
         if (this.game.m_privateMiniGame === "zone_deathmatch") return;
         if (!players.length) return;
 
@@ -2784,6 +2795,7 @@ export class UiManager {
             (amongUsMode ||
                 plantTheBombMode ||
                 this.game.m_deathmatchFirstTo > 0 ||
+                isBotDuelMiniGame(this.game.m_privateMiniGame) ||
                 this.game.m_privateMiniGame === "zone_deathmatch") &&
             !gameOver &&
             localStats?.dead
@@ -3171,6 +3183,7 @@ export class UiManager {
             (amongUsMode ||
                 plantTheBombMode ||
                 this.game.m_deathmatchFirstTo > 0 ||
+                isBotDuelMiniGame(this.game.m_privateMiniGame) ||
                 this.game.m_privateMiniGame === "zone_deathmatch") &&
             !this.game.m_gameOver &&
             playerStats.dead

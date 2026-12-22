@@ -15,6 +15,7 @@ import type {
     DecalDef,
     ObstacleDef,
 } from "../../shared/defs/mapObjectsTyping";
+import { isBotDuelMiniGame } from "../../shared/defs/miniGame";
 import { GameConfig, Input, TeamMode, WeaponSlot } from "../../shared/gameConfig";
 import * as net from "../../shared/net/net";
 import { ObjectType } from "../../shared/net/objectSerializeFns";
@@ -4752,7 +4753,8 @@ export class Game {
                 if (
                     (this.m_privateMiniGame === "plant_the_bomb" ||
                         this.m_privateMiniGame === "zone_deathmatch" ||
-                        this.m_deathmatchFirstTo > 0) &&
+                        this.m_deathmatchFirstTo > 0 ||
+                        isBotDuelMiniGame(this.m_privateMiniGame)) &&
                     !msg.gameOver
                 ) {
                     this.m_uiManager.beginSpectating();
@@ -4812,7 +4814,9 @@ export class Game {
                     ? `Round ${msg.round} · First to ${msg.firstTo}`
                     : msg.total
                       ? `Round ${msg.round} of ${msg.total}`
-                      : "Match Stats";
+                      : msg.round && isBotDuelMiniGame(this.m_privateMiniGame)
+                        ? `Round ${msg.round} · Infinite`
+                        : "Match Stats";
                 this.m_uiManager.mapScores.update(title, msg.rows);
                 break;
             }

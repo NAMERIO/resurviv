@@ -25583,3 +25583,76 @@ div.roulette {
     font-size: 12px;
   }
 }
+
+/* Difficulty is a setting, not a separate lobby mode. */
+#modal-prestige-arena .bot-duel-difficulty {
+  align-items: center;
+  background: #474747;
+  border-radius: 3px;
+  box-shadow: inset 0 -3px #353535;
+  color: #ffffff;
+  display: flex;
+  font:
+    700 13px "Roboto Condensed",
+    sans-serif;
+  gap: 8px;
+  grid-column: 1 / -1;
+  height: 34px;
+  padding: 0 10px;
+  min-width: 160px;
+}
+
+#modal-prestige-arena .bot-duel-difficulty.hide {
+  display: none !important;
+}
+
+#modal-prestige-arena .bot-duel-difficulty select {
+  background: #303030;
+  border: 0;
+  border-radius: 3px;
+  color: #ffffff;
+  cursor: pointer;
+  flex: 1;
+  font: inherit;
+  height: 25px;
+  padding: 0 6px;
+}
+
+#modal-prestige-arena .bot-duel-difficulty select:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+/* Leave room for the extra Bot Duel settings and keep the Play button reachable. */
+#modal-prestige-arena.is-open
+  #modal-prestige-wrapper.arena-joined-shell:has(#modal-battle-window.arena-bot-duel) {
+  display: grid !important;
+  height: min(920px, calc((100vh - 24px) / var(--arena-modal-scale, 1)));
+  max-width: none;
+  top: 50%;
+  width: min(1680px, calc((100vw - 16px) / var(--arena-modal-scale, 1)));
+}
+
+#modal-prestige-arena
+  #modal-battle-window.arena-joined-layout.arena-bot-duel
+  .battle-left-panel {
+  grid-template-areas:
+    "counter"
+    "code"
+    "region"
+    "mode"
+    "type"
+    "game"
+    "options"
+    "actions";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 52px 44px 50px 50px 50px 50px auto auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+#modal-prestige-arena
+  #modal-battle-window.arena-joined-layout.arena-bot-duel
+  #battle-minigame-selection {
+  top: 296px;
+}

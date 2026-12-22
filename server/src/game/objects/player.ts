@@ -280,6 +280,12 @@ export class PlayerBarn {
             }
         }
 
+        if (this.game.botDuel && (joinData.spectator || this.players.length > 0)) {
+            this.game.closeSocket(socketId);
+            return;
+        }
+
+        if (this.game.botDuel) joinData.arenaTeam = "A";
         const result = this.getGroupAndTeam(joinData);
         const group = result?.group;
         // solo 50v50 just chooses the smallest team everytime no matter what
@@ -296,7 +302,7 @@ export class PlayerBarn {
 
         let pos: Vec2;
         let layer: number;
-        if (this.game.map.mapDef.gameMode.perkSelection) {
+        if (!this.game.botDuel && this.game.map.mapDef.gameMode.perkSelection) {
             // Only a camera position: the player enters the world after confirmation.
             pos = v2.create(this.game.map.width / 2, this.game.map.height / 2);
             layer = 0;
@@ -363,10 +369,16 @@ export class PlayerBarn {
         }
 
         this.game.deathmatchRoundManager.registerPlayer(player);
+        if (this.game.botDuel) this.addPracticeBot(player);
         return player;
     }
 
-    activatePlayer(player: Player, group?: Group, team?: Team) {
+    activatePlayer(
+        player: Player,
+        group?: Group,
+        team?: Team,
+        practiceLoadoutSource?: Player,
+    ) {
         if (team && group) {
             team.addPlayer(player);
             group.addPlayer(player);
@@ -419,8 +431,30 @@ export class PlayerBarn {
         // this.game.pluginManager.emit("playerJoin", player);
         onPlayerJoin(player);
         player.applyGunGameLoadout();
-        player.applyStartingGuns();
+        if (!practiceLoadoutSource) player.applyStartingGuns();
+        if (this.game.botDuel) {
+            for (const perk of [...player.perks]) player.removePerk(perk.type);
+        }
         player.applyNoLootLoadout();
+        if (practiceLoadoutSource && player.practiceBot) {
+            // Mirror the actual resolved human loadout (including random gun pools),
+            // before taking the respawn snapshot.
+            for (const slot of [
+                GameConfig.WeaponSlot.Primary,
+                GameConfig.WeaponSlot.Secondary,
+            ]) {
+                const weapon = practiceLoadoutSource.weapons[slot];
+                player.weaponManager.setWeapon(slot, weapon.type, weapon.ammo);
+                const def = GameObjectDefs[weapon.type] as GunDef | undefined;
+                if (def?.type === "gun" && player.invManager.isValid(def.ammo)) {
+                    player.invManager.set(
+                        def.ammo,
+                        practiceLoadoutSource.invManager.get(def.ammo),
+                    );
+                }
+            }
+            player.weaponManager.setCurWeapIndex(practiceLoadoutSource.curWeapIdx);
+        }
         player.saveDeathmatchSpawnLoadout();
 
         // update leaderboard entry
@@ -435,6 +469,36 @@ export class PlayerBarn {
         this.game.leaderboard.set(leaderboardKey, { ...data, name: player.name });
 
         this.game.updateData();
+    }
+
+    private addPracticeBot(source: Player) {
+        const appearance =
+            this.game.miniGame === "bot_duel_hard"
+                ? { name: "Hard Bot", outfit: "outfitRedLeader" }
+                : this.game.miniGame === "bot_duel_medium"
+                  ? { name: "Medium Bot", outfit: "outfitAssault" }
+                  : { name: "Easy Bot", outfit: "outfitScout" };
+        const bot = new Player(
+            this.game,
+            this.getSpawnPos(undefined, undefined, "B"),
+            0,
+            appearance.name,
+            randomUUID(),
+            new net.JoinMsg(),
+            "127.0.0.2",
+            "127.0.0.2",
+            null,
+            null,
+            null,
+            false,
+            undefined,
+            "B",
+        );
+        bot.practiceBot = true;
+        bot.loadout.outfit = appearance.outfit;
+        bot.setOutfit(appearance.outfit);
+        this.activatePlayer(bot, undefined, undefined, source);
+        this.game.deathmatchRoundManager.registerPlayer(bot);
     }
 
     testPlayerCount = 0;
@@ -989,6 +1053,11 @@ export class PlayerBarn {
     sendMsgs() {
         for (let i = 0; i < this.players.length; i++) {
             const player = this.players[i];
+            if (player.practiceBot) {
+                // The practice bot has no socket to drain its private messages.
+                player.msgsToSend.length = 0;
+                continue;
+            }
             if (player.disconnected) continue;
             player.sendMsgs();
         }
@@ -1530,7 +1599,7 @@ export class Player extends BaseGameObject {
     disconnect(reason?: string) {
         this.vehicle?.dismount(this, false);
         this.disconnected = true;
-        this.game.closeSocket(this.socketId, reason);
+        if (!this.practiceBot) this.game.closeSocket(this.socketId, reason);
     }
 
     private _spectatorCount = 0;
@@ -3041,7 +3110,8 @@ export class Player extends BaseGameObject {
     }
 
     applyStartingGuns(): void {
-        if (!this.game.startingGunsEnabled || this.spectatorOnly) return;
+        if (this.spectatorOnly || (!this.game.startingGunsEnabled && !this.game.botDuel))
+            return;
 
         const slots = [
             [GameConfig.WeaponSlot.Primary, "primary"],
@@ -3049,11 +3119,16 @@ export class Player extends BaseGameObject {
         ] as const;
         let equipSlot: number | undefined;
         for (const [weaponSlot, slot] of slots) {
-            const gun = this.game.getStartingGun(slot, this.startingGunTeamSlot);
+            // For Bot Duel, unspecified slots keep the validated personal loadout.
+            // Fill reserve ammo here as practice mode has no endless-ammo perk.
+            const override = this.game.getStartingGun(slot, this.startingGunTeamSlot);
+            const gun =
+                override ??
+                (this.game.botDuel ? this.weapons[weaponSlot].type : undefined);
             const def = gun ? (GameObjectDefs[gun] as GunDef | undefined) : undefined;
             if (!gun || def?.type !== "gun") continue;
 
-            this.weaponManager.setWeapon(weaponSlot, gun, def.maxClip);
+            if (override) this.weaponManager.setWeapon(weaponSlot, gun, def.maxClip);
             equipSlot ??= weaponSlot;
             if (this.invManager.isValid(def.ammo)) {
                 this.invManager.set(
@@ -3337,6 +3412,7 @@ export class Player extends BaseGameObject {
     isMobile: boolean;
 
     bot: boolean;
+    practiceBot = false;
 
     debug = {
         zoomEnabled: false,
@@ -3604,10 +3680,12 @@ export class Player extends BaseGameObject {
     findGameEncodedIp: string;
 
     getLeaderboardKey() {
+        if (this.practiceBot) return "practice:bot";
         return this.userId ? `user:${this.userId}` : `ip:${this.encodedIp}`;
     }
 
     getMatchParticipantKey() {
+        if (this.practiceBot) return "practice:bot";
         return this.userId
             ? `user:${this.userId}`
             : `ip:${this.findGameEncodedIp || this.encodedIp}`;
@@ -3647,7 +3725,9 @@ export class Player extends BaseGameObject {
         this.clanTagColor = joinMsg.showClanTag ? clanTagColor?.trim() || "" : "";
         this.canUseDeveloper = canUseDeveloper;
 
-        this.questManager.quests = (questIds ?? []).map((id) => ({ id, delta: 0 }));
+        this.questManager.quests = (this.game.botDuel ? [] : (questIds ?? [])).map(
+            (id) => ({ id, delta: 0 }),
+        );
 
         this.isMobile = joinMsg.isMobile;
 
@@ -3717,6 +3797,7 @@ export class Player extends BaseGameObject {
         }
 
         this.perkSelectionPending =
+            !this.game.botDuel &&
             !!this.game.map.mapDef.gameMode.perkSelection &&
             !isBattleRoyaleMapName(this.game.mapName) &&
             !this.game.noLoot;
@@ -6193,6 +6274,13 @@ export class Player extends BaseGameObject {
             if (killCreditSource !== this && killCreditSource.teamId !== this.teamId) {
                 killCreditSource.killedIds.push(this.matchDataId);
                 killCreditSource.kills++;
+                if (
+                    this.game.botDuel &&
+                    killCreditSource.practiceBot &&
+                    !this.practiceBot
+                ) {
+                    this.game.playerBarn.addEmote("emote_joyface", killCreditSource.__id);
+                }
                 killCreditSource.trackWeaponKill(params.gameSourceType);
                 killCreditSource.questManager.trackEvent("kill", {
                     weaponType: params.gameSourceType ?? "",
@@ -9101,6 +9189,6 @@ export class Player extends BaseGameObject {
     }
 
     sendData(buffer: Uint8Array): void {
-        this.game.sendSocketMsg(this.socketId, buffer);
+        if (!this.practiceBot) this.game.sendSocketMsg(this.socketId, buffer);
     }
 }
