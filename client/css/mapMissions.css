@@ -94,6 +94,12 @@
   font-size: 13px;
 }
 
+#map-missions .map-remaining {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: #ffdf91;
+}
+
 @media (max-height: 610px) {
   #map-missions {
     font-size: 12px;
@@ -106,12 +112,6 @@
     padding: 4px;
     gap: 3px;
   }
-}
-
-#map-missions .map-remaining {
-  grid-column: 1 / -1;
-  font-size: 12px;
-  color: #ffdf91;
 }
 
 @media (min-width: 851px) {
@@ -133,14 +133,22 @@
     sans-serif;
   pointer-events: none;
 }
+
+#map-scores[hidden],
+#map-scores section[hidden] {
+  display: none;
+}
+
 #map-scores nav {
   position: absolute;
   top: 10px;
   left: min(calc(50% + var(--board) / 2), 100vw - 164px);
+  z-index: 1;
   display: grid;
   gap: 3px;
   pointer-events: auto;
 }
+
 #map-scores button {
   background: rgba(16, 33, 43, 0.82);
   font: inherit;
@@ -150,10 +158,12 @@
   border-radius: 0 5px 5px 0;
   padding: 10px 14px;
 }
+
 #map-scores button[aria-pressed="true"] {
   background: #408e89;
   box-shadow: inset 3px 0 #95ede0;
 }
+
 #map-scores section {
   position: absolute;
   top: 50%;
@@ -164,44 +174,54 @@
   background: #14252d;
   pointer-events: auto;
 }
+
 #map-scores h2 {
   text-align: center;
   font-size: 21px;
   line-height: 60px;
   margin: 0;
 }
+
 #map-scores .scores-scroll {
   overflow: auto;
   height: calc(100% - 60px);
   overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
 }
+
 #map-scores table {
   width: 100%;
   border-spacing: 0;
   text-align: right;
 }
+
 #map-scores th,
 #map-scores td {
   padding: 10px 12px;
+  font-size: clamp(12px, 2vh, 16px);
   font-variant-numeric: tabular-nums;
 }
+
 #map-scores th {
   position: sticky;
   top: 0;
   background: #203943;
   color: #92e1d6;
 }
+
 #map-scores tr:nth-child(even) {
   background: #ffffff0c;
 }
+
 #map-scores tr > :first-child {
   text-align: left;
   overflow-wrap: anywhere;
   width: 35%;
 }
+
+/* Narrow screens: the toggle moves over the board, above the title. */
 @media (max-aspect-ratio: 155 / 100) {
   #map-scores nav {
-    z-index: 1;
     left: 6px;
     top: 6px;
     display: flex;
@@ -210,16 +230,6 @@
     padding: 7px;
     border-radius: 4px;
   }
-}
-
-#map-scores[hidden],
-#map-scores section[hidden] {
-  display: none;
-}
-#map-scores nav {
-  z-index: 1;
-}
-@media (max-aspect-ratio: 155 / 100) {
   #map-scores h2 {
     padding-top: 34px;
   }
@@ -227,13 +237,7 @@
     height: calc(100% - 94px);
   }
 }
-#map-scores th,
-#map-scores td {
-  font-size: clamp(12px, 2vh, 16px);
-}
-#map-scores .scores-scroll {
-  touch-action: pan-x pan-y;
-}
+
 @media (max-height: 550px), (max-width: 600px) {
   #map-scores th,
   #map-scores td {

@@ -1,13 +1,24 @@
-import type { MapScoreRow as ScoreRow } from "../../../shared/net/net";
+import type { MapScoreRow, MapScoresMsg } from "../../../shared/net/net";
 
+function scoresTitle(msg: MapScoresMsg) {
+    if (msg.firstTo) return `Round ${msg.round} · First to ${msg.firstTo}`;
+    if (msg.total) return `Round ${msg.round} of ${msg.total}`;
+    return msg.round ? `Round ${msg.round} · Infinite` : "Match Stats";
+}
+
+function byStanding(a: MapScoreRow, b: MapScoreRow) {
+    return b.kills - a.kills || a.deaths - b.deaths || b.damageDealt - a.damageDealt;
+}
+
+/** The Map/Stats toggle on the big map and the match totals table behind it. */
 export function createMapScores() {
     const root = document.createElement("div");
     root.id = "map-scores";
     root.hidden = true;
     root.innerHTML = `
         <nav aria-label="Map view">
-          <button type="button" aria-pressed="true">Map</button>
-          <button type="button" aria-pressed="false">Stats</button>
+          <button type="button" data-view="map" aria-pressed="true">Map</button>
+          <button type="button" data-view="stats" aria-pressed="false">Stats</button>
         </nav>
         <section hidden>
           <h2></h2>
@@ -19,43 +30,50 @@ export function createMapScores() {
             </table>
           </div>
         </section>`;
+    const mapButton = root.querySelector<HTMLButtonElement>("[data-view=map]")!;
+    const statsButton = root.querySelector<HTMLButtonElement>("[data-view=stats]")!;
     const view = root.querySelector("section")!;
     const title = root.querySelector("h2")!;
     const list = root.querySelector("tbody")!;
-    const buttons = root.querySelectorAll("button");
+
     let heading = "";
-    let rows: readonly ScoreRow[] = [];
-    let opened = false;
+    let rows: readonly MapScoreRow[] = [];
+    let mapOpen = false;
+
     function render() {
         if (root.hidden || view.hidden) return;
         title.textContent = heading;
-        const fragment = document.createDocumentFragment();
-        for (const player of [...rows].sort(
-            (a, b) =>
-                b.kills - a.kills || a.deaths - b.deaths || b.damageDealt - a.damageDealt,
-        )) {
-            const row = document.createElement("tr");
-            for (const value of [
-                player.name,
-                player.kills,
-                player.deaths,
-                Math.round(player.damageDealt),
-                Math.round(player.damageTaken),
-            ]) {
-                row.insertCell().textContent = String(value);
-            }
-            fragment.append(row);
-        }
-        list.replaceChildren(fragment);
+        list.replaceChildren(
+            ...[...rows].sort(byStanding).map((player) => {
+                const row = document.createElement("tr");
+                for (const value of [
+                    player.name,
+                    player.kills,
+                    player.deaths,
+                    player.damageDealt,
+                    player.damageTaken,
+                ]) {
+                    row.insertCell().textContent = String(value);
+                }
+                return row;
+            }),
+        );
     }
-    function select(stats: boolean) {
+
+    function showStats(stats: boolean) {
         view.hidden = !stats;
-        buttons[0]!.setAttribute("aria-pressed", String(!stats));
-        buttons[1]!.setAttribute("aria-pressed", String(stats));
+        mapButton.setAttribute("aria-pressed", String(!stats));
+        statsButton.setAttribute("aria-pressed", String(stats));
         render();
     }
-    buttons[0]!.onclick = () => select(false);
-    buttons[1]!.onclick = () => select(true);
+
+    function updateVisibility() {
+        root.hidden = !mapOpen || !rows.length;
+    }
+
+    mapButton.onclick = () => showStats(false);
+    statsButton.onclick = () => showStats(true);
+    // Clicks and scrolling here must not reach the game's map/input handlers.
     for (const event of [
         "mousedown",
         "mouseup",
@@ -69,16 +87,18 @@ export function createMapScores() {
         root.addEventListener(event, (e) => e.stopPropagation());
     }
     document.getElementById("big-map")!.append(root);
+
     return {
-        setOpen(show: boolean) {
-            opened = show;
-            root.hidden = !show || !rows.length;
-            select(false);
+        /** Called when the big map opens or closes; always reopens on the map. */
+        setOpen(open: boolean) {
+            mapOpen = open;
+            updateVisibility();
+            showStats(false);
         },
-        update(label: string, players: readonly ScoreRow[]) {
-            heading = label;
-            rows = players;
-            root.hidden = !opened || !rows.length;
+        update(msg: MapScoresMsg) {
+            heading = scoresTitle(msg);
+            rows = msg.rows;
+            updateVisibility();
             render();
         },
         destroy() {
