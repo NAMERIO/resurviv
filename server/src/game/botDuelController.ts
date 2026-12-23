@@ -5,6 +5,7 @@ import { collider } from "../../../shared/utils/collider";
 import { util } from "../../../shared/utils/util";
 import { type Vec2, v2 } from "../../../shared/utils/v2";
 import { DuelCombat } from "./botDuelCombat";
+import { DuelHardTactics, type HardDecision } from "./botDuelHardTactics";
 import { DuelNavigation, inDuelView } from "./botDuelNavigation";
 import type { Game } from "./game";
 import type { Player } from "./objects/player";
@@ -55,6 +56,8 @@ type Settings = (typeof difficulties)[keyof typeof difficulties];
 export class BotDuelController {
     private readonly combat = new DuelCombat();
     private readonly navigation: DuelNavigation;
+    private readonly hardTactics: DuelHardTactics;
+    private suppressFire = false;
     private round = 0;
     private target?: Player;
     private reaction = 0;
@@ -73,6 +76,7 @@ export class BotDuelController {
 
     constructor(private readonly game: Game) {
         this.navigation = new DuelNavigation(game);
+        this.hardTactics = new DuelHardTactics(game, this.navigation);
     }
 
     private clear(bot: Player) {
@@ -88,6 +92,8 @@ export class BotDuelController {
         this.dodgeIn = this.dodgeFor = this.dodgeCooldown = 0;
         this.move = v2.create(0, 0);
         this.navigation.reset();
+        this.hardTactics.reset();
+        this.suppressFire = false;
         this.combat.reset();
     }
 
@@ -125,6 +131,28 @@ export class BotDuelController {
                 return false;
         }
         return true;
+    }
+
+    canDischarge(bot: Player): boolean {
+        return !this.suppressFire && this.canFire(bot);
+    }
+
+    // Roll once per real weapon discharge, not per update tick. 85% of
+    // Hard shots use the normal aim; the rest intentionally drift off target.
+    // Weapon spread, cover and movement still determine actual hits.
+    shotDirection(bot: Player, direction: Vec2): Vec2 {
+        if (
+            this.game.miniGame !== "bot_duel_hard" ||
+            !this.target ||
+            Math.random() < 0.85
+        )
+            return direction;
+        const distance = v2.distance(bot.pos, this.target.pos);
+        const amount = Math.min(
+            1.3,
+            Math.max(0.19, (this.target.rad + 1.5) / Math.max(1, distance)),
+        );
+        return v2.rotate(direction, amount * (Math.random() < 0.5 ? -1 : 1));
     }
 
     private updateDodge(
@@ -254,16 +282,24 @@ export class BotDuelController {
         }
         msg.toMouseDir = this.aim;
         msg.toMouseLen = Math.min(distance, bot.scopeZoomRadius["4xscope"]);
-        this.combat.update(
-            bot,
-            msg,
-            dt,
-            visible,
-            v2.dot(this.aim, toward) > 0.84,
-            distance,
-            settings.quick,
-            settings.cycle,
-        );
+        const tactic: HardDecision =
+            this.game.miniGame === "bot_duel_hard"
+                ? this.hardTactics.update(bot, target, msg, dt, visible)
+                : { suppress: false };
+        this.suppressFire = tactic.suppress;
+        // Do not let weapon switches or reload requests interrupt a bandage.
+        if (!tactic.suppress) {
+            this.combat.update(
+                bot,
+                msg,
+                dt,
+                visible,
+                v2.dot(this.aim, toward) > 0.84,
+                distance,
+                settings.quick,
+                settings.cycle,
+            );
+        }
 
         const dodge = this.updateDodge(bot, target, settings, dt, visible);
         const pressure = this.edgePressure(target, dt);
@@ -284,24 +320,44 @@ export class BotDuelController {
                       this.strafeDir *
                       (pressure && approach > 0 ? 0.58 : 1)
                     : 0;
-            const desired = dodge
-                ? this.dodgeDir
-                : v2.add(v2.mul(toward, approach), v2.mul(v2.perp(toward), lateral));
+            const desired =
+                tactic.escape ??
+                (tactic.hold
+                    ? v2.create(0, 0)
+                    : dodge
+                      ? this.dodgeDir
+                      : tactic.destination
+                        ? v2.sub(tactic.destination, bot.pos)
+                        : v2.add(
+                              v2.mul(toward, approach),
+                              v2.mul(v2.perp(toward), lateral),
+                          ));
             const active =
-                dodge || !visible || this.moving || pressure || bot.isReloading();
-            this.move =
-                active && v2.lengthSqr(desired) > 0.001
-                    ? this.navigation.move(
-                          bot,
-                          target.pos,
-                          desired,
-                          !dodge && (!visible || approach > 0),
-                          this.strafeDir,
-                          Math.min(this.steerTime, 0.13),
-                      )
-                    : v2.create(0, 0);
+                !!tactic.escape ||
+                (!tactic.hold &&
+                    (!!tactic.destination ||
+                        dodge ||
+                        !visible ||
+                        this.moving ||
+                        pressure ||
+                        bot.isReloading()));
+            this.move = tactic.escape
+                ? this.navigation.flee(bot, tactic.escape)
+                : active && v2.lengthSqr(desired) > 0.001
+                  ? this.navigation.move(
+                        bot,
+                        tactic.destination ?? target.pos,
+                        desired,
+                        !tactic.escape &&
+                            !dodge &&
+                            (!!tactic.destination || !visible || approach > 0),
+                        this.strafeDir,
+                        Math.min(this.steerTime, 0.13),
+                    )
+                  : v2.create(0, 0);
             this.steerTime = 0;
         }
+        if (tactic.hold && !tactic.escape) this.move = v2.create(0, 0);
         msg.touchMoveActive = v2.lengthSqr(this.move) > 0;
         msg.touchMoveDir = msg.touchMoveActive ? this.move : v2.create(1, 0);
         msg.touchMoveLen = msg.touchMoveActive ? 255 : 0;

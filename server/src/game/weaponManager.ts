@@ -957,7 +957,7 @@ export class WeaponManager {
         // Burst rounds and charged releases can happen after the input tick.
         if (
             this.player.practiceBot &&
-            !this.player.game.botDuelController.canFire(this.player)
+            !this.player.game.botDuelController.canDischarge(this.player)
         ) {
             return;
         }
@@ -1037,7 +1037,12 @@ export class WeaponManager {
             return;
         }
 
-        const direction = this.player.dir;
+        const direction = this.player.practiceBot
+            ? this.player.game.botDuelController.shotDirection(
+                  this.player,
+                  this.player.dir,
+              )
+            : this.player.dir;
         const toMouseLen = this.player.toMouseLen;
 
         this.player.shotSlowdownTimer = itemDef.fireDelay;

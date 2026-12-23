@@ -1,3 +1,4 @@
+import { GameConfig } from "../../../shared/gameConfig";
 import { ObjectType } from "../../../shared/net/objectSerializeFns";
 import { coldet } from "../../../shared/utils/coldet";
 import { collider } from "../../../shared/utils/collider";
@@ -217,6 +218,77 @@ export class DuelNavigation {
             }
         }
         return true;
+    }
+
+    flee(bot: Player, away: Vec2): Vec2 {
+        this.refresh(bot);
+        // Prefer outward paths; never use the normal strafe fallback which
+        // can reverse toward the hazard when the preferred route is blocked.
+        const dir = v2.normalizeSafe(away);
+        for (const reach of [3, 1.2]) {
+            for (const angle of [0, 0.45, -0.45, 0.9, -0.9, Math.PI / 2, -Math.PI / 2]) {
+                const candidate = v2.rotate(dir, angle);
+                if (
+                    this.clear(
+                        bot.pos,
+                        v2.add(bot.pos, v2.mul(candidate, reach)),
+                        reach === 3 ? normalMargin : -0.002,
+                    )
+                ) {
+                    return candidate;
+                }
+            }
+        }
+        return v2.create(0, 0);
+    }
+
+    isCovered(bot: Player, spot: Vec2, opponent: Vec2): boolean {
+        this.refresh(bot);
+        return this.nearby.some(
+            (obj) =>
+                !obj.dead &&
+                !obj.destroyed &&
+                obj.collidable &&
+                obj.height >= GameConfig.bullet.height &&
+                collider.intersectSegment(obj.collider, spot, opponent),
+        );
+    }
+
+    findCover(bot: Player, opponent: Vec2): Vec2 | undefined {
+        this.refresh(bot);
+        let best: Vec2 | undefined;
+        let bestDistance = 16;
+        // Bound the search to local, directly reachable spots, never force a
+        // route through an obstacle. A destroyed obstacle stops being cover.
+        for (const obj of this.nearby) {
+            if (
+                obj.dead ||
+                obj.destroyed ||
+                !obj.collidable ||
+                obj.height < GameConfig.bullet.height
+            )
+                continue;
+            const bounds = collider.toAabb(obj.collider);
+            const center = v2.mul(v2.add(bounds.min, bounds.max), 0.5);
+            if (distance(bot.pos, center) > 18) continue;
+            const away = v2.normalizeSafe(v2.sub(center, opponent));
+            if (v2.lengthSqr(away) < 0.01) continue;
+            const extent = v2.mul(v2.sub(bounds.max, bounds.min), 0.5);
+            for (const angle of [0, 0.35, -0.35, 0.65, -0.65]) {
+                const dir = v2.rotate(away, angle);
+                const support =
+                    obj.collider.type === collider.Type.Circle
+                        ? obj.collider.rad
+                        : Math.abs(dir.x) * extent.x + Math.abs(dir.y) * extent.y;
+                const spot = v2.add(center, v2.mul(dir, support + bot.rad + 0.7));
+                const d = distance(bot.pos, spot);
+                if (d >= bestDistance || !this.clear(bot.pos, spot, -0.002)) continue;
+                if (!this.isCovered(bot, spot, opponent)) continue;
+                best = spot;
+                bestDistance = d;
+            }
+        }
+        return best;
     }
 
     move(

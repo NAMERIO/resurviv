@@ -455,6 +455,13 @@ export class PlayerBarn {
             }
             player.weaponManager.setCurWeapIndex(practiceLoadoutSource.curWeapIdx);
         }
+        if (this.game.miniGame === "bot_duel_hard") {
+            player.invManager.set(
+                "bandage",
+                Math.max(3, player.invManager.get("bandage")),
+            );
+            player.invManager.set("frag", Math.max(2, player.invManager.get("frag")));
+        }
         player.saveDeathmatchSpawnLoadout();
 
         // update leaderboard entry
@@ -474,10 +481,10 @@ export class PlayerBarn {
     private addPracticeBot(source: Player) {
         const appearance =
             this.game.miniGame === "bot_duel_hard"
-                ? { name: "Hard Bot", outfit: "outfitRedLeader" }
+                ? { name: "Hard Bot", outfit: "outfitToxicFire" }
                 : this.game.miniGame === "bot_duel_medium"
-                  ? { name: "Medium Bot", outfit: "outfitAssault" }
-                  : { name: "Easy Bot", outfit: "outfitScout" };
+                  ? { name: "Medium Bot", outfit: "outfitGhoulFire" }
+                  : { name: "Easy Bot", outfit: "outfitFireball" };
         const bot = new Player(
             this.game,
             this.getSpawnPos(undefined, undefined, "B"),
@@ -6280,7 +6287,12 @@ export class Player extends BaseGameObject {
                     killCreditSource.practiceBot &&
                     !this.practiceBot
                 ) {
-                    this.game.playerBarn.addEmote("emote_joyface", killCreditSource.__id);
+                    this.game.playerBarn.addEmote(
+                        this.game.miniGame === "bot_duel_easy"
+                            ? "emote_happyface"
+                            : "emote_joyface",
+                        killCreditSource.__id,
+                    );
                 }
                 killCreditSource.trackWeaponKill(params.gameSourceType);
                 killCreditSource.questManager.trackEvent("kill", {
