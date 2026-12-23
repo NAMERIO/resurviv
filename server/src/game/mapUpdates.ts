@@ -27,9 +27,10 @@ function buildScores(game: Game): net.MapScoresMsg {
     const rows = new Map<string, net.MapScoreRow>();
     for (const player of game.playerBarn.matchPlayers) {
         if (player.spectatorOnly) continue;
-        const key = player.userId
-            ? player.getMatchParticipantKey()
-            : `guest:${player.matchDataId}`;
+        const key =
+            player.userId || player.practiceBot
+                ? player.getMatchParticipantKey()
+                : `guest:${player.matchDataId}`;
         const row = rows.get(key) ?? {
             name: player.name,
             kills: 0,
@@ -90,7 +91,7 @@ export class MapUpdates {
 
         let scoresPacket: Uint8Array | undefined;
         for (const player of game.playerBarn.players) {
-            if (player.disconnected) continue;
+            if (player.disconnected || player.practiceBot) continue;
 
             // Also catches up players who joined since the last change.
             if (scores && !this.scoresSentTo.has(player)) {

@@ -1,5 +1,6 @@
 import {
     type ArenaTeam,
+    isBotDuelMiniGame,
     isFreeForAllMiniGame,
     type PrivateLobbyMiniGame,
 } from "../../../shared/defs/miniGame";
@@ -219,6 +220,9 @@ export const PrivateLobbyMiniGameServerSettings: Record<
     PrivateLobbyMiniGameServerSettings
 > = {
     pvp: {},
+    bot_duel_easy: {},
+    bot_duel_medium: {},
+    bot_duel_hard: {},
     gun_game: {},
     battle_royale: {},
     hide_and_seek: {
@@ -283,6 +287,7 @@ export const PrivateLobbyMiniGameServerSettings: Record<
 export function getPrivateLobbyMiniGameMapName(
     miniGame: PrivateLobbyMiniGame | undefined,
 ) {
+    if (isBotDuelMiniGame(miniGame)) return "main";
     if (miniGame === "gun_game") return "gun_game";
     if (miniGame === "among_us") return "among_us";
     if (miniGame === "capture_the_flag") return "capture_the_flag";
@@ -302,7 +307,11 @@ export function isAmongUsMiniGame(miniGame: PrivateLobbyMiniGame | undefined) {
 }
 
 export function isSingleTeamMiniGame(miniGame: PrivateLobbyMiniGame | undefined) {
-    return isAmongUsMiniGame(miniGame) || isFreeForAllMiniGame(miniGame);
+    return (
+        isBotDuelMiniGame(miniGame) ||
+        isAmongUsMiniGame(miniGame) ||
+        isFreeForAllMiniGame(miniGame)
+    );
 }
 
 export function isBattleRoyaleMiniGame(miniGame: PrivateLobbyMiniGame | undefined) {

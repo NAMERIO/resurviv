@@ -14,6 +14,7 @@ import {
     DefaultPrivateLobbyMiniGame,
     FreeForAllLobbyCapacity,
     getMaxArenaTeamCount,
+    isBotDuelMiniGame,
     isFreeForAllArena,
     isPrivateLobbyMiniGame,
     isZoneDeathmatchTeams,
@@ -254,6 +255,13 @@ class Room {
             battleRoyaleTeamCode?: string;
         },
     ): { ok: true } | { ok: false; error: TeamMenuErrorType } {
+        if (
+            this.data.arena &&
+            isBotDuelMiniGame(this.data.miniGame) &&
+            (this.players.length > 0 || opts?.spectator)
+        ) {
+            return { ok: false, error: "join_full" };
+        }
         if (!this.data.arena && this.players.length >= this.data.maxPlayers) {
             return { ok: false, error: "join_full" };
         }
@@ -387,6 +395,15 @@ class Room {
             }
             case "setRoomProps": {
                 if (!player.isLeader) break;
+                if (
+                    this.data.arena &&
+                    isBotDuelMiniGame(msg.data.miniGame) &&
+                    this.players.length > 1
+                ) {
+                    player.send("error", { type: "join_full" });
+                    this.sendState();
+                    break;
+                }
                 this.setProps(msg.data);
                 break;
             }
@@ -415,6 +432,7 @@ class Room {
                     break;
                 }
 
+                if (isBotDuelMiniGame(this.data.miniGame)) break;
                 if (msg.data.team === "spectator") {
                     if (this.isArenaSpectator(targetPlayer)) {
                         break;
@@ -634,6 +652,12 @@ class Room {
         this.data.startingGuns = this.data.arena
             ? normalizeStartingGuns(props.startingGuns)
             : emptyStartingGuns();
+        if (this.data.arena && isBotDuelMiniGame(this.data.miniGame)) {
+            this.data.disableAirstrikes = true;
+            this.data.disablePerks = true;
+            this.data.disableLooting = true;
+            this.data.noLoot = false;
+        }
         this.data.mapSettings = this.data.arena
             ? normalizeMapSettings(props.mapSettings)
             : defaultMapSettings();
@@ -906,6 +930,7 @@ class Room {
     findGameCooldown = 0;
 
     getArenaTeamCapacity() {
+        if (isBotDuelMiniGame(this.data.miniGame)) return 1;
         if (this.isFreeForAllArena()) return FreeForAllLobbyCapacity;
         const mode = this.teamMenu.server.modes[this.data.gameModeIdx];
         const cap = Math.max(1, mode?.teamMode ?? 2);
@@ -1168,6 +1193,12 @@ class Room {
             return;
         }
         this.battleRoyaleTeams.clear();
+        if (isBotDuelMiniGame(this.data.miniGame)) {
+            this.arenaTeams.clear();
+            this.arenaSpectators.clear();
+            for (const p of this.players) this.arenaTeams.set(p, "A");
+            return;
+        }
         const cap = this.getArenaTeamCapacity();
         if (this.isSingleTeamArena()) {
             for (const p of this.players) {
@@ -1260,7 +1291,9 @@ class Room {
         generation: number | undefined,
     ) {
         const isBattleRoyaleMode = this.isBattleRoyaleMode();
-        const ownerOnlyStart = isBattleRoyaleMode || this.isBattleRoyaleArena();
+        const botDuel = this.data.arena && isBotDuelMiniGame(this.data.miniGame);
+        const ownerOnlyStart =
+            isBattleRoyaleMode || this.isBattleRoyaleArena() || botDuel;
         const isStale = () =>
             this.teamMenu.rooms.get(this.id) !== this ||
             (generation !== undefined && generation !== this.findGameGeneration);
@@ -1291,6 +1324,11 @@ class Room {
             this.hasConnectedPlayersInGame()
         ) {
             this.failFindGame("game_in_progress", generation);
+            return;
+        }
+
+        if (botDuel && (this.players.length !== 1 || this.isArenaSpectator(player))) {
+            this.failFindGame("arena_need_teams", generation);
             return;
         }
 
@@ -1482,7 +1520,12 @@ class Room {
     }
 
     async joinArenaPlayersToCurrentGame(players: Player[], spectator: boolean) {
-        if (!this.data.arena || !this.currentArenaGameId) return;
+        if (
+            !this.data.arena ||
+            !this.currentArenaGameId ||
+            isBotDuelMiniGame(this.data.miniGame)
+        )
+            return;
 
         const mode = this.teamMenu.server.modes[this.data.gameModeIdx];
         if (!mode) return;

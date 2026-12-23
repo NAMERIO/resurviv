@@ -77,7 +77,7 @@ export class QuestManager {
     }
 
     flushProgress(winningTeamId?: number) {
-        if (!this.player.userId || this.gameOverFlushed) return;
+        if (this.game.botDuel || !this.player.userId || this.gameOverFlushed) return;
 
         this.trackGameOverQuests(winningTeamId);
 

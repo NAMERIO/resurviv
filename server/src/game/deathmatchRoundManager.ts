@@ -1,6 +1,12 @@
 import { normalizeDeathmatchFirstTo } from "../../../shared/deathmatch/rounds";
-import { type ArenaTeam, ArenaTeamIds } from "../../../shared/defs/miniGame";
+import {
+    type ArenaTeam,
+    ArenaTeamIds,
+    isBotDuelMiniGame,
+    MaxDeathmatchTeamCount,
+} from "../../../shared/defs/miniGame";
 import { DeathmatchRoundMsg, MsgType } from "../../../shared/net/net";
+import { util } from "../../../shared/utils/util";
 import { type Vec2, v2 } from "../../../shared/utils/v2";
 import { isBattleRoyaleMapName } from "../battleroyale/helpers";
 import type { Game } from "./game";
@@ -10,6 +16,7 @@ import type { Player } from "./objects/player";
 export class DeathmatchRoundManager {
     readonly enabled: boolean;
     readonly firstTo;
+    readonly infinite: boolean;
     readonly score = new Map<ArenaTeam, number>();
     roundNumber = 1;
     roundOver = false;
@@ -19,11 +26,14 @@ export class DeathmatchRoundManager {
     private readonly spawns = new Map<Player, { pos: Vec2; layer: number }>();
 
     constructor(readonly game: Game) {
+        this.infinite = game.arenaPrivate && isBotDuelMiniGame(game.miniGame);
         this.enabled =
             game.arenaPrivate &&
-            game.miniGame === "pvp" &&
+            (game.miniGame === "pvp" || this.infinite) &&
             !isBattleRoyaleMapName(game.mapName);
-        this.firstTo = normalizeDeathmatchFirstTo(game.config.deathmatchFirstTo);
+        this.firstTo = this.infinite
+            ? 0
+            : normalizeDeathmatchFirstTo(game.config.deathmatchFirstTo);
     }
 
     registerPlayer(player: Player): void {
@@ -42,6 +52,7 @@ export class DeathmatchRoundManager {
 
     isMatchOver(): boolean {
         return (
+            !this.infinite &&
             this.roundOver &&
             !!this.winner &&
             (this.score.get(this.winner) ?? 0) >= this.firstTo
@@ -97,7 +108,10 @@ export class DeathmatchRoundManager {
         const connected = this.game.playerBarn.players.filter(
             (p) => !p.disconnected && !p.spectatorOnly,
         );
-        if (connected.length === 0) {
+        if (
+            connected.length === 0 ||
+            (this.infinite && !connected.some((p) => !p.practiceBot))
+        ) {
             this.game.checkGameOver();
             return;
         }
@@ -124,14 +138,30 @@ export class DeathmatchRoundManager {
         this.roundNumber++;
         this.roundOver = false;
         this.winner = undefined;
+        // Randomize team corners for the new round.
+        const teams = ArenaTeamIds.slice(0, MaxDeathmatchTeamCount);
+        const anchors = teams.map(
+            (team) => this.game.map.privateLobbyTeamSpawnAnchors[team],
+        );
+
+        util.shuffleArray(anchors);
+
+        for (const [index, team] of teams.entries()) {
+            this.game.map.privateLobbyTeamSpawnAnchors[team] = anchors[index];
+        }
+
+        // Discard previous round spawn positions.
+        this.spawns.clear();
+
         for (const player of connected) player.resetEliminationRound();
         this.broadcast();
     }
 
     handleGameEnd(): boolean {
-        if (!this.game.started) return false;
+        if (!this.game.started && !this.infinite) return false;
         const noPlayers = !this.game.playerBarn.players.some(
-            (p) => !p.disconnected && !p.spectatorOnly,
+            (p) =>
+                !p.disconnected && !p.spectatorOnly && (!this.infinite || !p.practiceBot),
         );
         if (!noPlayers && !this.isMatchOver()) return false;
         const winner = this.game.playerBarn.players.find(

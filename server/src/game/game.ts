@@ -8,6 +8,7 @@ import {
     type ArenaTeam,
     DefaultAmongUsImpostorCount,
     DefaultPrivateLobbyMiniGame,
+    isBotDuelMiniGame,
     isFreeForAllMiniGame,
     normalizeAmongUsImpostorCount,
 } from "../../../shared/defs/miniGame";
@@ -44,6 +45,7 @@ import {
     type UpdateDataMsg,
 } from "../utils/types";
 import { BedWarManager } from "./bedWarManager";
+import { BotDuelController } from "./botDuelController";
 import { CaptureTheFlagManager } from "./captureTheFlagManager";
 import { DeathmatchRoundManager } from "./deathmatchRoundManager";
 import { DominationManager } from "./dominationManager";
@@ -147,6 +149,11 @@ export class Game {
     bedWarManager: BedWarManager;
     plantTheBombManager: PlantTheBombManager;
     deathmatchRoundManager: DeathmatchRoundManager;
+    botDuelController: BotDuelController;
+
+    get botDuel() {
+        return this.arenaPrivate && isBotDuelMiniGame(this.miniGame);
+    }
     zoneDeathmatchManager: ZoneDeathmatchManager;
     arenaStartLockTimer = 0;
     arenaLastCountdownSecond = -1;
@@ -246,12 +253,14 @@ export class Game {
             this.miniGame === "among_us"
                 ? normalizeAmongUsImpostorCount(config.amongUsImpostorCount)
                 : DefaultAmongUsImpostorCount;
-        this.disableAirstrikes = !!config.disableAirstrikes;
+        this.disableAirstrikes = this.botDuel || !!config.disableAirstrikes;
         this.movingZone = !!config.movingZone;
         this.zoneMode = config.zoneMode || "classic";
-        this.disablePerks = this.miniGame === "gun_game" || !!config.disablePerks;
-        this.disableLooting = this.miniGame === "gun_game" || !!config.disableLooting;
-        this.noLoot = !!config.noLoot;
+        this.disablePerks =
+            this.botDuel || this.miniGame === "gun_game" || !!config.disablePerks;
+        this.disableLooting =
+            this.botDuel || this.miniGame === "gun_game" || !!config.disableLooting;
+        this.noLoot = !this.botDuel && !!config.noLoot;
         this.showEnemiesOnMap = config.showEnemiesOnMap !== false;
         this.startingGuns = normalizeStartingGuns(config.startingGuns);
         this.startingGunsEnabled =
@@ -268,10 +277,11 @@ export class Game {
         }
 
         this.teamMode =
-            isFreeForAllMiniGame(this.miniGame) && this.miniGame !== "zone_deathmatch"
+            this.botDuel ||
+            (isFreeForAllMiniGame(this.miniGame) && this.miniGame !== "zone_deathmatch")
                 ? TeamMode.Solo
                 : config.teamMode;
-        this.mapName = config.mapName;
+        this.mapName = this.botDuel ? "main" : config.mapName;
         this.isTeamMode = this.teamMode !== TeamMode.Solo;
 
         this.map = new GameMap(this);
@@ -305,6 +315,7 @@ export class Game {
         this.bedWarManager = new BedWarManager(this);
         this.plantTheBombManager = new PlantTheBombManager(this);
         this.deathmatchRoundManager = new DeathmatchRoundManager(this);
+        this.botDuelController = new BotDuelController(this);
         this.zoneDeathmatchManager = new ZoneDeathmatchManager(this);
         this.modeManager = new GameModeManager(this);
 
@@ -500,6 +511,7 @@ export class Game {
         this.profiler.endSample();
 
         this.profiler.addSample("players");
+        if (this.botDuel) this.botDuelController.update(dt);
         this.playerBarn.update(dt);
         this.updateEnemyReveal(dt);
         this.profiler.endSample();
@@ -665,6 +677,7 @@ export class Game {
     }
 
     get canJoin(): boolean {
+        if (this.botDuel) return !this.over && this.playerBarn.players.length === 0;
         if (isBattleRoyaleMapName(this.mapName) && this.battleRoyaleJoinClosed) {
             return false;
         }
@@ -893,6 +906,10 @@ export class Game {
         this.logger.info(`"${player.name}" left`);
         player.questManager.flushProgress();
         player.disconnected = true;
+        if (this.botDuel) {
+            this.stop();
+            return;
+        }
         player.group?.checkPlayers();
         player.spectating = undefined;
         player.dirNew = v2.create(1, 0);

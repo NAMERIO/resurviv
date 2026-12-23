@@ -3,7 +3,7 @@ import type { MapScoreRow, MapScoresMsg } from "../../../shared/net/net";
 function scoresTitle(msg: MapScoresMsg) {
     if (msg.firstTo) return `Round ${msg.round} · First to ${msg.firstTo}`;
     if (msg.total) return `Round ${msg.round} of ${msg.total}`;
-    return "Match Stats";
+    return msg.round ? `Round ${msg.round} · Infinite` : "Match Stats";
 }
 
 function byStanding(a: MapScoreRow, b: MapScoreRow) {

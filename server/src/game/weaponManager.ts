@@ -954,6 +954,13 @@ export class WeaponManager {
     }
 
     fireWeapon(offHand: boolean, forceFire?: boolean) {
+        // Burst rounds and charged releases can happen after the input tick.
+        if (
+            this.player.practiceBot &&
+            !this.player.game.botDuelController.canDischarge(this.player)
+        ) {
+            return;
+        }
         if (
             this.player.vehicle &&
             !NpcDefs[this.player.vehicle.type].vehicle?.allowDriverWeapons
@@ -1030,7 +1037,12 @@ export class WeaponManager {
             return;
         }
 
-        const direction = this.player.dir;
+        const direction = this.player.practiceBot
+            ? this.player.game.botDuelController.shotDirection(
+                  this.player,
+                  this.player.dir,
+              )
+            : this.player.dir;
         const toMouseLen = this.player.toMouseLen;
 
         this.player.shotSlowdownTimer = itemDef.fireDelay;

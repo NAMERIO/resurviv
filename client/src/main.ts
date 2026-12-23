@@ -14,6 +14,7 @@ import {
     getArenaTeamCountOptions,
     getMaxArenaTeamCount,
     getPrivateLobbyMiniGameDef,
+    isBotDuelMiniGame,
     isFreeForAllArena,
     isZoneDeathmatchTeams,
     normalizeAmongUsImpostorCount,
@@ -340,6 +341,7 @@ export class Application {
     }
 
     getArenaTeamModeDisplayName(teamMode: number, miniGame?: PrivateLobbyMiniGame) {
+        if (isBotDuelMiniGame(miniGame)) return "Solo";
         if (isFreeForAllArena(miniGame, this.teamMenu.roomData.zoneDeathmatchTeams)) {
             return `${FreeForAllLobbyCapacity} players`;
         }
@@ -2440,12 +2442,17 @@ export class Application {
             ? deathmatchArenaModes
             : battleRoyaleArenaModes;
         const getArenaModesForMiniGame = (miniGame: PrivateLobbyMiniGame) => {
+            if (isBotDuelMiniGame(miniGame)) {
+                const standard = deathmatchArenaModes.filter((m) => m.mapName === "main");
+                if (standard.length) return standard;
+            }
             if (this.isBattleRoyaleMiniGame(miniGame) && battleRoyaleArenaModes.length) {
                 return battleRoyaleArenaModes;
             }
             return deathmatchArenaModes.length ? deathmatchArenaModes : arenaModes;
         };
         const getTeamModesForMiniGame = (miniGame: PrivateLobbyMiniGame) =>
+            isBotDuelMiniGame(miniGame) ||
             isFreeForAllArena(miniGame, this.teamMenu.roomData.zoneDeathmatchTeams)
                 ? [1]
                 : this.isBattleRoyaleMiniGame(miniGame)
@@ -2590,6 +2597,13 @@ export class Application {
                 return;
             }
             const miniGameDef = getPrivateLobbyMiniGameDef(miniGame);
+            const enteringBotDuel =
+                isBotDuelMiniGame(miniGame) &&
+                !isBotDuelMiniGame(this.prestigeArenaSelectedMiniGame);
+            // Only reset the size on entry to Bot Duel, not when changing difficulty.
+            if (syncRoom && enteringBotDuel) {
+                this.teamMenu.roomData.mapSettings = { size: "tiny" };
+            }
             this.prestigeArenaSelectedMiniGame = miniGame;
             this.prestigeArenaRenderedZoneTeams = isZoneDeathmatchTeams(
                 miniGame,
@@ -2618,7 +2632,9 @@ export class Application {
                 .add(this.prestigeArenaBattleMiniGameSelection)
                 .find(".selection-button-minigame")
                 .each((_idx, el) => {
-                    const selected = $(el).attr("data-minigame") === miniGame;
+                    const selected =
+                        $(el).attr("data-minigame") ===
+                        (isBotDuelMiniGame(miniGame) ? "bot_duel_easy" : miniGame);
                     $(el).toggleClass("selected", selected);
                     $(el).attr("aria-pressed", String(selected));
                 });
@@ -2811,6 +2827,7 @@ export class Application {
         };
 
         for (const miniGame of PrivateLobbyMiniGameIds) {
+            if (isBotDuelMiniGame(miniGame) && miniGame !== "bot_duel_easy") continue;
             const miniGameDef = PrivateLobbyMiniGameDefs[miniGame];
             const createButton = () => {
                 const btn = $("<div>", {
@@ -2822,7 +2839,13 @@ export class Application {
                 });
                 btn.css("background-image", `url(${miniGameDef.icon})`);
                 btn.on("click", () => {
-                    applyMiniGameSelection(miniGame);
+                    // Clicking the common mode entry again retains its selected difficulty.
+                    const current = this.prestigeArenaSelectedMiniGame;
+                    applyMiniGameSelection(
+                        isBotDuelMiniGame(miniGame) && isBotDuelMiniGame(current)
+                            ? current
+                            : miniGame,
+                    );
                     this.prestigeArenaMiniGameSelection.css("display", "none");
                     this.prestigeArenaTeamCountSelection.css("display", "none");
                     this.prestigeArenaImpostorCountSelection.css("display", "none");
@@ -2833,6 +2856,18 @@ export class Application {
             this.prestigeArenaMiniGameSelection.append(createButton());
             this.prestigeArenaBattleMiniGameSelection.append(createButton());
         }
+
+        $("#create-bot-duel-difficulty, #battle-bot-duel-difficulty")
+            .off("change.botDuel")
+            .on("change.botDuel", (event) => {
+                if (this.teamMenu.joined && !this.canEditPrestigeArenaLiveOptions())
+                    return;
+                if (!isBotDuelMiniGame(this.prestigeArenaSelectedMiniGame)) return;
+                const difficulty = String(
+                    $(event.currentTarget).val(),
+                ) as PrivateLobbyMiniGame;
+                if (isBotDuelMiniGame(difficulty)) applyMiniGameSelection(difficulty);
+            });
 
         for (const count of AmongUsImpostorCounts) {
             const createButton = () => {
@@ -3061,6 +3096,15 @@ export class Application {
 
     syncPrestigeArenaAmongUsOptions() {
         const miniGame = this.prestigeArenaSelectedMiniGame;
+        const botDuel = isBotDuelMiniGame(miniGame);
+        this.prestigeArenaBattlePane.toggleClass("arena-bot-duel", botDuel);
+        $(".bot-duel-difficulty").toggleClass("hide", !botDuel);
+        $("#create-bot-duel-difficulty, #battle-bot-duel-difficulty")
+            .val(botDuel ? miniGame : "bot_duel_easy")
+            .prop(
+                "disabled",
+                this.teamMenu.joined && !this.canEditPrestigeArenaLiveOptions(),
+            );
         const isAmongUs = miniGame === "among_us";
         const isBattleRoyale = this.isBattleRoyaleMiniGame(miniGame);
         const canSelectTeamCount = privateLobbyUsesTeamCount(
@@ -3302,19 +3346,21 @@ export class Application {
             this.teamMenu.roomData.miniGame,
             this.teamMenu.roomData.zoneDeathmatchTeams,
         );
-        const teamSize = isFreeForAllArena(
-            this.teamMenu.roomData.miniGame,
-            this.teamMenu.roomData.zoneDeathmatchTeams,
-        )
-            ? FreeForAllLobbyCapacity
-            : zoneTeams
-              ? capArenaTeamSize(
-                    Math.max(1, mode?.teamMode ?? 2),
-                    this.normalizeRoomTeamCount(
-                        this.teamMenu.roomData.teamCount || DefaultArenaTeamCount,
-                    ),
+        const teamSize = isBotDuelMiniGame(this.teamMenu.roomData.miniGame)
+            ? 1
+            : isFreeForAllArena(
+                    this.teamMenu.roomData.miniGame,
+                    this.teamMenu.roomData.zoneDeathmatchTeams,
                 )
-              : Math.max(1, mode?.teamMode ?? 2);
+              ? FreeForAllLobbyCapacity
+              : zoneTeams
+                ? capArenaTeamSize(
+                      Math.max(1, mode?.teamMode ?? 2),
+                      this.normalizeRoomTeamCount(
+                          this.teamMenu.roomData.teamCount || DefaultArenaTeamCount,
+                      ),
+                  )
+                : Math.max(1, mode?.teamMode ?? 2);
         const miniGameDef = getPrivateLobbyMiniGameDef(this.teamMenu.roomData.miniGame);
         const battleRoyaleLobby = !!miniGameDef.battleRoyale;
         const singleTeam = !!miniGameDef.singleTeam && !zoneTeams;
@@ -4025,7 +4071,10 @@ export class Application {
                 this.prestigeArenaSpectatorList.append(row);
             }
         }
-        this.prestigeArenaSpectatorsBoard.removeClass("hide");
+        this.prestigeArenaSpectatorsBoard.toggleClass(
+            "hide",
+            isBotDuelMiniGame(this.teamMenu.roomData.miniGame),
+        );
 
         const dropTargets = this.prestigeArenaTeamsBoard
             .find(".arena-team-column:not(.hide)")
@@ -4139,7 +4188,10 @@ export class Application {
         const wrapper = this.prestigeArenaWrapper.get(0);
         if (!wrapper) return;
 
-        if (window.innerWidth > 1080 && window.innerHeight > 860) {
+        const isBotDuel =
+            wrapper.classList.contains("arena-joined-shell") &&
+            this.prestigeArenaBattlePane.hasClass("arena-bot-duel");
+        if (!isBotDuel && window.innerWidth > 1080 && window.innerHeight > 860) {
             wrapper.style.removeProperty("--arena-modal-scale");
             return;
         }
@@ -4148,12 +4200,18 @@ export class Application {
         const isBattleRoyale =
             this.prestigeArenaBattlePane.hasClass("arena-battle-royale");
         const naturalWidth = isJoined ? (isBattleRoyale ? 1210 : 1680) : 1040;
-        const naturalHeight = isJoined ? (isBattleRoyale ? 570 : 840) : 475;
+        const naturalHeight = isJoined
+            ? isBotDuel
+                ? 920
+                : isBattleRoyale
+                  ? 570
+                  : 840
+            : 475;
         const availableWidth = Math.max(1, window.innerWidth - 8);
         const availableHeight = Math.max(1, window.innerHeight - 24);
         const scale = Math.min(
             1,
-            availableWidth / naturalWidth,
+            isBotDuel && window.innerWidth > 1080 ? 1 : availableWidth / naturalWidth,
             availableHeight / naturalHeight,
         );
 

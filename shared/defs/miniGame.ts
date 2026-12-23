@@ -11,9 +11,20 @@ export const PrivateLobbyMiniGameIds = [
     "bed_war",
     "plant_the_bomb",
     "zone_deathmatch",
+    "bot_duel_easy",
+    "bot_duel_medium",
+    "bot_duel_hard",
 ] as const;
 
 export type PrivateLobbyMiniGame = (typeof PrivateLobbyMiniGameIds)[number];
+export function isBotDuelMiniGame(miniGame?: string): boolean {
+    return (
+        miniGame === "bot_duel_easy" ||
+        miniGame === "bot_duel_medium" ||
+        miniGame === "bot_duel_hard"
+    );
+}
+
 export const DefaultPrivateLobbyMiniGame: PrivateLobbyMiniGame = "pvp";
 
 export const ArenaTeamIds = [
@@ -62,6 +73,27 @@ export interface PrivateLobbyMiniGameDef {
 }
 
 export const PrivateLobbyMiniGameDefs = {
+    bot_duel_easy: {
+        id: "bot_duel_easy",
+        name: "Bot Duel",
+        icon: "/img/gui/crosshair.svg",
+        singleTeam: true,
+        teamNames: { A: "You vs Bot" },
+    },
+    bot_duel_medium: {
+        id: "bot_duel_medium",
+        name: "Bot Duel",
+        icon: "/img/gui/crosshair.svg",
+        singleTeam: true,
+        teamNames: { A: "You vs Bot" },
+    },
+    bot_duel_hard: {
+        id: "bot_duel_hard",
+        name: "Bot Duel",
+        icon: "/img/gui/crosshair.svg",
+        singleTeam: true,
+        teamNames: { A: "You vs Bot" },
+    },
     gun_game: {
         id: "gun_game",
         name: "Gun Game",
