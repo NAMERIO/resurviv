@@ -2056,7 +2056,9 @@ export class TeamMenu {
                     }
                     const createJoinRes = room.addPlayer(
                         player,
-                        arena && !room.isBattleRoyaleArena()
+                        arena &&
+                            !room.isBattleRoyaleArena() &&
+                            !isBotDuelMiniGame(room.data.miniGame)
                             ? { spectator: true }
                             : undefined,
                     );
