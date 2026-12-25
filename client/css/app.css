@@ -25704,6 +25704,80 @@ div.roulette {
   z-index: 20;
   pointer-events: none;
 }
+#iap-modal .iap-screen {
+  height: 660px;
+  box-sizing: border-box;
+}
+
+#iap-modal .iap-screen .iap-container,
+#iap-modal .market-container {
+  width: calc(100% - 40px);
+  height: 547px;
+  margin: 20px auto 0;
+}
+
+#iap-modal .vault-container,
+#winter-gifts {
+  height: 587px;
+}
+
+#iap-modal .vault-cards {
+  height: 100%;
+}
+
+#iap-modal .vault-card .vault-btn {
+  margin-top: auto;
+}
+
+#iap-modal .iap-screen .iap-container .iap-gp,
+#iap-modal .iap-screen .iap-container .iap-limited-offers {
+  height: 100%;
+}
+
+#iap-modal .iap-gp .spin-overview {
+  margin-bottom: 0;
+}
+
+#iap-modal .shop-earn-gp-card {
+  flex: 1;
+}
+
+#iap-modal .iap-screen .iap-container .iap-limited-offers .iap-lto-packs-container {
+  margin-top: 25px;
+  zoom: 1.2;
+}
+
+#iap-modal .iap-bundle-nav {
+  top: 264px;
+}
+
+#iap-modal .iap-bundle-pages {
+  bottom: 18px;
+}
+
+#winter-gifts-list {
+  margin: auto 0;
+}
+
+@media (max-width: 960px) {
+  body:has(#iap-modal.is-open) #btn-friends,
+  body:has(#iap-modal.is-open) #btn-news {
+    visibility: hidden;
+  }
+}
+
+@media (min-width: 961px) and (max-height: 680px) {
+  #iap-modal .iap-screen {
+    transform: translate(-50%, -50%) scale(0.88);
+  }
+}
+
+@media (min-width: 961px) and (max-height: 600px) {
+  #iap-modal .iap-screen {
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+}
+
 /* Progressive Outfit Style Panel */
 
 #modal-content-right-outfit-style {
