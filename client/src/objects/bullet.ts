@@ -20,17 +20,20 @@ import type { FlareBarn } from "./flare";
 import type { ParticleBarn } from "./particles";
 import type { Player, PlayerBarn } from "./player";
 
+const VISUAL_OFFSET_BLEND_DIST = 8;
+
 export function createBullet(
     bullet: Bullet,
     bulletBarn: BulletBarn,
     flareBarn: FlareBarn,
     playerBarn: PlayerBarn,
     renderer: Renderer,
+    visualOffset: Vec2 | null = null,
 ) {
     if (BulletDefs[bullet.bulletType].addFlare) {
         flareBarn.addFlare(bullet, playerBarn);
     } else {
-        bulletBarn.addBullet(bullet, playerBarn, renderer);
+        bulletBarn.addBullet(bullet, playerBarn, renderer, visualOffset);
     }
 }
 
@@ -78,6 +81,7 @@ export class BulletBarn {
         reflectObjId: number;
         whizHeard: boolean;
         startPos: Vec2;
+        visualOffset: Vec2 | null;
         tracerLength: number;
         suppressed: boolean;
         tracerAlphaRate: number;
@@ -113,7 +117,12 @@ export class BulletBarn {
         }
     }
 
-    addBullet(bullet: Bullet, playerBarn: PlayerBarn, renderer: Renderer) {
+    addBullet(
+        bullet: Bullet,
+        playerBarn: PlayerBarn,
+        renderer: Renderer,
+        visualOffset: Vec2 | null = null,
+    ) {
         let b: (typeof this.bullets)[number] | null = null;
 
         for (let i = 0; i < this.bullets.length; i++) {
@@ -165,6 +174,7 @@ export class BulletBarn {
         b.damageSelf = bulletDef.shrapnel || bullet.reflectCount > 0;
         b.reflectCount = bullet.reflectCount;
         b.reflectObjId = bullet.reflectObjId;
+        b.visualOffset = visualOffset && !b.damageSelf ? v2.copy(visualOffset) : null;
         b.whizHeard = false;
 
         const angleRadians = Math.atan2(b.dir.x, b.dir.y);
@@ -639,7 +649,14 @@ export class BulletBarn {
             const b = this.bullets[i];
             if (b.alive || b.collided) {
                 const dist = v2.length(v2.sub(b.pos, b.startPos));
-                const screenPos = camera.m_pointToScreen(b.pos);
+                const blend = b.visualOffset
+                    ? math.max(1 - dist / VISUAL_OFFSET_BLEND_DIST, 0)
+                    : 0;
+                const drawPos =
+                    b.visualOffset && blend > 0
+                        ? v2.add(b.pos, v2.mul(b.visualOffset, blend))
+                        : b.pos;
+                const screenPos = camera.m_pointToScreen(drawPos);
                 b.container.position.set(screenPos.x, screenPos.y);
                 const screenScale = camera.m_pixels(1);
                 const trailLength = math.min(b.tracerLength * 15, dist / 2);

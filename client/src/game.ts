@@ -4081,15 +4081,13 @@ export class Game {
                 : null;
         for (let i = 0; i < msg.bullets.length; i++) {
             const b = msg.bullets[i];
-            if (localBulletShift && b.playerId === this.m_localId) {
-                b.pos = v2.add(b.pos, localBulletShift);
-            }
             createBullet(
                 b,
                 this.m_bulletBarn,
                 this.m_flareBarn,
                 this.m_playerBarn,
                 this.m_renderer,
+                b.playerId === this.m_localId ? localBulletShift : null,
             );
             if (b.shotFx) {
                 let predictedFx = false;
