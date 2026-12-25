@@ -1,13 +1,14 @@
+import type { WinterGiftReward } from "../../../shared/types/user";
 import { WINTER_GIFT_COUNT } from "../../../shared/utils/winterGifts";
 
-const REWARD_KEY_PREFIX = "winter_gift_2026";
+const REWARD_KEY_PREFIX = "winter_gift_2026_skins";
 
-export const winterGiftRewards: readonly string[] = [
-    "fist_gift_punch",
-    "fist_santa",
-    "death_gingerbread_crumble",
-    "outfitGingerbread",
-    "outfitSnowyClaus",
+export const winterGiftRewards: readonly WinterGiftReward[] = [
+    { item: "outfitHotCocoa" },
+    { item: "fist_gingerbread" },
+    { gp: 1000 },
+    { item: "fist_jingle" },
+    { item: "outfitHollyOwl" },
 ];
 
 export function getWinterGiftRewardKey(day: number) {

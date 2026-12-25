@@ -1796,12 +1796,14 @@ UserRouter.post(
             const result = await db.transaction(
                 async (tx): Promise<OpenWinterGiftResponse> => {
                     const rewardKey = getWinterGiftRewardKey(day);
+                    const reward = winterGiftRewards[day - 1];
                     const [claim] = await tx
                         .insert(rewardClaimsTable)
                         .values({
                             rewardKey,
                             userId: user.id,
                             encodedIp: ip ? hashRewardIp(ip) : "",
+                            grantedGp: "gp" in reward ? reward.gp : 0,
                         })
                         .onConflictDoNothing({
                             target: [
@@ -1814,10 +1816,19 @@ UserRouter.post(
                         return { success: false, error: "gift_already_opened" };
                     }
 
-                    const reward = winterGiftRewards[day - 1];
+                    if ("gp" in reward) {
+                        await tx
+                            .update(usersTable)
+                            .set({
+                                gpBalance: sql`${usersTable.gpBalance} + ${reward.gp}`,
+                            })
+                            .where(eq(usersTable.id, user.id));
+                        return { success: true, reward };
+                    }
+
                     await tx.insert(itemsTable).values({
                         userId: user.id,
-                        type: reward,
+                        type: reward.item,
                         source: rewardKey,
                         timeAcquired: Date.now(),
                         maker: getItemMakerName(user),

@@ -3240,6 +3240,57 @@ const SkinDefs: Record<string, MeleeDef> = {
             spriteR: "player-fists-turkey-leg-r.img",
         },
     }),
+    fist_snowpaw: defineMeleeSkin("fists", {
+        name: "Snowpaw",
+        rarity: Rarity.Rare,
+        lore: "Soft pads. Hard hits.",
+        noPotatoSwap: true,
+        noDropOnDeath: true,
+        lootImg: {
+            sprite: "loot-weapon-fists-snowpaw.img",
+            scale: 0.3,
+            rad: 25,
+            tint: 0xffffff,
+        },
+        handSprites: {
+            spriteL: "player-fists-snowpaw.img",
+            spriteR: "player-fists-snowpaw.img",
+        },
+    }),
+    fist_gingerbread: defineMeleeSkin("fists", {
+        name: "Gingerbread",
+        rarity: Rarity.Epic,
+        lore: "Baked fresh. Served fast.",
+        noPotatoSwap: true,
+        noDropOnDeath: true,
+        lootImg: {
+            sprite: "loot-weapon-fists-gingerbread.img",
+            scale: 0.3,
+            rad: 25,
+            tint: 0xffffff,
+        },
+        handSprites: {
+            spriteL: "player-fists-gingerbread.img",
+            spriteR: "player-fists-gingerbread.img",
+        },
+    }),
+    fist_jingle: defineMeleeSkin("fists", {
+        name: "Jingle Bells",
+        rarity: Rarity.Epic,
+        lore: "They'll hear you coming.",
+        noPotatoSwap: true,
+        noDropOnDeath: true,
+        lootImg: {
+            sprite: "loot-weapon-fists-jingle.img",
+            scale: 0.3,
+            rad: 25,
+            tint: 0xffffff,
+        },
+        handSprites: {
+            spriteL: "player-fists-jingle.img",
+            spriteR: "player-fists-jingle.img",
+        },
+    }),
     // ==== Non-gloves ====
     // === Surviv ===
     knuckles_rusted: defineMeleeSkin("knuckles", {

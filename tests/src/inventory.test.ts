@@ -34,3 +34,31 @@ test("1x scope does not drop on death", async () => {
 
     expect(game.lootBarn.loots.some((loot) => loot.type === "1xscope")).toBe(false);
 });
+
+test("Picked up fist skins stay on the hands while holding a gun", async () => {
+    const game = await createGame(TeamMode.Solo, "br_main");
+    const player = game.playerBarn.addTestPlayer({});
+    const { Melee, Primary } = GameConfig.WeaponSlot;
+    player.loadout.melee = "bat_harley";
+    player.meleeSkin = "bat_harley";
+
+    player.weaponManager.setWeapon(Melee, "fist_gingerbread", 0);
+    player.weaponManager.setWeapon(Primary, "mosin", 5);
+    player.weaponManager.setCurWeapIndex(Primary);
+    expect(player.activeWeapon).toBe("mosin");
+    expect(player.meleeSkin).toBe("fist_gingerbread");
+
+    player.weaponManager.setWeapon(Melee, "katana", 0);
+    expect(player.meleeSkin).toBe("bat_harley");
+});
+
+test("An equipped fist skin stays on the hands after picking up a melee", async () => {
+    const game = await createGame(TeamMode.Solo, "br_main");
+    const player = game.playerBarn.addTestPlayer({});
+    const { Melee } = GameConfig.WeaponSlot;
+    player.loadout.melee = "fist_gingerbread";
+    player.weaponManager.setWeapon(Melee, "fist_gingerbread", 0);
+
+    player.weaponManager.setWeapon(Melee, "katana", 0);
+    expect(player.meleeSkin).toBe("fist_gingerbread");
+});

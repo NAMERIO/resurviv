@@ -37,6 +37,11 @@ export const throwableList = Object.keys(ThrowableDefs).filter((a) => {
     return "handImg" in def && "equip" in def.handImg!;
 });
 
+function isFistSkin(type: string): boolean {
+    const def = GameObjectDefs[type] as MeleeDef | undefined;
+    return def?.type === "melee" && !!def.handSprites && !def.webShooter && !def.clawDash;
+}
+
 function isRenderablePropObstacle(def: ObstacleDef): boolean {
     return !!def.img.sprite && def.img.sprite !== "none";
 }
@@ -280,6 +285,18 @@ export class WeaponManager {
         this.meleeAnimCooldown = idleAnimTime + 1;
     }
 
+    private updateFistSkin(oldType: string, newType: string) {
+        const player = this.player;
+        if (isFistSkin(newType)) {
+            player.meleeSkin = newType;
+        } else if (isFistSkin(oldType) && player.meleeSkin === oldType) {
+            player.meleeSkin = player.loadout.melee;
+        } else {
+            return;
+        }
+        player.setDirty();
+    }
+
     setWeapon(idx: number, type: string, ammo: number) {
         const weaponDef = GameObjectDefs[type];
         const isMelee = idx === WeaponSlot.Melee;
@@ -325,6 +342,8 @@ export class WeaponManager {
             this.player.wearingPan = true;
             this.player.setDirty();
         }
+
+        if (isMelee) this.updateFistSkin(this.weapons[idx].type, type);
 
         this.weapons[idx].type = type;
         this.weapons[idx].cooldown = 0;

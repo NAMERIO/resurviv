@@ -16,11 +16,17 @@ import {
 } from "../../shared/utils/winterGifts";
 
 describe("winter gifts", () => {
-    test("every day has a real, unique cosmetic", () => {
+    test("every day has a unique cosmetic or a GP amount", () => {
         expect(winterGiftRewards).toHaveLength(WINTER_GIFT_COUNT);
-        expect(new Set(winterGiftRewards).size).toBe(WINTER_GIFT_COUNT);
+        const items = winterGiftRewards.flatMap((reward) =>
+            "item" in reward ? [reward.item] : [],
+        );
+        expect(new Set(items).size).toBe(items.length);
+        for (const item of items) {
+            expect(GameObjectDefs[item], item).toBeDefined();
+        }
         for (const reward of winterGiftRewards) {
-            expect(GameObjectDefs[reward], reward).toBeDefined();
+            if ("gp" in reward) expect(reward.gp).toBeGreaterThan(0);
         }
     });
 

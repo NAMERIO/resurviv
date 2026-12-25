@@ -25611,6 +25611,17 @@ div.roulette {
   background-size: contain;
 }
 
+.winter-gift-stage-gp {
+  background: #3d3a0c;
+  border-color: #d3c23a;
+}
+
+.winter-gift-gp {
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+}
+
 .winter-gift-revealed .winter-gift-stage {
   animation: winterGiftReveal 0.5s ease-out;
 }

@@ -1,6 +1,6 @@
 import $ from "jquery";
 import { GameObjectDefs } from "../../../shared/defs/gameObjectDefs";
-import type { WinterGift } from "../../../shared/types/user";
+import type { WinterGift, WinterGiftReward } from "../../../shared/types/user";
 import {
     getWinterGiftSchedule,
     isWinterGiftsActive,
@@ -12,6 +12,7 @@ import { createLootPreview, helpers } from "../helpers";
 const OPEN_ANIMATION_MS = 900;
 const SECOND_MS = 1000;
 const DAY_MS = 24 * 60 * 60 * SECOND_MS;
+const GP_REWARD_IMAGE = "/img/gui/currency-potato-sack.svg?v=2";
 
 const giftBoxSvg = `
 <svg class="winter-gift-box" viewBox="0 0 120 120" aria-hidden="true">
@@ -128,6 +129,30 @@ export class WinterGifts {
         }
     }
 
+    showReward(stage: JQuery<HTMLElement>, reward: WinterGiftReward) {
+        if ("gp" in reward) {
+            stage.addClass("winter-gift-stage-gp").append(
+                $("<img>", {
+                    class: "winter-gift-gp",
+                    src: GP_REWARD_IMAGE,
+                    alt: "",
+                }),
+            );
+            return;
+        }
+
+        const { rarity } = GameObjectDefs[reward.item] as { rarity?: number };
+        const visuals = helpers.getRarityVisuals(rarity);
+        stage
+            .css({
+                background: visuals.backgroundColor,
+                borderColor: visuals.border,
+            })
+            .append(
+                createLootPreview(reward.item, "winter-gift-reward", { outfitScale: 2 }),
+            );
+    }
+
     createCard(gift: WinterGift) {
         const opening = this.openingDay === gift.day;
         const reward = opening ? null : gift.reward;
@@ -142,17 +167,12 @@ export class WinterGifts {
         const name = $("<div>").addClass("winter-gift-name");
 
         if (reward) {
-            const rarity = (GameObjectDefs[reward] as { rarity?: number }).rarity;
-            const visuals = helpers.getRarityVisuals(rarity);
-            stage
-                .css({
-                    background: visuals.backgroundColor,
-                    borderColor: visuals.border,
-                })
-                .append(
-                    createLootPreview(reward, "winter-gift-reward", { outfitScale: 2 }),
-                );
-            name.text(this.getItemName(reward));
+            this.showReward(stage, reward);
+            name.text(
+                "gp" in reward
+                    ? `${reward.gp.toLocaleString("en-US")} GP`
+                    : this.getItemName(reward.item),
+            );
         } else {
             stage.html(giftBoxSvg);
             name.text(available ? "Ready to open!" : "Mystery gift");

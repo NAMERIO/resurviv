@@ -510,10 +510,12 @@ export type SpinWeeklyWheelResponse =
           error: "level_required" | "already_spun" | "server_error";
       };
 
+export type WinterGiftReward = { item: string } | { gp: number };
+
 export type WinterGift = {
     day: number;
     unlocksAt: number;
-    reward: string | null;
+    reward: WinterGiftReward | null;
 };
 
 export const zOpenWinterGiftRequest = z.object({
@@ -522,7 +524,7 @@ export const zOpenWinterGiftRequest = z.object({
 export type OpenWinterGiftRequest = z.infer<typeof zOpenWinterGiftRequest>;
 
 export type OpenWinterGiftResponse =
-    | { success: true; reward: string }
+    | { success: true; reward: WinterGiftReward }
     | {
           success: false;
           error: "gifts_ended" | "gift_locked" | "gift_already_opened" | "server_error";
