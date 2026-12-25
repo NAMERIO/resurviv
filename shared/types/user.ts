@@ -5,6 +5,7 @@ import type { FeaturedBundleOffer } from "../utils/featuredBundles";
 import { type Item, ItemStatus, type Loadout, loadoutSchema } from "../utils/loadout";
 import { marketMaxSellPrice } from "../utils/marketPricing";
 import type { WeeklyMeleeOffer } from "../utils/weeklyVault";
+import { WINTER_GIFT_COUNT } from "../utils/winterGifts";
 
 export type ProfileResponse =
     | {
@@ -341,6 +342,7 @@ export type GetMarketResponse = {
     featuredBundles: FeaturedBundleOffer[];
     weeklyMelee: WeeklyMeleeState | null;
     weeklyWheel: WeeklyWheelState;
+    winterGifts: WinterGift[] | null;
     lootBoxes: ShopLootBox[];
     lootBoxAdStates: Record<string, LootBoxAdState>;
     socialGpRewardClaims: Partial<Record<SocialGpRewardKey, boolean>>;
@@ -506,6 +508,24 @@ export type SpinWeeklyWheelResponse =
     | {
           success: false;
           error: "level_required" | "already_spun" | "server_error";
+      };
+
+export type WinterGift = {
+    day: number;
+    unlocksAt: number;
+    reward: string | null;
+};
+
+export const zOpenWinterGiftRequest = z.object({
+    day: z.number().int().min(1).max(WINTER_GIFT_COUNT),
+});
+export type OpenWinterGiftRequest = z.infer<typeof zOpenWinterGiftRequest>;
+
+export type OpenWinterGiftResponse =
+    | { success: true; reward: string }
+    | {
+          success: false;
+          error: "gifts_ended" | "gift_locked" | "gift_already_opened" | "server_error";
       };
 
 export type WeeklyMeleeState = WeeklyMeleeOffer & {

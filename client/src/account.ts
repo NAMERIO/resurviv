@@ -43,6 +43,8 @@ import type {
     MarketListing,
     OpenLootBoxRequest,
     OpenLootBoxResponse,
+    OpenWinterGiftRequest,
+    OpenWinterGiftResponse,
     PlaceAuctionBidRequest,
     PlaceAuctionBidResponse,
     ProfileResponse,
@@ -70,6 +72,7 @@ import type {
     UsernameResponse,
     WeeklyMeleeState,
     WeeklyWheelState,
+    WinterGift,
 } from "../../shared/types/user";
 import {
     type FeaturedBundleOffer,
@@ -177,6 +180,7 @@ export class Account {
     featuredBundles: FeaturedBundleOffer[] = getFeaturedBundleOffers().offers;
     weeklyMelee: WeeklyMeleeState | null = null;
     weeklyWheel: WeeklyWheelState | null = null;
+    winterGifts: WinterGift[] | null = null;
     lootBoxes: ShopLootBox[] = [];
     marketListings: MarketListing[] = [];
     userMarketListings: MarketListing[] = [];
@@ -811,6 +815,7 @@ export class Account {
             this.featuredBundles = res.featuredBundles || [];
             this.weeklyMelee = res.weeklyMelee ?? null;
             this.weeklyWheel = res.weeklyWheel ?? null;
+            this.winterGifts = res.winterGifts ?? null;
             this.lootBoxes = res.lootBoxes || [];
             this.lootBoxAdStates = res.lootBoxAdStates || {};
             this.marketListings = res.listings || [];
@@ -948,6 +953,29 @@ export class Account {
                 callback(undefined, res.reward);
                 this.loadProfile();
                 this.loadMarket();
+            },
+        );
+    }
+
+    openWinterGift(day: number, callback: (error?: string) => void) {
+        const args: OpenWinterGiftRequest = { day };
+        this.ajaxRequest(
+            "/api/user/open_winter_gift",
+            args,
+            (err, res: OpenWinterGiftResponse) => {
+                if (err || !res?.success) {
+                    errorLogManager.storeGeneric("account", "open_winter_gift_error");
+                    callback((res && !res.success && res.error) || "server_error");
+                    this.loadMarket();
+                    return;
+                }
+
+                this.winterGifts =
+                    this.winterGifts?.map((gift) =>
+                        gift.day === day ? { ...gift, reward: res.reward } : gift,
+                    ) ?? null;
+                callback();
+                this.loadProfile();
             },
         );
     }

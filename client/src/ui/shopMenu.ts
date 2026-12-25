@@ -24,8 +24,9 @@ import { createLootPreview, helpers } from "../helpers";
 import type { Localization } from "./localization";
 import { MenuModal } from "./menuModal";
 import { VaultWheelCarousel } from "./vaultWheelCarousel";
+import { WinterGifts } from "./winterGifts";
 
-type ShopTab = "shop" | "vault" | "buy" | "sell" | "auction";
+type ShopTab = "shop" | "vault" | "gifts" | "buy" | "sell" | "auction";
 type MarketSort = "price" | "item" | "rarity";
 type MarketOrder = "lowhigh" | "highlow";
 
@@ -162,6 +163,7 @@ export class ShopMenu {
         $("#vault-wheel-content"),
         $("#vault-wheel-carousel"),
     );
+    winterGifts: WinterGifts;
     pendingLootBoxRewardConfirmation = false;
     featuredBundlePage = 0;
     featuredBundleSliding = false;
@@ -175,6 +177,11 @@ export class ShopMenu {
                 id: "market-error-toast",
             }).appendTo("body");
         }
+        this.winterGifts = new WinterGifts(
+            account,
+            (itemType) => this.getItemDisplayName(itemType),
+            (error) => this.showMarketError(error),
+        );
         this.bindUi();
         this.account.addEventListener("items", () => {
             this.refreshData();
@@ -441,6 +448,7 @@ export class ShopMenu {
 
         $("#tab-shop").on("click", () => this.setTab("shop"));
         $("#tab-vault").on("click", () => this.setTab("vault"));
+        $("#tab-gifts").on("click", () => this.setTab("gifts"));
         $("#vault-wheel-spin").on("click", () => this.handleWeeklyWheelSpin());
         $("#vault-melee-buy").on("click", () => this.handleWeeklyMeleeBuy());
         $("#tab-market-buy").on("click", () => this.setTab("buy"));
@@ -601,26 +609,29 @@ export class ShopMenu {
     setTab(tab: ShopTab) {
         this.activeTab = tab;
         $(
-            "#tab-shop, #tab-vault, #tab-market-buy, #tab-market-sell, #tab-market-auction",
+            "#tab-shop, #tab-vault, #tab-gifts, #tab-market-buy, #tab-market-sell, #tab-market-auction",
         ).removeClass("store-tab-selected");
         const tabSelector =
             tab === "vault"
                 ? "#tab-vault"
-                : tab === "buy"
-                  ? "#tab-market-buy"
-                  : tab === "sell"
-                    ? "#tab-market-sell"
-                    : tab === "auction"
-                      ? "#tab-market-auction"
-                      : "#tab-shop";
+                : tab === "gifts"
+                  ? "#tab-gifts"
+                  : tab === "buy"
+                    ? "#tab-market-buy"
+                    : tab === "sell"
+                      ? "#tab-market-sell"
+                      : tab === "auction"
+                        ? "#tab-market-auction"
+                        : "#tab-shop";
         $(tabSelector).addClass("store-tab-selected");
 
         const shopVisible = tab === "shop";
         const vaultVisible = tab === "vault";
-        const marketVisible = !shopVisible && !vaultVisible;
+        const giftsVisible = tab === "gifts";
+        const marketVisible = !shopVisible && !vaultVisible && !giftsVisible;
         this.modal.selector.toggleClass(
             "vault-locked",
-            vaultVisible && !this.account.loggedIn,
+            (vaultVisible || giftsVisible) && !this.account.loggedIn,
         );
         this.modal.selector.toggleClass(
             "shop-bundles-public-preview",
@@ -637,6 +648,8 @@ export class ShopMenu {
         $(".iap-container").css("display", shopVisible ? "flex" : "none");
         $(".market-container").css("display", marketVisible ? "flex" : "none");
         $(".vault-container").css("display", vaultVisible ? "flex" : "none");
+        $("#winter-gifts").css("display", giftsVisible ? "flex" : "none");
+        this.winterGifts.update();
         $(".market-locked-container").css("display", "none");
         if (marketVisible) {
             if (tab === "auction") {
@@ -2615,6 +2628,8 @@ export class ShopMenu {
 
     updateMarketTimers() {
         this.updateVaultTimers();
+        this.winterGifts.update();
+        if (this.activeTab === "gifts" && !this.winterGifts.active) this.setTab("shop");
         this.renderFeatured();
         $(".market-item-timer").each((_, element) => {
             const timer = $(element);

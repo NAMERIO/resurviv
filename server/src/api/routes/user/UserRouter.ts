@@ -25,6 +25,7 @@ import {
     type GpGift,
     type LoadoutResponse,
     type OpenLootBoxResponse,
+    type OpenWinterGiftResponse,
     type PlaceAuctionBidResponse,
     type ProfileResponse,
     type RemoveFriendResponse,
@@ -35,6 +36,7 @@ import {
     type UsernameResponse,
     type WeeklyMeleeState,
     type WeeklyWheelState,
+    type WinterGift,
     zAckSoldMarketListingsRequest,
     zAddFriendRequest,
     zBuyFeaturedBundleRequest,
@@ -52,6 +54,7 @@ import {
     zFriendUserRequest,
     zLoadoutRequest,
     zOpenLootBoxRequest,
+    zOpenWinterGiftRequest,
     zPlaceAuctionBidRequest,
     zSendFriendGpRequest,
     zSendFriendSkinGiftRequest,
@@ -82,6 +85,11 @@ import {
     WEEKLY_WHEEL_MIN_LEVEL,
     weeklyWheelPool,
 } from "../../../../../shared/utils/weeklyVault";
+import {
+    getWinterGiftError,
+    getWinterGiftSchedule,
+    isWinterGiftsActive,
+} from "../../../../../shared/utils/winterGifts";
 import { Config } from "../../../config";
 import { getHonoIp, validateUserName } from "../../../utils/serverHelpers";
 import {
@@ -127,6 +135,11 @@ import {
     recipientOwnsFamily,
     reserveMarketItem,
 } from "../../progressiveMarketplace";
+import {
+    getWinterGiftRewardKey,
+    winterGiftRewardKeys,
+    winterGiftRewards,
+} from "../../winterGiftRewards";
 import { hashIp } from "../private/ModerationRouter";
 import { ArenaReplayRouter } from "./ArenaReplayRouter";
 import {
@@ -749,6 +762,28 @@ async function getWeeklyMeleeState(userId: string): Promise<WeeklyMeleeState | n
     };
 }
 
+async function getWinterGifts(userId: string): Promise<WinterGift[] | null> {
+    if (!isWinterGiftsActive()) return null;
+
+    const claims = await db
+        .select({ rewardKey: rewardClaimsTable.rewardKey })
+        .from(rewardClaimsTable)
+        .where(
+            and(
+                eq(rewardClaimsTable.userId, userId),
+                inArray(rewardClaimsTable.rewardKey, winterGiftRewardKeys),
+            ),
+        );
+    const claimedKeys = new Set(claims.map((claim) => claim.rewardKey));
+
+    return getWinterGiftSchedule().map((gift) => ({
+        ...gift,
+        reward: claimedKeys.has(getWinterGiftRewardKey(gift.day))
+            ? winterGiftRewards[gift.day - 1]
+            : null,
+    }));
+}
+
 async function buildMarketState(userId: string) {
     const expiredItemTypes = await db.transaction(async (tx) => {
         const expired = await expireMarketListings(tx, userId);
@@ -899,6 +934,7 @@ UserRouter.use(authMiddleware);
 const shopBannedPaths = [
     "/get_market",
     "/spin_weekly_wheel",
+    "/open_winter_gift",
     "/claim_social_gp_reward",
     "/claim_rewarded_ad_gp",
     "/claim_loot_box_ad",
@@ -1742,14 +1778,78 @@ UserRouter.post("/spin_weekly_wheel", async (c) => {
     }
 });
 
+UserRouter.post(
+    "/open_winter_gift",
+    validateParams(zOpenWinterGiftRequest),
+    async (c) => {
+        const user = c.get("user")!;
+        const { day } = c.req.valid("json");
+
+        const error = getWinterGiftError(day);
+        if (error) {
+            return c.json<OpenWinterGiftResponse>({ success: false, error }, 200);
+        }
+
+        const ip = getHonoIp(c, Config.apiServer.proxyIPHeader);
+
+        try {
+            const result = await db.transaction(
+                async (tx): Promise<OpenWinterGiftResponse> => {
+                    const rewardKey = getWinterGiftRewardKey(day);
+                    const [claim] = await tx
+                        .insert(rewardClaimsTable)
+                        .values({
+                            rewardKey,
+                            userId: user.id,
+                            encodedIp: ip ? hashRewardIp(ip) : "",
+                        })
+                        .onConflictDoNothing({
+                            target: [
+                                rewardClaimsTable.rewardKey,
+                                rewardClaimsTable.userId,
+                            ],
+                        })
+                        .returning({ id: rewardClaimsTable.id });
+                    if (!claim) {
+                        return { success: false, error: "gift_already_opened" };
+                    }
+
+                    const reward = winterGiftRewards[day - 1];
+                    await tx.insert(itemsTable).values({
+                        userId: user.id,
+                        type: reward,
+                        source: rewardKey,
+                        timeAcquired: Date.now(),
+                        maker: getItemMakerName(user),
+                        status: ItemStatus.New,
+                        ticketLocked: true,
+                    });
+
+                    return { success: true, reward };
+                },
+            );
+
+            return c.json<OpenWinterGiftResponse>(result, 200);
+        } catch (err) {
+            server.logger.error("/api/user/open_winter_gift error", err);
+            return c.json<OpenWinterGiftResponse>(
+                { success: false, error: "server_error" },
+                500,
+            );
+        }
+    },
+);
+
 UserRouter.post("/get_market", async (c) => {
     const user = c.get("user")!;
     const market = await buildMarketState(user.id);
-    const [socialGpRewardClaims, weeklyMelee, weeklyWheel] = await Promise.all([
-        getSocialGpRewardClaims(user.id),
-        getWeeklyMeleeState(user.id),
-        getWeeklyWheelState(user.id),
-    ]);
+    const [socialGpRewardClaims, weeklyMelee, weeklyWheel, winterGifts] =
+        await Promise.all([
+            getSocialGpRewardClaims(user.id),
+            getWeeklyMeleeState(user.id),
+            getWeeklyWheelState(user.id),
+            getWinterGifts(user.id),
+        ]);
 
     return c.json<GetMarketResponse>(
         {
@@ -1764,6 +1864,7 @@ UserRouter.post("/get_market", async (c) => {
             featuredBundles: market.featuredBundles,
             weeklyMelee,
             weeklyWheel,
+            winterGifts,
             lootBoxes: getShopLootBoxes(),
             lootBoxAdStates: await getLootBoxAdStates(user.id),
             socialGpRewardClaims,
