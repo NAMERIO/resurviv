@@ -4,6 +4,7 @@ import {
     DefaultAmongUsImpostorCount,
     DefaultArenaTeamCount,
     DefaultPrivateLobbyMiniGame,
+    isBotDuelMiniGame,
 } from "../../../shared/defs/miniGame";
 import { normalizeMapSettings } from "../../../shared/defs/privateLobbyMap";
 import { normalizeStartingGuns } from "../../../shared/defs/startingGuns";
@@ -1396,7 +1397,12 @@ export class TeamMenu {
     }
 
     joinCurrentArenaGame() {
-        if (!this.joined || !this.arena || !this.isBattleRoyaleRoom()) return;
+        if (
+            !this.joined ||
+            !this.arena ||
+            (!this.isBattleRoyaleRoom() && !isBotDuelMiniGame(this.roomData.miniGame))
+        )
+            return;
         if (!this.roomData.findingGame && !this.players.some((player) => player.inGame)) {
             return;
         }

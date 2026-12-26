@@ -242,6 +242,7 @@ const _featuredBundleUnlocks = [
     "outfitChrollo",
     "outfitGon",
     "outfitCluckin",
+    "outfitVoidFire",
     "outfitMeruem",
     "outfitBlueEnforcer",
     "outfitJinglyJester",
@@ -686,6 +687,7 @@ const _allowedOutfits = [
     // "outfitGildedPorcelain",
     // "outfitForgedCarbon",
     // "outfitCluckin",
+    // "outfitVoidFire"
     // "outfitAquaDream",
     // "outfitDarkLettuce",
     // "outfitCatchemOl",

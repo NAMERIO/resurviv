@@ -223,6 +223,7 @@ export const PrivateLobbyMiniGameServerSettings: Record<
     bot_duel_easy: {},
     bot_duel_medium: {},
     bot_duel_hard: {},
+    bot_duel_toxic: {},
     gun_game: {},
     battle_royale: {},
     hide_and_seek: {

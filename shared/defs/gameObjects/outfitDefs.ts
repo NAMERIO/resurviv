@@ -4952,6 +4952,28 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
     }),
 
+    outfitVoidFire: defineOutfitSkin("outfitBase", {
+        name: "Void Fire",
+        noDropOnDeath: true,
+        rarity: 4,
+        lore: "Created by Itsaidqn.",
+
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-void-fire.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-void-fire.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-void-fire.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+
     outfitJinglyJester: defineOutfitSkin("outfitBase", {
         name: "Jingly Jester",
         noDropOnDeath: true,
