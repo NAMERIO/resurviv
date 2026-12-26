@@ -474,6 +474,13 @@ export class Application {
             }
 
             this.account.addEventListener("login", () => {
+                // Check for owner notices on login without opening the clan menu.
+                if (!this.clanUi && !this.clanUiPromise) {
+                    void this.loadClanUi().catch((error) => {
+                        if (!this.clanUi) this.clanUiPromise = undefined;
+                        console.error("Could not load clan notices", error);
+                    });
+                }
                 discordPresence.setHome(
                     this.account.profile.username ||
                         this.config.get("playerName") ||

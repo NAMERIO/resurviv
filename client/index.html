@@ -2902,6 +2902,24 @@
           </div>
         </div>
       </div>
+      <dialog id="clan-payment" aria-labelledby="clan-payment-title" aria-describedby="clan-payment-message">
+  <div class="modal-header">
+    <h2 id="clan-payment-title">Reinstate clan</h2>
+    <button type="button" class="fee-close" aria-label="Close">×</button>
+  </div>
+  <div class="modal-body" id="clan-payment-message"></div>
+  <div class="modal-footer">
+    <button type="button" class="fee-cancel btn-darken">No, cancel.</button>
+    <button type="button" class="fee-pay btn-darken">Yes, reinstate.</button>
+  </div>
+</dialog>
+      <div id="modal-clan-warning" class="modal">
+        <div class="modal-content modal-close">
+          <div class="modal-header"><span class="close close-corner"></span><h2>Clan warning</h2></div>
+          <div class="modal-body" id="clan-warning-message"></div>
+          <div class="modal-footer modal-footer-round"><h3 class="close close-footer">OK</h3></div>
+        </div>
+      </div>
       <div id="modal-ip-banned" class="modal">
         <div class="modal-content modal-close">
           <div class="modal-header">
@@ -3119,7 +3137,7 @@
             <div id="clan-war-column" class="clan-column clan-war-column">
               <div class="clan-war-section">
                 <div class="clan-members-header">
-                  <div class="clan-members-title">Recent Clan Wars</div>
+                  <div class="clan-members-title">Recent Clan Logs</div>
                   <div class="clan-members-count">History</div>
                 </div>
                 <div id="clan-war-history-list" class="clan-war-history-list"></div>
@@ -3153,6 +3171,7 @@
                     <div id="btn-clan-leave" class="clan-btn clan-btn-red clan-btn-small">Leave Clan</div>
                   </div>
                 </div>
+                <div id="clan-activity" hidden></div>
                 <div class="clan-detail-stats">
                   <div class="clan-stat-box cgp">
                     <div class="clan-stat-label">CGP</div>
@@ -3338,6 +3357,8 @@
                   <option value="wins">Most Wins</option>
                 </select>
                 <select id="clan-leaderboard-season" class="clan-leaderboard-select"></select>
+                <div id="clan-registration" hidden></div>
+                <div id="clan-games-progress"></div>
                 <select id="clan-leaderboard-game-mode" class="clan-leaderboard-select">
                   <option value="all">All Modes</option>
                   <option value="deathmatch">Deathmatch</option>
