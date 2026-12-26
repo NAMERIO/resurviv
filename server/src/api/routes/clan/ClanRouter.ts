@@ -69,6 +69,8 @@ import {
     rateLimitMiddleware,
     validateParams,
 } from "../../auth/middleware";
+import { activityDetails, games, gate, pay, seasonId } from "../../clanActivity";
+import { spots } from "../../clanRules";
 import { db } from "../../db";
 import {
     clanJoinRequestsTable,
@@ -140,14 +142,24 @@ function clanRankOrder(scoreSql: ReturnType<typeof cgpScoreSql>) {
     return [desc(scoreSql), asc(clansTable.createdAt), asc(clansTable.id)] as const;
 }
 
+function eligible(season: number, comp: boolean) {
+    return sql`not exists(select from clan_activity a where a.clan_id=clans.id and a.season=${season} and a.suspended)
+ and (${!comp} or (exists(select from clan_entries e where e.clan_id=clans.id and e.season=${season}) and
+ (${season !== seasonId} or (select count(*) from clan_members m where m.clan_id=clans.id)>=5)))`;
+}
 async function getPlayoffClanIds(season: number) {
+    const policy = (
+        await db.execute(
+            sql`select enabled and now()>=starts+(playoffs-starts)/2 as active from clan_policy where season=${season}`,
+        )
+    ).rows[0];
+    if (!policy?.active) return new Set<string>();
     const rows = await db
         .select({ id: clansTable.id })
         .from(clansTable)
-        .orderBy(...clanRankOrder(cgpScoreSql(season)))
-        .limit(ClanConstants.PlayoffClanCount);
-
-    return new Set(rows.map((row) => row.id));
+        .where(eligible(season, true))
+        .orderBy(...clanRankOrder(cgpScoreSql(season)));
+    return new Set(rows.slice(0, spots(rows.length)).map((r) => r.id));
 }
 
 function sanitizeClanSlug(name: string): string {
@@ -1102,6 +1114,13 @@ async function getClanDetail(
                   ),
               );
 
+    const points = new Map(
+        (
+            await db.execute(
+                sql`select user_id,sum(kill_cgp_milli+win_cgp_milli) as amount from clan_member_stats where clan_id=${clanId} and season=${season} group by user_id`,
+            )
+        ).rows.map((r) => [String(r.user_id), Number(r.amount) / ClanConstants.CgpScale]),
+    );
     const members: ClanMember[] = membersData.map((m) => ({
         odUserId: m.odUserId,
         username: m.username,
@@ -1111,6 +1130,7 @@ async function getClanDetail(
         isOwner: m.odUserId === clanInfo.ownerId,
         role: m.odUserId === clanInfo.ownerId ? "member" : m.role,
         statsAfterJoin: {
+            cgp: points.get(m.odUserId) ?? 0,
             kills: m.kills || 0,
             wins: m.wins || 0,
         },
@@ -1183,12 +1203,42 @@ async function getClanDetail(
 
     return {
         ...clanInfo,
+        ...(await activityDetails(
+            clanId,
+            season,
+            members.some(
+                (m) =>
+                    m.odUserId === viewerUserId &&
+                    (m.isOwner || m.role === "admin" || m.role === "mod"),
+            ),
+            viewerUserId === clanInfo.ownerId ? viewerUserId : undefined,
+        )),
         members,
         clanWarHistory,
         joinRequests,
     };
 }
 
+ClanRouter.post("/restore", async (c) => {
+    const { clanId, cost } = await c.req.json();
+    if (
+        typeof clanId !== "string" ||
+        !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(clanId) ||
+        ![500, 750].includes(cost)
+    )
+        return c.json({ message: "Invalid payment." }, 400);
+    return c.json({ message: await pay(c.get("user")!.id, clanId, cost) });
+});
+ClanRouter.post("/notice", async (c) => {
+    const { id } = await c.req.json();
+    const user = c.get("user")!.id;
+    if (typeof id !== "string" || !/^\d{1,18}$/.test(id))
+        return c.json({ success: false }, 400);
+    await db.execute(
+        sql`update clan_log l set seen_by=${user} from clans c where c.id=l.clan_id and c.owner_id=${user} and l.id=${id}`,
+    );
+    return c.json({ success: true });
+});
 ClanRouter.post("/my_clan", async (c) => {
     const user = c.get("user")!;
 
@@ -1209,6 +1259,7 @@ ClanRouter.post("/my_clan", async (c) => {
         return c.json<GetMyClanResponse>({
             success: true,
             clan: null,
+            games: await games(user.id),
             cooldownUntil:
                 cooldownUntil && cooldownUntil > Date.now() ? cooldownUntil : null,
         });
@@ -1232,6 +1283,9 @@ ClanRouter.post("/create", validateParams(zCreateClanRequest), async (c) => {
     const { name, icon, tagColor, region, font, bold, discordInviteUrl } =
         c.req.valid("json");
 
+    const denied = await gate(user.id);
+    if (denied || Config.lockClanJoins)
+        return c.json({ success: false, error: denied ?? "clan_joins_locked" });
     const existingMembership = await db.query.clanMembersTable.findFirst({
         where: eq(clanMembersTable.userId, user.id),
     });
@@ -1279,26 +1333,29 @@ ClanRouter.post("/create", validateParams(zCreateClanRequest), async (c) => {
         );
     }
 
-    const [newClan] = await db
-        .insert(clansTable)
-        .values({
-            name: validName,
-            slug,
-            icon,
-            tagColor: sanitizeClanTagColor(tagColor),
-            region: validRegion,
-            font,
-            bold,
-            discordInviteUrl: sanitizedDiscordInviteUrl,
-            ownerId: user.id,
-        })
-        .returning();
+    const newClan = await db.transaction(async (tx) => {
+        const [newClan] = await tx
+            .insert(clansTable)
+            .values({
+                name: validName,
+                slug,
+                icon,
+                tagColor: sanitizeClanTagColor(tagColor),
+                region: validRegion,
+                font,
+                bold,
+                discordInviteUrl: sanitizedDiscordInviteUrl,
+                ownerId: user.id,
+            })
+            .returning();
 
-    await db.insert(clanMembersTable).values({
-        clanId: newClan.id,
-        userId: user.id,
+        await tx.insert(clanMembersTable).values({
+            clanId: newClan.id,
+            userId: user.id,
+        });
+
+        return newClan;
     });
-
     await trackClanSeasonMember(newClan.id, user.id);
 
     await db
@@ -1324,6 +1381,9 @@ ClanRouter.post("/join", validateParams(zJoinClanRequest), async (c) => {
     const user = c.get("user")!;
     const { clanId } = c.req.valid("json");
 
+    const denied = await gate(user.id, clanId);
+    if (denied || Config.lockClanJoins)
+        return c.json({ success: false, error: denied ?? "clan_joins_locked" });
     const existingMembership = await db.query.clanMembersTable.findFirst({
         where: eq(clanMembersTable.userId, user.id),
     });
@@ -1393,6 +1453,9 @@ ClanRouter.post("/request_join", validateParams(zRequestJoinClanRequest), async 
     const user = c.get("user")!;
     const { clanId } = c.req.valid("json");
 
+    const denied = await gate(user.id, clanId);
+    if (denied || Config.lockClanJoins)
+        return c.json({ success: false, error: denied ?? "clan_joins_locked" });
     const existingMembership = await db.query.clanMembersTable.findFirst({
         where: eq(clanMembersTable.userId, user.id),
     });
@@ -1553,10 +1616,6 @@ ClanRouter.post("/leave", async (c) => {
 
     await closeClanSeasonMember(membership.clanId, user.id);
 
-    await db.insert(clanLeaveHistoryTable).values({
-        userId: user.id,
-    });
-
     await createClanSystemMessage(
         membership.clanId,
         user.id,
@@ -1628,10 +1687,6 @@ ClanRouter.post("/kick", validateParams(zKickMemberRequest), async (c) => {
         );
 
     await closeClanSeasonMember(clan.id, memberId);
-
-    await db.insert(clanLeaveHistoryTable).values({
-        userId: memberId,
-    });
 
     await createClanSystemMessage(
         clan.id,
@@ -1832,6 +1887,9 @@ ClanRouter.post(
             return c.json<RespondClanJoinRequestResponse>({ success: true });
         }
 
+        const denied = await gate(request.userId, clan.id);
+        if (denied || Config.lockClanJoins)
+            return c.json({ success: false, error: denied ?? "clan_joins_locked" });
         const existingMembership = await db.query.clanMembersTable.findFirst({
             where: eq(clanMembersTable.userId, request.userId),
         });
@@ -2010,19 +2068,7 @@ ClanRouter.post("/delete", async (c) => {
         return c.json<DeleteClanResponse>({ success: false, error: "not_owner" }, 403);
     }
 
-    const members = await db
-        .select({ userId: clanMembersTable.userId })
-        .from(clanMembersTable)
-        .where(eq(clanMembersTable.clanId, clan.id));
-
     await db.delete(clansTable).where(eq(clansTable.id, clan.id));
-
-    for (const member of members) {
-        await db.insert(clanLeaveHistoryTable).values({
-            userId: member.userId,
-        });
-    }
-
     return c.json<DeleteClanResponse>({ success: true });
 });
 
@@ -2590,9 +2636,17 @@ ClanRouter.post("/list", validateParams(zListClansRequest), async (c) => {
 ClanRouter.post("/leaderboard", validateParams(zClanLeaderboardRequest), async (c) => {
     const { type, gameMode, page, limit, season } = c.req.valid("json");
 
+    const policy = (
+        await db.execute(
+            sql`select enabled,registration and now()<playoffs-interval '7 days' as registration from clan_policy where season=${season}`,
+        )
+    ).rows[0];
+    const filter = eligible(season, type === "competitive" && !!policy?.enabled);
     const offset = (page - 1) * limit;
     const statGameMode =
-        type === "cgp" || gameMode === ALL_GAME_MODE_STATUS ? undefined : gameMode;
+        type === "cgp" || type === "competitive" || gameMode === ALL_GAME_MODE_STATUS
+            ? undefined
+            : gameMode;
     const gameModeFilter = statGameMode
         ? sql`AND clan_member_stats.game_mode = ${statGameMode}`
         : sql``;
@@ -2608,10 +2662,13 @@ ClanRouter.post("/leaderboard", validateParams(zClanLeaderboardRequest), async (
                 AND clan_season_members.season = ${season}
             )`;
 
-    const totalCountResult = await db.select({ count: count() }).from(clansTable);
+    const totalCountResult = await db
+        .select({ count: count() })
+        .from(clansTable)
+        .where(filter);
     const totalCount = totalCountResult[0]?.count || 0;
     const orderSql =
-        type === "cgp"
+        type === "cgp" || type === "competitive"
             ? cgpScoreSql(season)
             : type === "kills"
               ? sql<number>`COALESCE((
@@ -2629,6 +2686,12 @@ ClanRouter.post("/leaderboard", validateParams(zClanLeaderboardRequest), async (
 
     const clansData = await db
         .select({
+            warWins: sql<number>`case when exists(select from clan_fixtures where season=${season} and clans.id in (home,away) and outcome is not null) then
+ (select count(*) from clan_fixtures where season=${season} and ((home=clans.id and outcome in ('home','away_forfeit')) or (away=clans.id and outcome in ('away','home_forfeit'))))
+ else (select count(*) from clan_war_history where clan_id=clans.id and season=${season} and result='win' and cgp_awarded>=0) end`,
+            warLosses: sql<number>`case when exists(select from clan_fixtures where season=${season} and clans.id in (home,away) and outcome is not null) then
+ (select count(*) from clan_fixtures where season=${season} and ((home=clans.id and outcome in ('away','home_forfeit')) or (away=clans.id and outcome in ('home','away_forfeit'))))
+ else (select count(*) from clan_war_history where clan_id=clans.id and season=${season} and result='loss' and cgp_awarded>=0) end`,
             id: clansTable.id,
             name: clansTable.name,
             icon: clansTable.icon,
@@ -2671,6 +2734,7 @@ ClanRouter.post("/leaderboard", validateParams(zClanLeaderboardRequest), async (
             )`,
         })
         .from(clansTable)
+        .where(filter)
         .orderBy(...clanRankOrder(orderSql))
         .limit(limit)
         .offset(offset);
@@ -2685,6 +2749,7 @@ ClanRouter.post("/leaderboard", validateParams(zClanLeaderboardRequest), async (
         return {
             rank: offset + index + 1,
             clan: {
+                record: { wins: Number(c.warWins), losses: Number(c.warLosses) },
                 id: c.id,
                 name: c.name,
                 icon: c.icon,
@@ -2712,6 +2777,8 @@ ClanRouter.post("/leaderboard", validateParams(zClanLeaderboardRequest), async (
     });
 
     return c.json<ClanLeaderboardResponse>({
+        competitive: !!policy?.enabled,
+        registration: !!policy?.registration,
         entries,
         totalCount,
         page,

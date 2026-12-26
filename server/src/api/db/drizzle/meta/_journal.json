@@ -120,6 +120,7 @@
                         "when":  1798100000002,
                         "tag":  "0048_petite_sir_ram",
                         "breakpoints":  true
-                    }
+                    },
+                    {"idx":49,"version":"7","when":1798100000003,"tag":"0049_clan_activity","breakpoints":true}
                 ]
 }

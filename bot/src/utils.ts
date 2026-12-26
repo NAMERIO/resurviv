@@ -20,6 +20,7 @@ import {
 
 // we love enums
 export const enum Command {
+    Clan = "clan",
     WhrAdd = "whr_add",
     WhrVoid = "whr_void",
     WhrSeason = "whr_season",

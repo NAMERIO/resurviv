@@ -37,6 +37,7 @@ import {
 import { Command } from "../utils";
 import { balanceHandler } from "./balance";
 import { blackjackHandler } from "./blackjack";
+import { clanCommand, handleClan } from "./clan";
 import { coinFlipHandler } from "./coinflip";
 import { coinFlipHistoryHandler } from "./coinflip-history";
 import { gpLeaderboardHandler } from "./gp-leaderboard";
@@ -650,6 +651,7 @@ const commands = {
 } as unknown as Record<
     Exclude<
         Command,
+        | "clan"
         | "search_player"
         | "search_ip"
         | "coinflip"
@@ -688,6 +690,7 @@ export const commandHandlers: CommandHandlers = (
     },
     {
         // add non generic commands here
+        [Command.Clan]: handleClan,
         [Command.WhrAdd]: whrAddHandler.execute,
         [Command.WhrVoid]: whrVoidHandler.execute,
         [Command.WhrSeason]: whrSeasonHandler.execute,
@@ -704,20 +707,22 @@ export const commandHandlers: CommandHandlers = (
     } as CommandHandlers,
 );
 
-export const commandsToRegister: SlashCommandOptionsOnlyBuilder[] = [
-    ...Object.values(commands).map(createSlashCommand),
-    // add non generic commands here
-    whrAddHandler.command,
-    whrVoidHandler.command,
-    whrSeasonHandler.command,
-    whrLeaderboardHandler.command,
-    searchPlayersHandler.command,
-    searchIpHandler.command,
-    coinFlipHandler.command,
-    coinFlipHistoryHandler.command,
-    blackjackHandler.command,
-    balanceHandler.command,
-    gpLeaderboardHandler.command,
-    topRankPlayersHandler.command,
-    listGameModesHandler.command,
-];
+export const commandsToRegister: (SlashCommandOptionsOnlyBuilder | typeof clanCommand)[] =
+    [
+        clanCommand,
+        ...Object.values(commands).map(createSlashCommand),
+        // add non generic commands here
+        whrAddHandler.command,
+        whrVoidHandler.command,
+        whrSeasonHandler.command,
+        whrLeaderboardHandler.command,
+        searchPlayersHandler.command,
+        searchIpHandler.command,
+        coinFlipHandler.command,
+        coinFlipHistoryHandler.command,
+        blackjackHandler.command,
+        balanceHandler.command,
+        gpLeaderboardHandler.command,
+        topRankPlayersHandler.command,
+        listGameModesHandler.command,
+    ];
