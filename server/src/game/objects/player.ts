@@ -3,6 +3,7 @@ import { generateUsername } from "unique-username-generator";
 import { GunGameWeapons } from "../../../../shared/deathmatch/gunGame";
 import { getSelectedPerk, selectablePerks } from "../../../../shared/deathmatch/perks";
 import type { AmongUsRole } from "../../../../shared/defs/amongUsRoleDefs";
+import { getBotDuelProfile } from "../../../../shared/defs/botDuelProfile";
 import {
     GameObjectDefs,
     type LootDef,
@@ -280,12 +281,16 @@ export class PlayerBarn {
             }
         }
 
-        if (this.game.botDuel && (joinData.spectator || this.players.length > 0)) {
+        if (
+            this.game.botDuel &&
+            !joinData.spectator &&
+            this.players.some((p) => !p.spectatorOnly)
+        ) {
             this.game.closeSocket(socketId);
             return;
         }
 
-        if (this.game.botDuel) joinData.arenaTeam = "A";
+        if (this.game.botDuel && !joinData.spectator) joinData.arenaTeam = "A";
         const result = this.getGroupAndTeam(joinData);
         const group = result?.group;
         // solo 50v50 just chooses the smallest team everytime no matter what
@@ -369,7 +374,14 @@ export class PlayerBarn {
         }
 
         this.game.deathmatchRoundManager.registerPlayer(player);
-        if (this.game.botDuel) this.addPracticeBot(player);
+        if (this.game.botDuel && !joinData.spectator) {
+            this.addPracticeBot(player);
+            for (const viewer of this.players)
+                if (viewer.spectatorOnly && !viewer.disconnected)
+                    viewer.spectating = player;
+        }
+        if (this.game.botDuel && player.spectatorOnly)
+            player.spectating = this.livingPlayers.find((p) => !p.practiceBot);
         return player;
     }
 
@@ -455,11 +467,17 @@ export class PlayerBarn {
             }
             player.weaponManager.setCurWeapIndex(practiceLoadoutSource.curWeapIdx);
         }
-        if (this.game.miniGame === "bot_duel_hard") {
+        if (player.practiceBot)
             player.invManager.set(
                 "bandage",
-                Math.max(3, player.invManager.get("bandage")),
+                Math.max(6, player.invManager.get("bandage")),
             );
+        if (this.game.miniGame === "bot_duel_toxic") {
+            if (!player.practiceBot)
+                player.invManager.set(
+                    "bandage",
+                    Math.max(3, player.invManager.get("bandage")),
+                );
             player.invManager.set("frag", Math.max(2, player.invManager.get("frag")));
         }
         player.saveDeathmatchSpawnLoadout();
@@ -479,12 +497,8 @@ export class PlayerBarn {
     }
 
     private addPracticeBot(source: Player) {
-        const appearance =
-            this.game.miniGame === "bot_duel_hard"
-                ? { name: "Hard Bot", outfit: "outfitToxicFire" }
-                : this.game.miniGame === "bot_duel_medium"
-                  ? { name: "Medium Bot", outfit: "outfitGhoulFire" }
-                  : { name: "Easy Bot", outfit: "outfitFireball" };
+        const appearance = getBotDuelProfile(this.game.miniGame);
+        if (!appearance) return;
         const bot = new Player(
             this.game,
             this.getSpawnPos(undefined, undefined, "B"),
@@ -6289,8 +6303,15 @@ export class Player extends BaseGameObject {
                 ) {
                     this.game.playerBarn.addEmote(
                         this.game.miniGame === "bot_duel_easy"
-                            ? "emote_happyface"
-                            : "emote_joyface",
+                            ? "emote_chick"
+                            : [
+                                  "emote_gg",
+                                  "emote_alienface",
+                                  "emote_chickendinner",
+                                  "emote_happyface",
+                                  "emote_its_ok",
+                                  "emote_relief",
+                              ][Math.floor(Math.random() * 6)],
                         killCreditSource.__id,
                     );
                 }

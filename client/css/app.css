@@ -25912,6 +25912,7 @@ div.roulette {
 }
 
 #modal-prestige-arena .bot-duel-difficulty select {
+  min-width: 0;
   background: #303030;
   border: 0;
   border-radius: 3px;
@@ -25960,4 +25961,150 @@ div.roulette {
   #modal-battle-window.arena-joined-layout.arena-bot-duel
   #battle-minigame-selection {
   top: 296px;
+}
+
+/* Bot Duel: full-width, two-sided practice roster. */
+#modal-prestige-arena
+  #modal-battle-window.arena-joined-layout
+  .battle-right-panel:has(#arena-teams-board.arena-bot-duel-board) {
+  grid-template-areas: "teams";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+#modal-prestige-arena
+  .battle-right-panel:has(#arena-teams-board.arena-bot-duel-board)
+  :is(
+    #arena-br-team-board,
+    #arena-spectators-board,
+    #team-clan-chat,
+    #arena-mobile-panel-tabs
+  ) {
+  display: none !important;
+}
+
+#modal-prestige-arena #arena-teams-board.arena-bot-duel-board {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  gap: 14px;
+}
+
+#modal-prestige-arena #arena-teams-board.arena-bot-duel-board .arena-team-column {
+  padding: 14px;
+  min-width: 0;
+}
+
+#modal-prestige-arena #arena-teams-board.arena-bot-duel-board .arena-team-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  padding: 2px;
+}
+
+#modal-prestige-arena .arena-duel-card {
+  align-items: center;
+  background:
+    radial-gradient(circle at center 40%, rgba(255, 255, 255, 0.13), transparent 66%),
+    rgba(10, 16, 20, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  box-sizing: border-box;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  height: min(100%, 410px);
+  width: min(100%, 460px);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 10px;
+  text-align: center;
+  font-family: "Roboto Condensed", sans-serif;
+}
+
+#modal-prestige-arena .arena-duel-card.is-self {
+  border-color: rgba(119, 255, 210, 0.65);
+}
+
+#modal-prestige-arena .arena-duel-avatar {
+  flex: 1 1 auto;
+  max-height: 270px;
+  max-width: 270px;
+  min-height: 0;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+#modal-prestige-arena .arena-duel-avatar.empty {
+  background: url(/img/gui/player-gui.svg) center / 90px no-repeat;
+  opacity: 0.42;
+}
+
+#modal-prestige-arena .arena-duel-preview {
+  position: absolute !important;
+  inset: 0;
+  background-size: contain;
+  pointer-events: none;
+}
+
+#modal-prestige-arena .arena-duel-name {
+  color: #fff;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#modal-prestige-arena .arena-duel-card.is-self .arena-duel-name {
+  color: #77ffd2;
+}
+
+#modal-prestige-arena .arena-duel-outfit {
+  color: rgba(255, 255, 255, 0.79);
+  font-size: 16px;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  #modal-prestige-arena #arena-teams-board.arena-bot-duel-board {
+    gap: 8px;
+  }
+
+  #modal-prestige-arena #arena-teams-board.arena-bot-duel-board .arena-team-column {
+    padding: 8px;
+  }
+
+  #modal-prestige-arena .arena-duel-name {
+    font-size: 24px;
+  }
+}
+
+.hide-private-goals #map-missions {
+  display: none !important;
+}
+.arena-duel-viewers {
+  font-size: 14px;
+  color: #fff;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 4px;
 }

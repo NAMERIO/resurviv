@@ -2,7 +2,7 @@ import { GameObjectDefs } from "../../../shared/defs/gameObjectDefs";
 import type { GunDef } from "../../../shared/defs/gameObjects/gunDefs";
 import { GameConfig, WeaponSlot } from "../../../shared/gameConfig";
 import type { InputMsg } from "../../../shared/net/inputMsg";
-import { type Vec2, v2 } from "../../../shared/utils/v2";
+import { v2 } from "../../../shared/utils/v2";
 import type { Player } from "./objects/player";
 
 const { Primary, Secondary, Melee } = WeaponSlot;
@@ -37,6 +37,7 @@ export class DuelCombat {
     private returnDelay = 0;
     private refillOther = false;
     private preferCycle = false;
+    private mosinCycleCooldown = 0;
     private reloadTime = 0;
     private turnDuration = 0;
     private turnSide = 1;
@@ -48,6 +49,7 @@ export class DuelCombat {
         this.refillOther = false;
         this.returnDelay = this.reloadTime = 0;
         this.preferCycle = this.hasGun = false;
+        this.mosinCycleCooldown = 0;
     }
 
     private turn(bot: Player, msg: InputMsg, dt: number) {
@@ -77,7 +79,10 @@ export class DuelCombat {
         distance: number,
         quick: boolean,
         cycle: boolean,
+        defensiveOnly = false,
+        hesitate = false,
     ) {
+        this.mosinCycleCooldown = Math.max(0, this.mosinCycleCooldown - dt);
         const primary = usableGun(bot, Primary);
         const secondary = usableGun(bot, Secondary);
         this.hasGun = !!(primary || secondary);
@@ -93,7 +98,7 @@ export class DuelCombat {
         if (bot.isReloading() || bot.reloadAgain) {
             this.watchedSlot = this.returnSlot = -1;
             if (quick && spare && !otherLoaded) this.refillOther = true;
-            this.turn(bot, msg, dt);
+            if (!defensiveOnly) this.turn(bot, msg, dt);
             return;
         }
         this.reloadTime = 0;
@@ -121,11 +126,13 @@ export class DuelCombat {
                 cycle &&
                 active.ammo > 0 &&
                 cycleGuns.has(active.type) &&
+                (active.type !== "mosin" || this.mosinCycleCooldown <= 0) &&
                 !!bot.weapons[Melee].type;
             // Hard opens with a gun swap and mixes in melee returns on supported guns.
             if (canCycle && (this.preferCycle || !otherLoaded)) {
                 this.returnSlot = slot;
-                this.returnDelay = 0.065;
+                this.returnDelay = active.type === "mosin" ? 0.72 : 0.065;
+                if (active.type === "mosin") this.mosinCycleCooldown = 8;
                 this.preferCycle = false;
                 equip(msg, Melee);
                 return;
@@ -149,10 +156,17 @@ export class DuelCombat {
             this.returnSlot = -1;
         }
         if (!def) {
+            if (defensiveOnly && !primary && !secondary) return;
             const desired = primary ? Primary : secondary ? Secondary : Melee;
             if (slot !== desired) {
                 equip(msg, desired);
-            } else if (visible && linedUp && distance < 3.5 && active.cooldown <= 0) {
+            } else if (
+                !defensiveOnly &&
+                visible &&
+                linedUp &&
+                distance < 3.5 &&
+                active.cooldown <= 0
+            ) {
                 msg.shootStart = msg.shootHold = true;
             }
             return;
@@ -166,6 +180,7 @@ export class DuelCombat {
         if (
             !visible ||
             !linedUp ||
+            hesitate ||
             active.cooldown > 0 ||
             bot.actionType !== GameConfig.Action.None
         )

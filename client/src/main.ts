@@ -1,7 +1,9 @@
 import $ from "jquery";
 import * as PIXI from "pixi.js-legacy";
 import { normalizeDeathmatchFirstTo } from "../../shared/deathmatch/rounds";
+import { getBotDuelProfile } from "../../shared/defs/botDuelProfile";
 import { isFreeFallTicketLive } from "../../shared/defs/gameObjects/freeFallTicketDefs";
+import { OutfitDefs } from "../../shared/defs/gameObjects/outfitDefs";
 import {
     AmongUsImpostorCounts,
     type ArenaTeam,
@@ -698,7 +700,8 @@ export class Application {
                     if (this.teamMenu.isLeader) {
                         this.teamMenu.tryStartGame();
                     } else if (
-                        this.isBattleRoyaleMiniGame(this.teamMenu.roomData.miniGame)
+                        this.isBattleRoyaleMiniGame(this.teamMenu.roomData.miniGame) ||
+                        isBotDuelMiniGame(this.teamMenu.roomData.miniGame)
                     ) {
                         this.teamMenu.joinCurrentArenaGame();
                     }
@@ -3323,6 +3326,7 @@ export class Application {
     }
 
     renderPrestigeArenaTeams() {
+        this.prestigeArenaTeamsBoard.removeClass("arena-bot-duel-board");
         // Preserve the owner controls and their handlers when rebuilding headings.
         this.prestigeArenaRosterActions.detach();
         this.prestigeArenaTeamAList.empty();
@@ -3404,6 +3408,103 @@ export class Application {
                 }),
             );
         };
+        const duelProfile = getBotDuelProfile(this.teamMenu.roomData.miniGame);
+        if (duelProfile) {
+            // This is a display-only opponent, not a lobby member. The real
+            // server team and the one-human capacity remain unchanged.
+            this.prestigeArenaWrapper.removeClass("arena-large-teams");
+            this.prestigeArenaBattlePane.removeClass("arena-large-teams");
+            this.prestigeArenaTeamsBoard
+                .removeClass(
+                    "hide arena-large-teams arena-single-team arena-battle-royale-summary arena-capture-the-flag arena-many-teams",
+                )
+                .addClass("arena-bot-duel-board");
+            this.prestigeArenaBrTeamBoard.addClass("hide");
+            this.prestigeArenaSpectatorsBoard.addClass("hide");
+            const board = this.prestigeArenaTeamsBoard;
+            board
+                .find(".arena-team-column")
+                .addClass("hide")
+                .add(this.prestigeArenaSpectatorsBoard)
+                .removeClass("arena-drop-enabled drag-over")
+                .off(".arenaAssign");
+            board.find(".arena-team-a, .arena-team-b").removeClass("hide");
+
+            const local = this.teamMenu.players.find((p) => !p.spectator);
+            const renderDuelSide = (
+                team: "a" | "b",
+                label: string,
+                status: string,
+                name: string,
+                outfit?: string,
+                melee = "fists",
+            ) => {
+                const column = board.find(`.arena-team-${team}`);
+                column
+                    .find(".arena-team-title")
+                    .empty()
+                    .append(
+                        $("<span>", { class: "arena-team-name", text: label }),
+                        $("<span>", { class: "arena-team-count", text: status }),
+                    );
+                const card = $("<div>", {
+                    class: `arena-duel-card${outfit ? "" : " empty"}${team === "b" && outfit ? " is-self" : ""}`,
+                });
+                const avatar = $("<div>", {
+                    class: `arena-duel-avatar${outfit ? "" : " empty"}`,
+                    "aria-hidden": "true",
+                });
+                if (outfit) {
+                    avatar.append(
+                        createLootPreview(outfit, "arena-duel-preview", {
+                            outfitScale: 4,
+                            melee,
+                        }),
+                    );
+                }
+                card.append(avatar);
+                card.append($("<div>", { class: "arena-duel-name", text: name }));
+                if (outfit) {
+                    card.append(
+                        $("<div>", {
+                            class: "arena-duel-outfit",
+                            text: OutfitDefs[outfit]?.name || "Basic Outfit",
+                        }),
+                    );
+                }
+                column.find(".arena-team-list").empty().append(card);
+            };
+            renderDuelSide(
+                "a",
+                "Bot",
+                duelProfile.difficulty,
+                duelProfile.name,
+                duelProfile.outfit,
+            );
+            renderDuelSide(
+                "b",
+                local?.playerId === this.teamMenu.localPlayerId ? "You" : "Player",
+                local ? "1/1" : "0/1",
+                local?.accountSlug || local?.name || "Empty",
+                local ? local.outfit || "outfitBase" : undefined,
+                local?.melee || "fists",
+            );
+            const watchers = this.teamMenu.players.filter((p) => p.spectator);
+            board.find(".arena-duel-viewers").remove();
+            if (watchers.length) {
+                const names = watchers.map((p) => p.name).join(", ");
+                board.find(".arena-team-b .arena-duel-card").append(
+                    $("<div>", {
+                        class: "arena-duel-viewers",
+                        text: "Watching (" + watchers.length + ") " + names,
+                        title: names,
+                    }),
+                );
+            }
+            this.applyBattleModeStyleByIdx(this.teamMenu.roomData.gameModeIdx);
+            this.applyBattleMiniGameStyle(this.teamMenu.roomData.miniGame);
+            return;
+        }
         if (battleRoyaleLobby) {
             const players = this.teamMenu.players;
             const owner = players.find((p) => p.isLeader) || players[0];
@@ -4380,6 +4481,12 @@ export class Application {
                   : this.localization.translate("index-play");
             this.prestigeArenaJoinBtn.text(label);
             this.prestigeArenaJoinBtn.toggleClass("active", !started);
+        } else if (
+            localIsSpectator &&
+            hasInGamePlayers &&
+            isBotDuelMiniGame(this.teamMenu.roomData.miniGame)
+        ) {
+            this.prestigeArenaJoinBtn.text("Spectate").addClass("active");
         } else if (battleRoyaleLobby && started) {
             this.prestigeArenaJoinBtn.text("Join Game");
             this.prestigeArenaJoinBtn.addClass("active");
