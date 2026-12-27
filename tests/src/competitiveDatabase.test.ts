@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
@@ -18,7 +19,8 @@ describe.skipIf(!connectionString)("competitive PostgreSQL transactions", () => 
     const input = (reference: string, teams = [["alice"], ["bob"]]) => ({
         teams,
         scores: [10, 7],
-        playedOn: "2026-08-01",
+        playedOn: new Date().toISOString().slice(0, 10),
+        kind: "ranked" as const,
         reference,
         requestId: String(sequence++),
         executorId: "123456789012345679",
@@ -39,7 +41,7 @@ describe.skipIf(!connectionString)("competitive PostgreSQL transactions", () => 
         pool = new Pool({ connectionString, options: `-c search_path=${schema}` });
         testDb = drizzle(pool);
         await pool.query(
-            "CREATE TABLE users (id text PRIMARY KEY, slug text UNIQUE NOT NULL, username text NOT NULL DEFAULT '', banned boolean NOT NULL DEFAULT false, loadout json NOT NULL DEFAULT '{}')",
+            "CREATE TABLE users (id text PRIMARY KEY, slug text UNIQUE NOT NULL, username text NOT NULL DEFAULT '', banned boolean NOT NULL DEFAULT false,gp_balance integer NOT NULL DEFAULT 0, loadout json NOT NULL DEFAULT '{}')",
         );
         await pool.query(
             readFileSync(
@@ -62,6 +64,15 @@ describe.skipIf(!connectionString)("competitive PostgreSQL transactions", () => 
         await pool.query(
             "INSERT INTO users (id,slug) VALUES ('a','alice'),('b','bob'),('c','carol')",
         );
+        await pool.query(
+            readFileSync(
+                new URL(
+                    "../../server/src/api/db/drizzle/0050_ranked_mmr.sql",
+                    import.meta.url,
+                ),
+                "utf8",
+            ),
+        );
         service = await import("../../server/src/api/competitive/service");
     });
     afterAll(async () => {
@@ -73,29 +84,39 @@ describe.skipIf(!connectionString)("competitive PostgreSQL transactions", () => 
         }
     });
 
-    test("simultaneous first reads create exactly one initial season", async () => {
-        // Simulate tables created from schema without the migration's seed row.
-        await pool.query("DELETE FROM competitive_seasons");
+    const rotate = async (name: string) =>
+        service.startCompetitiveSeason({
+            name,
+            executorId: "123456789012345679",
+            requestId: randomUUID(),
+            previousId: (await service.getCompetitiveBoard()).season.id,
+            mode: "ranked",
+        });
+    test("public requests cannot migrate unreviewed history", async () => {
+        await expect(service.getCompetitiveBoard()).rejects.toMatchObject({
+            status: 409,
+        });
+        expect((await pool.query("SELECT * FROM mmr_events")).rowCount).toBe(0);
+    });
+    test("simultaneous initializations create one active season while preserving the original", async () => {
+        const { initialize } = await import("../../server/src/api/competitive/seasons");
+        const { lockWrites } = await import("../../server/src/api/competitive/store");
+        const open = () =>
+            testDb.transaction(async (tx: any) =>
+                initialize(tx, await lockWrites(tx), "ranked", "Opening Season"),
+            );
+        const [a, b] = await Promise.all([open(), open()]);
+        expect(a.season).toEqual(b.season);
         const [board, list, otherBoard] = await Promise.all([
             service.getCompetitiveBoard(),
             service.getCompetitiveSeasons(),
             service.getCompetitiveBoard(),
         ]);
-        expect(list).toEqual([board.season]);
-        expect(otherBoard.season).toEqual(board.season);
-        expect(board.season.name).toBe("Season 1");
+        expect(board).toEqual(otherBoard);
+        expect(board.season).toEqual(list[0]);
+        expect(list).toHaveLength(2);
         expect(board.players).toEqual([]);
         expect(board.matches).toEqual([]);
-        expect(
-            (await pool.query("SELECT count(*)::int AS count FROM competitive_seasons"))
-                .rows[0].count,
-        ).toBe(1);
-    });
-    test("explicitly creating the first season does not create a second default season", async () => {
-        await pool.query("DELETE FROM competitive_seasons");
-        const season = await service.startCompetitiveSeason("Opening Season");
-        expect(await service.getCompetitiveSeasons()).toEqual([season]);
-        expect((await service.getCompetitiveBoard()).season).toEqual(season);
     });
     test("requesting an unknown season still returns 404 without creating it", async () => {
         const before = await service.getCompetitiveSeasons();
@@ -168,22 +189,25 @@ describe.skipIf(!connectionString)("competitive PostgreSQL transactions", () => 
         ]);
         const board = await service.getCompetitiveBoard();
         expect(board.matches).toHaveLength(4);
-        expect(board.players.map((p) => p.games)).toEqual([4, 4]);
-        expect(board.players.map((p) => p.rank)).toEqual([1, 2]);
-        expect(board.players[0].stats).toEqual({
-            wins: 4,
+        expect(board.players).toEqual([]);
+        await service.addCompetitiveMatch(input("fifth"));
+        const qualified = await service.getCompetitiveBoard();
+        expect(qualified.players.map((p) => p.games)).toEqual([5, 5]);
+        expect(qualified.players.map((p) => p.rank)).toEqual([1, 2]);
+        expect(qualified.players[0].stats).toEqual({
+            wins: 5,
             draws: 0,
             losses: 0,
             averagePlacement: 1,
         });
-        expect(board.players[1].stats).toEqual({
+        expect(qualified.players[1].stats).toEqual({
             wins: 0,
             draws: 0,
-            losses: 4,
+            losses: 5,
             averagePlacement: 2,
         });
         expect((await service.getCompetitiveBoard(undefined, 25)).players).toEqual(
-            board.players,
+            qualified.players,
         );
     });
     test("voiding rebuilds ratings, preserves audit, and permits a corrected reference", async () => {
@@ -195,11 +219,17 @@ describe.skipIf(!connectionString)("competitive PostgreSQL transactions", () => 
             executorId: "123456789012345679",
         });
         const updated = await service.getCompetitiveBoard();
-        expect(updated.matches.find((m) => m.id === match.id)?.voidReason).toBe(
-            "Wrong score",
-        );
-        expect(updated.players.every((p) => p.games === 3)).toBe(true);
-        expect(updated.players[0].stats.wins).toBe(3);
+        expect(updated.matches.find((m) => m.id === match.id)).toBeUndefined();
+        expect(
+            (
+                await pool.query(
+                    "SELECT void_reason FROM competitive_matches WHERE id=$1",
+                    [match.id],
+                )
+            ).rows[0].void_reason,
+        ).toBe("Wrong score");
+        expect(updated.players).toEqual([]);
+        expect((await service.playerProgress("alice")).status.games).toBe(4);
         const corrected = await service.addCompetitiveMatch(input("same"));
         expect(corrected.id).not.toBe(match.id);
     });
@@ -207,7 +237,7 @@ describe.skipIf(!connectionString)("competitive PostgreSQL transactions", () => 
         await pool.query("UPDATE users SET slug='alice-renamed' WHERE id='a'");
         expect(
             (await service.getCompetitiveBoard()).players.some(
-                (p) => p.slug === "alice-renamed" && p.games === 4,
+                (p) => p.slug === "alice-renamed" && p.games === 5,
             ),
         ).toBe(true);
         await pool.query("UPDATE users SET banned=true WHERE id='a'");
@@ -220,7 +250,7 @@ describe.skipIf(!connectionString)("competitive PostgreSQL transactions", () => 
     });
     test("new seasons are empty and preserve the previous season", async () => {
         const previous = await service.getCompetitiveBoard();
-        const next = await service.startCompetitiveSeason("Season 2");
+        const next = await rotate("Season 2");
         expect((await service.getCompetitiveBoard()).season.id).toBe(next.id);
         expect((await service.getCompetitiveBoard()).players).toEqual([]);
         expect((await service.getCompetitiveBoard(previous.season.id)).matches).toEqual(
@@ -246,10 +276,16 @@ describe.skipIf(!connectionString)("competitive PostgreSQL transactions", () => 
         });
         const board = await service.getCompetitiveBoard();
         expect(board.matches.filter((match) => !match.voidReason)).toHaveLength(1);
-        expect(board.players.every((player) => player.games === 1)).toBe(true);
-        expect(board.players.find((player) => player.slug === "carol")?.stats.wins).toBe(
-            1,
-        );
+        expect(board.players).toEqual([]);
+        expect((await service.playerProgress("carol")).status.games).toBe(1);
+        expect(
+            (
+                await pool.query(
+                    "SELECT stats FROM ranked_players WHERE season_id=$1 AND user_id='c'",
+                    [season.id],
+                )
+            ).rows[0].stats.wins,
+        ).toBe(1);
         expect(
             (
                 await pool.query(
@@ -317,7 +353,14 @@ describe.skipIf(!connectionString)("competitive PostgreSQL transactions", () => 
         const history = (await service.getCompetitiveBoard()).matches.filter(
             (match) => match.reference === "web-concurrent",
         );
-        expect(history).toHaveLength(2);
+        expect(history).toHaveLength(1);
+        expect(
+            (
+                await pool.query(
+                    "SELECT * FROM competitive_matches WHERE reference='web-concurrent'",
+                )
+            ).rowCount,
+        ).toBe(2);
         expect(history.filter((match) => !match.voidReason)).toHaveLength(1);
     });
     test("account suggestions match names or slugs, exclude bans, and escape wildcard text", async () => {
@@ -344,7 +387,7 @@ describe.skipIf(!connectionString)("competitive PostgreSQL transactions", () => 
     });
     test("website new results cannot silently enter a different season", async () => {
         const season = (await service.getCompetitiveBoard()).season;
-        await service.startCompetitiveSeason("Next season");
+        await rotate("Next season");
         await expect(
             service.addCompetitiveMatch(input("wrong-season", [["bob"], ["carol"]]), {
                 seasonId: season.id,
@@ -352,61 +395,24 @@ describe.skipIf(!connectionString)("competitive PostgreSQL transactions", () => 
         ).rejects.toThrow("current season");
         expect((await service.getCompetitiveBoard()).matches).toHaveLength(0);
     });
-    test("independent winner choices persist through corrections, retries and voids without changing score-based ratings", async () => {
-        const draw = await service.addCompetitiveMatch({
-            ...input("tiebreak", [["bob"], ["carol"]]),
-            scores: [10, 5],
-        });
+    test("a bad winner or draw cannot overwrite a good result", async () => {
+        const good = input("decisive", [["bob"], ["carol"]]);
+        const result = await service.addCompetitiveMatch(good);
         const before = await service.getCompetitiveBoard();
-        expect(before.matches[0].winnerTeam).toBeNull();
-        const correction = {
-            ...input("correction", [["bob"], ["carol"]]),
-            scores: [10, 5],
-            winnerTeam: 1,
-        };
-        const options = { seasonId: before.season.id, replacesMatchId: draw.id };
-        const winner = await service.addCompetitiveMatch(correction, options);
-        expect(await service.addCompetitiveMatch(correction, options)).toMatchObject({
-            id: winner.id,
-            duplicate: true,
-        });
-        const after = await service.getCompetitiveBoard();
-        expect(after.matches.find((match) => match.id === winner.id)).toMatchObject({
-            scores: [10, 5],
-            winnerTeam: 1,
-            voidReason: null,
-        });
-        expect(
-            after.players.find((player) => player.slug === "carol")!.stats,
-        ).toMatchObject({ wins: 1, losses: 0, draws: 0 });
-        expect(
-            after.players.find((player) => player.slug === "bob")!.stats,
-        ).toMatchObject({ wins: 0, losses: 1, draws: 0 });
-        expect(after.players.map((player) => player.rating)).toEqual(
-            before.players.map((player) => player.rating),
-        );
-        const restored = await service.addCompetitiveMatch(
-            {
-                ...input("restore-draw", [["bob"], ["carol"]]),
-                scores: [10, 5],
-                winnerTeam: -1,
-            },
-            { seasonId: before.season.id, replacesMatchId: winner.id },
-        );
-        const restoredBoard = await service.getCompetitiveBoard();
-        expect(
-            restoredBoard.players.every(
-                (player) =>
-                    player.stats.draws === 1 &&
-                    player.stats.wins === 0 &&
-                    player.stats.losses === 0,
-            ),
-        ).toBe(true);
+        for (const winnerTeam of [-1, 1]) {
+            await expect(
+                service.addCompetitiveMatch(
+                    { ...input("wrong", [["bob"], ["carol"]]), winnerTeam },
+                    { seasonId: before.season.id, replacesMatchId: result.id },
+                ),
+            ).rejects.toMatchObject({ status: 400 });
+            expect(await service.getCompetitiveBoard()).toEqual(before);
+        }
         await service.voidCompetitiveMatch({
-            matchId: restored.id,
-            executorId: correction.executorId,
+            matchId: result.id,
             reason: "Test cleanup",
+            executorId: good.executorId,
         });
-        expect((await service.getCompetitiveBoard()).players).toEqual([]);
+        expect((await service.getCompetitiveBoard()).matches).toHaveLength(0);
     });
 });

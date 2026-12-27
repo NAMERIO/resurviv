@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ add: vi.fn(), void: vi.fn(), search: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+    add: vi.fn(),
+    void: vi.fn(),
+    search: vi.fn(),
+    season: vi.fn(),
+    rounds: vi.fn(),
+    review: vi.fn(),
+    rewards: vi.fn(),
+}));
 vi.mock("../../server/src/config", () => ({
     Config: { debug: { developerSlugs: ["dev"] } },
 }));
@@ -23,11 +31,19 @@ vi.mock("../../server/src/api/competitive/service", () => ({
     searchCompetitivePlayers: mocks.search,
     getCompetitiveBoard: vi.fn(),
     getCompetitiveSeasons: vi.fn(),
+    startCompetitiveSeason: mocks.season,
+}));
+
+vi.mock("../../server/src/api/competitive/webEditor", () => ({
+    getEditorRounds: mocks.rounds,
+    getEditorReview: mocks.review,
+    getEditorRewards: mocks.rewards,
 }));
 
 import { competitiveRouter } from "../../server/src/api/routes/stats/competitive";
 
 const body = {
+    kind: "tournament",
     teams: [["alice"], ["bob"]],
     scores: [10, 7],
     playedOn: "2026-08-01",
@@ -59,6 +75,10 @@ describe("competitive website authorization", () => {
         "/editor/result",
         "/editor/void",
         "/editor/players",
+        "/editor/season",
+        "/editor/rounds",
+        "/editor/review",
+        "/editor/rewards",
     ])("%s rejects guests, non-developers and banned developers", async (path) => {
         expect((await post(path)).status).toBe(401);
         expect((await post(path, body, "ordinary-player")).status).toBe(403);
@@ -68,6 +88,10 @@ describe("competitive website authorization", () => {
         expect(mocks.add).not.toHaveBeenCalled();
         expect(mocks.void).not.toHaveBeenCalled();
         expect(mocks.search).not.toHaveBeenCalled();
+        expect(mocks.season).not.toHaveBeenCalled();
+        expect(mocks.rounds).not.toHaveBeenCalled();
+        expect(mocks.review).not.toHaveBeenCalled();
+        expect(mocks.rewards).not.toHaveBeenCalled();
     });
     test("developer account suggestions validate and trim search text", async () => {
         mocks.search.mockResolvedValueOnce([{ slug: "namerio", username: "NAMERIO" }]);
@@ -104,6 +128,7 @@ describe("competitive website authorization", () => {
         expect(response.status).toBe(200);
         expect(mocks.add).toHaveBeenCalledWith(
             {
+                kind: body.kind,
                 teams: body.teams,
                 scores: body.scores,
                 playedOn: body.playedOn,
@@ -139,25 +164,29 @@ describe("competitive website authorization", () => {
             executorId: "web:account-id",
         });
     });
-    test("saves and corrections allow lower-scoring winners and explicit draws", async () => {
+    test("new results and corrections both reject contradicted winners and ties", async () => {
         for (const matchId of [undefined, "72b52aad-256e-4b56-90c7-1bfd95ba7d2a"]) {
+            for (const winnerTeam of [-1, 1, 2])
+                expect(
+                    (
+                        await post(
+                            "/editor/result",
+                            { ...body, matchId, winnerTeam },
+                            "dev",
+                        )
+                    ).status,
+                ).toBe(400);
             expect(
-                (await post("/editor/result", { ...body, matchId, winnerTeam: 1 }, "dev"))
-                    .status,
-            ).toBe(200);
-            expect(mocks.add.mock.calls.at(-1)![0]).toMatchObject({
-                scores: [10, 7],
-                winnerTeam: 1,
-            });
+                (
+                    await post(
+                        "/editor/result",
+                        { ...body, matchId, scores: [4, 4] },
+                        "dev",
+                    )
+                ).status,
+            ).toBe(400);
         }
-        expect(
-            (await post("/editor/result", { ...body, winnerTeam: -1 }, "dev")).status,
-        ).toBe(200);
-        expect(mocks.add.mock.calls.at(-1)![0].winnerTeam).toBe(-1);
-        expect(
-            (await post("/editor/result", { ...body, winnerTeam: 2 }, "dev")).status,
-        ).toBe(400);
-        expect(mocks.add).toHaveBeenCalledTimes(3);
+        expect(mocks.add).not.toHaveBeenCalled();
     });
     test("invalid rosters and simple cross-site form content cannot mutate results", async () => {
         expect(
@@ -174,5 +203,60 @@ describe("competitive website authorization", () => {
                 .status,
         ).toBe(415);
         expect(mocks.add).not.toHaveBeenCalled();
+    });
+    test("season transition takes its actor from the authenticated website and rejects malformed requests", async () => {
+        const requestId = body.requestId;
+        mocks.season.mockResolvedValue({
+            id: 2,
+            name: "Ranked 1",
+            mode: "ranked",
+            endedAt: null,
+        });
+        expect(
+            (
+                await post(
+                    "/editor/season",
+                    {
+                        previousId: 1,
+                        name: "Ranked 1",
+                        mode: "ranked",
+                        requestId,
+                        executorId: "imposter",
+                    },
+                    "dev",
+                )
+            ).status,
+        ).toBe(200);
+        expect(mocks.season).toHaveBeenCalledExactlyOnceWith({
+            previousId: 1,
+            name: "Ranked 1",
+            mode: "ranked",
+            requestId: `web:account-id:${requestId}`,
+            executorId: "web:account-id",
+        });
+        for (const payload of [
+            { previousId: 0, name: "Ranked 1", mode: "ranked", requestId },
+            { previousId: 1, name: " ", mode: "ranked", requestId },
+            { previousId: 1, name: "Ranked 1", mode: "legacy", requestId },
+            { previousId: 1, name: "Ranked 1", mode: "ranked", requestId: "bad" },
+        ])
+            expect((await post("/editor/season", payload, "dev")).status).toBe(400);
+        expect(mocks.season).toHaveBeenCalledTimes(1);
+    });
+    test("staff-only read tools paginate and validate the request", async () => {
+        mocks.rounds.mockResolvedValue([{ id: "round" }]);
+        mocks.review.mockResolvedValue({ entries: [], offset: 50, hasMore: false });
+        mocks.rewards.mockResolvedValue({ entries: [], offset: 0, hasMore: false });
+        expect((await post("/editor/rounds", {}, "dev")).status).toBe(200);
+        expect(
+            (await post("/editor/review", { seasonId: 2, offset: 50 }, "dev")).status,
+        ).toBe(200);
+        expect(mocks.review).toHaveBeenCalledExactlyOnceWith(2, 50);
+        expect((await post("/editor/rewards", { seasonId: 2 }, "dev")).status).toBe(200);
+        expect(mocks.rewards).toHaveBeenCalledExactlyOnceWith(2, 0);
+        expect((await post("/editor/rewards", { seasonId: 0 }, "dev")).status).toBe(400);
+        expect(
+            (await post("/editor/review", { seasonId: 2, offset: -1 }, "dev")).status,
+        ).toBe(400);
     });
 });

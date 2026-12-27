@@ -1,8 +1,10 @@
 import { relations, sql } from "drizzle-orm";
 import {
     bigint,
+    bigserial,
     boolean,
     check,
+    doublePrecision,
     foreignKey,
     index,
     integer,
@@ -60,13 +62,26 @@ export const nativeAuthRequestsTable = pgTable(
     (table) => [index("native_auth_requests_expiry_idx").on(table.expiresAt)],
 );
 
-export const competitiveSeasonsTable = pgTable("competitive_seasons", {
-    id: serial("id").primaryKey(),
-    name: text("name").notNull(),
-    ratings: jsonb("ratings").$type<CompetitiveRating[]>().notNull().default([]),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }),
-});
+export const competitiveSeasonsTable = pgTable(
+    "competitive_seasons",
+    {
+        id: serial("id").primaryKey(),
+        name: text("name").notNull(),
+        mode: text("mode").notNull().default("legacy"),
+        endedAt: timestamp("ended_at", { withTimezone: true }),
+        transitionId: text("transition_id").unique(),
+        openedBy: text("opened_by"),
+        ratings: jsonb("ratings").$type<CompetitiveRating[]>().notNull().default([]),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+        updatedAt: timestamp("updated_at", { withTimezone: true }),
+    },
+    (t) => [
+        uniqueIndex("competitive_one_active")
+            .on(sql`(1)`)
+            .where(sql`${t.mode}<>'legacy' AND ${t.endedAt} IS NULL`),
+        check("competitive_mode", sql`${t.mode} IN ('legacy','clan','ranked')`),
+    ],
+);
 
 export const competitiveMatchesTable = pgTable(
     "competitive_matches",
@@ -77,6 +92,9 @@ export const competitiveMatchesTable = pgTable(
             .references(() => competitiveSeasonsTable.id),
         reference: text("reference").notNull(),
         requestId: text("request_id").notNull().unique(),
+        kind: text("kind").notNull().default("legacy"),
+        playedAt: timestamp("played_at", { withTimezone: true }),
+        replacesId: uuid("replaces_id"),
         playedOn: text("played_on").notNull(),
         teams: jsonb("teams").$type<string[][]>().notNull(),
         slugs: jsonb("slugs").$type<string[][]>().notNull(),
@@ -90,6 +108,13 @@ export const competitiveMatchesTable = pgTable(
         voidedAt: timestamp("voided_at", { withTimezone: true }),
     },
     (table) => [
+        check(
+            "competitive_kind",
+            sql`${table.kind} IN ('legacy','ranked','clan_war','tournament','rated_scrim')`,
+        ),
+        index("competitive_accepted_history")
+            .on(table.playedOn, table.id)
+            .where(sql`${table.voidedAt} IS NULL AND ${table.seasonId}>0`),
         uniqueIndex("competitive_match_reference_idx")
             .on(table.seasonId, table.reference)
             .where(sql`${table.voidedAt} IS NULL`),
@@ -98,6 +123,201 @@ export const competitiveMatchesTable = pgTable(
             table.playedOn,
             table.createdAt,
         ),
+    ],
+);
+
+// Permanent player IDs intentionally survive account deletion, just like the original match rosters.
+const instant = (name: string) => timestamp(name, { withTimezone: true });
+export const mmrPlayers = pgTable(
+    "mmr_players",
+    {
+        userId: text("user_id").primaryKey(),
+        rating: doublePrecision("rating").notNull().default(750),
+        games: integer("games").notNull().default(0),
+        stats: jsonb("stats").notNull(),
+        lastRankedAt: instant("last_ranked_at"),
+        updatedAt: instant("updated_at").notNull().defaultNow(),
+    },
+    (t) => [
+        check("mmr_rating", sql`${t.rating} >= 0 AND ${t.rating} < 'Infinity'::float8`),
+        check("mmr_games", sql`${t.games} >= 0`),
+    ],
+);
+export const mmrEvents = pgTable(
+    "mmr_events",
+    {
+        id: bigserial("id", { mode: "bigint" }).primaryKey(),
+        action: text("action").notNull(),
+        matchId: uuid("match_id").references(() => competitiveMatchesTable.id),
+        actor: text("actor").notNull(),
+        occurredAt: instant("occurred_at").notNull().default(sql`clock_timestamp()`),
+    },
+    (t) => [
+        uniqueIndex("mmr_initial_replay").on(t.action).where(sql`${t.action} = 'import'`),
+    ],
+);
+export const mmrChanges = pgTable(
+    "mmr_changes",
+    {
+        eventId: bigint("event_id", { mode: "bigint" })
+            .notNull()
+            .references(() => mmrEvents.id),
+        userId: text("user_id").notNull(),
+        before: doublePrecision("before_rating").notNull(),
+        after: doublePrecision("after_rating").notNull(),
+        direct: boolean("direct").notNull(),
+    },
+    (t) => [
+        primaryKey({ columns: [t.eventId, t.userId] }),
+        index("mmr_change_history").on(t.userId, t.eventId.desc()),
+    ],
+);
+export const mmrReview = pgTable("mmr_review", {
+    matchId: uuid("match_id")
+        .primaryKey()
+        .references(() => competitiveMatchesTable.id),
+    reason: text("reason").notNull(),
+});
+export const mmrExcluded = pgTable("mmr_excluded", {
+    matchId: uuid("match_id")
+        .primaryKey()
+        .references(() => competitiveMatchesTable.id),
+    reason: text("reason").notNull(),
+});
+export const mmrImport = pgTable(
+    "mmr_import",
+    {
+        id: integer("id").primaryKey(),
+        summary: jsonb("summary").notNull(),
+        importedAt: instant("imported_at").notNull().defaultNow(),
+    },
+    (t) => [check("mmr_one_import", sql`${t.id}=1`)],
+);
+const rankedSeasonId = () =>
+    integer("season_id")
+        .notNull()
+        .references(() => competitiveSeasonsTable.id);
+export const rankedPlayers = pgTable(
+    "ranked_players",
+    {
+        seasonId: rankedSeasonId(),
+        userId: text("user_id").notNull(),
+        games: integer("games").notNull(),
+        lastRankedAt: instant("last_ranked_at").notNull(),
+        stats: jsonb("stats").notNull(),
+    },
+    (t) => [
+        primaryKey({ columns: [t.seasonId, t.userId] }),
+        index("ranked_activity").on(t.seasonId, t.lastRankedAt),
+        check("ranked_games_positive", sql`${t.games}>0`),
+    ],
+);
+export const rankedSessions = pgTable(
+    "ranked_sessions",
+    {
+        id: uuid("id").primaryKey().defaultRandom(),
+        seasonId: rankedSeasonId(),
+        name: text("name").notNull(),
+        host: text("host").notNull(),
+        size: integer("size").notNull(),
+        version: integer("version").notNull().default(0),
+        openedAt: instant("opened_at").notNull(),
+        closedAt: instant("closed_at"),
+    },
+    (t) => [check("ranked_size", sql`${t.size} BETWEEN 1 AND 4`)],
+);
+const roomId = () =>
+    uuid("session_id")
+        .notNull()
+        .references(() => rankedSessions.id);
+export const rankedSeats = pgTable(
+    "ranked_seats",
+    {
+        userId: text("user_id").primaryKey(),
+        sessionId: roomId(),
+        offline: boolean("offline").notNull().default(false),
+        joinedAt: instant("joined_at").notNull().default(sql`clock_timestamp()`),
+    },
+    (t) => [index("ranked_session_seats").on(t.sessionId)],
+);
+export const rankedRounds = pgTable(
+    "ranked_rounds",
+    {
+        id: uuid("id").primaryKey().defaultRandom(),
+        sessionId: roomId(),
+        teams: jsonb("teams").notNull(),
+        teamTotals: jsonb("team_totals").notNull(),
+        startedAt: instant("started_at").notNull(),
+        finishedAt: instant("finished_at"),
+        cancellation: text("cancellation"),
+        matchId: uuid("match_id")
+            .unique()
+            .references(() => competitiveMatchesTable.id),
+    },
+    (t) => [
+        uniqueIndex("ranked_live_round")
+            .on(t.sessionId)
+            .where(sql`${t.finishedAt} IS NULL`),
+    ],
+);
+export const rankedSessionEvents = pgTable("ranked_session_events", {
+    requestId: text("request_id").primaryKey(),
+    sessionId: roomId(),
+    actor: text("actor").notNull(),
+    details: jsonb("details").notNull(),
+    createdAt: instant("created_at").notNull().default(sql`clock_timestamp()`),
+});
+export const rankedArchives = pgTable("ranked_archives", {
+    seasonId: rankedSeasonId().primaryKey(),
+    standings: jsonb("standings").notNull(),
+    archivedAt: instant("archived_at").notNull().default(sql`clock_timestamp()`),
+});
+export const rankedRewardRuns = pgTable(
+    "ranked_reward_runs",
+    {
+        seasonId: rankedSeasonId(),
+        kind: text("kind").notNull(),
+        period: text("period").notNull(),
+        cutoff: instant("cutoff").notNull(),
+        processedAt: instant("processed_at").notNull().default(sql`clock_timestamp()`),
+    },
+    (t) => [
+        primaryKey({ columns: [t.seasonId, t.kind, t.period] }),
+        check(
+            "ranked_period",
+            sql`(${t.kind}='final' AND ${t.period}='final') OR (${t.kind}='daily' AND ${t.period}<>'final')`,
+        ),
+    ],
+);
+export const rankedRewards = pgTable(
+    "ranked_rewards",
+    {
+        seasonId: integer("season_id").notNull(),
+        kind: text("kind").notNull(),
+        period: text("period").notNull(),
+        userId: text("user_id").notNull(),
+        place: integer("place").notNull(),
+        gp: integer("gp").notNull(),
+        rating: doublePrecision("rating").notNull(),
+        games: integer("games").notNull(),
+        lastRankedAt: instant("last_ranked_at").notNull(),
+        paidAt: instant("paid_at").notNull().default(sql`clock_timestamp()`),
+    },
+    (t) => [
+        primaryKey({ columns: [t.seasonId, t.kind, t.period, t.place] }),
+        uniqueIndex("ranked_paid_player").on(t.seasonId, t.kind, t.period, t.userId),
+        foreignKey({
+            name: "ranked_reward_run_fk",
+            columns: [t.seasonId, t.kind, t.period],
+            foreignColumns: [
+                rankedRewardRuns.seasonId,
+                rankedRewardRuns.kind,
+                rankedRewardRuns.period,
+            ],
+        }),
+        check("ranked_place", sql`${t.place} BETWEEN 1 AND 3`),
+        check("ranked_positive", sql`${t.gp}>0`),
+        index("ranked_reward_history").on(t.userId, t.paidAt),
     ],
 );
 
