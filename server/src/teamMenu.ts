@@ -267,12 +267,8 @@ class Room {
             battleRoyaleTeamCode?: string;
         },
     ): { ok: true } | { ok: false; error: TeamMenuErrorType } {
-        if (
-            this.data.arena &&
-            isBotDuelMiniGame(this.data.miniGame) &&
-            (this.players.length > 0 || opts?.spectator)
-        ) {
-            return { ok: false, error: "join_full" };
+        if (this.data.arena && isBotDuelMiniGame(this.data.miniGame)) {
+            if (this.players.length) opts = { ...opts, spectator: true };
         }
         if (!this.data.arena && this.players.length >= this.data.maxPlayers) {
             return { ok: false, error: "join_full" };
@@ -407,15 +403,6 @@ class Room {
             }
             case "setRoomProps": {
                 if (!player.isLeader) break;
-                if (
-                    this.data.arena &&
-                    isBotDuelMiniGame(msg.data.miniGame) &&
-                    this.players.length > 1
-                ) {
-                    player.send("error", { type: "join_full" });
-                    this.sendState();
-                    break;
-                }
                 this.setProps(msg.data);
                 break;
             }
@@ -532,7 +519,12 @@ class Room {
             }
             case "joinCurrentArenaGame": {
                 if (
-                    !this.isBattleRoyaleArena() ||
+                    (!this.isBattleRoyaleArena() &&
+                        !(
+                            isBotDuelMiniGame(this.data.miniGame) &&
+                            this.isArenaSpectator(player) &&
+                            !player.inGame
+                        )) ||
                     !this.currentArenaGameId ||
                     (!this.data.findingGame && !this.players.some((p) => p.inGame))
                 ) {
@@ -1214,7 +1206,10 @@ class Room {
         if (isBotDuelMiniGame(this.data.miniGame)) {
             this.arenaTeams.clear();
             this.arenaSpectators.clear();
-            for (const p of this.players) this.arenaTeams.set(p, "A");
+            for (const p of this.players) {
+                if (p.isLeader) this.arenaTeams.set(p, "A");
+                else this.arenaSpectators.add(p);
+            }
             return;
         }
         const cap = this.getArenaTeamCapacity();
@@ -1345,7 +1340,10 @@ class Room {
             return;
         }
 
-        if (botDuel && (this.players.length !== 1 || this.isArenaSpectator(player))) {
+        if (
+            botDuel &&
+            (this.getArenaTeamPlayerCount("A") !== 1 || this.isArenaSpectator(player))
+        ) {
             this.failFindGame("arena_need_teams", generation);
             return;
         }
@@ -1538,12 +1536,11 @@ class Room {
     }
 
     async joinArenaPlayersToCurrentGame(players: Player[], spectator: boolean) {
-        if (
-            !this.data.arena ||
-            !this.currentArenaGameId ||
-            isBotDuelMiniGame(this.data.miniGame)
-        )
-            return;
+        if (!this.data.arena || !this.currentArenaGameId) return;
+        if (isBotDuelMiniGame(this.data.miniGame)) {
+            players = players.filter((p) => this.isArenaSpectator(p));
+            spectator = true;
+        }
 
         const mode = this.teamMenu.server.modes[this.data.gameModeIdx];
         if (!mode) return;
@@ -2297,7 +2294,8 @@ export class TeamMenu {
                     }
 
                     if (
-                        room.isBattleRoyaleArena() &&
+                        (room.isBattleRoyaleArena() ||
+                            isBotDuelMiniGame(room.data.miniGame)) &&
                         gameInProgress &&
                         room.currentArenaGameId
                     ) {

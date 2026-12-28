@@ -4196,6 +4196,10 @@ export class Game {
                     playerId: msg.playerId,
                 });
                 this.m_arenaPrivate = !!msg.arenaPrivate;
+                document.documentElement.classList.toggle(
+                    "hide-private-goals",
+                    this.m_arenaPrivate,
+                );
                 this.m_spectatorOnly = !!msg.spectatorOnly;
                 this.m_privateMiniGame = msg.miniGame;
                 this.m_localId = msg.playerId;

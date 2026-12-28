@@ -678,7 +678,7 @@ export class Game {
     }
 
     get canJoin(): boolean {
-        if (this.botDuel) return !this.over && this.playerBarn.players.length === 0;
+        if (this.botDuel) return !this.over;
         if (isBattleRoyaleMapName(this.mapName) && this.battleRoyaleJoinClosed) {
             return false;
         }
@@ -907,7 +907,7 @@ export class Game {
         this.logger.info(`"${player.name}" left`);
         player.questManager.flushProgress();
         player.disconnected = true;
-        if (this.botDuel) {
+        if (this.botDuel && !player.spectatorOnly) {
             this.stop();
             return;
         }

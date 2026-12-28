@@ -5,10 +5,14 @@ import { collider } from "../../../shared/utils/collider";
 import { util } from "../../../shared/utils/util";
 import { type Vec2, v2 } from "../../../shared/utils/v2";
 import type { Game } from "./game";
+import type { Building } from "./objects/building";
 import type { Obstacle } from "./objects/obstacle";
 import type { Player } from "./objects/player";
 
 type CanWalk = (from: Vec2, to: Vec2) => boolean;
+type ContainerPocket = { min: Vec2; max: Vec2; exits: Vec2[]; building: Building };
+const inside = (p: Vec2, min: Vec2, max: Vec2) =>
+    p.x >= min.x && p.x <= max.x && p.y >= min.y && p.y <= max.y;
 const diagonal = Math.SQRT2;
 const directions = [
     [1, 0, 1],
@@ -100,6 +104,7 @@ export function findDuelRoute(
 
 export class DuelNavigation {
     private nearby: Obstacle[] = [];
+    private pockets: ContainerPocket[] = [];
     private center?: Vec2;
     private layer = -1;
     private route: Vec2[] = [];
@@ -109,25 +114,33 @@ export class DuelNavigation {
     private radius = 1;
     private lastGoal?: Vec2;
     private escapeSide = 1;
+    private readonly terrain = new Map<number, boolean>();
 
     constructor(private readonly game: Game) {}
 
     reset() {
         this.center = this.anchor = this.lastGoal = undefined;
-        this.route.length = this.nearby.length = 0;
+        this.route.length = this.nearby.length = this.pockets.length = 0;
         this.nextPlan = this.stalled = 0;
+        this.terrain.clear();
     }
 
     private refresh(bot: Player) {
         this.radius = bot.rad;
         if (this.center && this.layer === bot.layer && distance(this.center, bot.pos) < 7)
             return;
+        this.terrain.clear();
+        if (this.layer !== bot.layer) {
+            this.route.length = 0;
+            this.nextPlan = 0;
+        }
         this.center = v2.copy(bot.pos);
         this.layer = bot.layer;
         // One broad-phase query serves steering and the entire local search.
         // Objects are live references. Destroyed cover is ignored immediately.
         const area = collider.createAabbExtents(bot.pos, v2.create(44));
-        this.nearby.length = 0;
+        this.nearby.length = this.pockets.length = 0;
+        const buildings = new Set<Building>();
         for (const obj of this.game.grid.intersectCollider(area)) {
             if (
                 obj.__type === ObjectType.Obstacle &&
@@ -135,14 +148,76 @@ export class DuelNavigation {
                 !obj.dead &&
                 obj.collidable &&
                 util.sameLayer(obj.layer, bot.layer)
-            )
+            ) {
                 this.nearby.push(obj);
+                const b = obj.parentBuilding;
+                if (b?.type.startsWith("container_")) buildings.add(b);
+            }
+        }
+        for (const b of buildings) {
+            const sides = b.childObjects.filter(
+                (o): o is Obstacle =>
+                    o.__type === ObjectType.Obstacle &&
+                    o.type.startsWith("container_wall_side") &&
+                    !o.dead &&
+                    o.collidable,
+            );
+            if (sides.length !== 2) continue;
+            const a = collider.toAabb(sides[0].collider),
+                c = collider.toAabb(sides[1].collider);
+            const min = v2.create(Math.min(a.min.x, c.min.x), Math.min(a.min.y, c.min.y));
+            const max = v2.create(Math.max(a.max.x, c.max.x), Math.max(a.max.y, c.max.y));
+            // At every orientation the side walls define the interior; the
+            // local negative-y end is open for ordinary containers.
+            const openBoth =
+                sides.every((o) => o.type === "container_wall_side_open") ||
+                !b.childObjects.some(
+                    (o) =>
+                        o.__type === ObjectType.Obstacle &&
+                        o.type === "container_wall_top" &&
+                        !o.dead &&
+                        o.collidable,
+                );
+            const exitLength =
+                (openBoth && sides[0].type === "container_wall_side_open" ? 6 : 3.4) +
+                bot.rad +
+                1.1;
+            const exits = [v2.add(b.pos, v2.rotate(v2.create(0, -exitLength), b.rot))];
+            if (openBoth)
+                exits.push(
+                    v2.add(b.pos, v2.rotate(v2.create(0, 8 + bot.rad + 1.1), b.rot)),
+                );
+            this.pockets.push({ min, max, exits, building: b });
+        }
+    }
+
+    // Never path into a narrow container just to chase or take cover. If
+    // pushed/spawned inside, choose its actual open end and walk out.
+    containerExit(bot: Player): Vec2 | undefined {
+        this.refresh(bot);
+        for (const p of this.pockets) {
+            if (!inside(bot.pos, p.min, p.max)) continue;
+            const exits = [...p.exits].sort(
+                (a, b) => distance(bot.pos, a) - distance(bot.pos, b),
+            );
+            for (const exit of exits) {
+                if (this.clear(bot.pos, exit, -0.002)) return exit;
+            }
+            // First align with the centerline if close to a side wall.
+            const local = v2.rotate(v2.sub(bot.pos, p.building.pos), -p.building.rot);
+            const center = v2.add(
+                p.building.pos,
+                v2.rotate(v2.create(0, local.y), p.building.rot),
+            );
+            if (distance(center, bot.pos) > 0.15 && this.clear(bot.pos, center, -0.002))
+                return center;
+            return exits[0];
         }
     }
 
     // Sweep a player-sized circle over the move. Trees and rocks have circular
     // colliders, and a container is made of axis-aligned wall segments.
-    private clear(from: Vec2, to: Vec2, margin = normalMargin) {
+    private clear(from: Vec2, to: Vec2, margin = normalMargin, escaping = false) {
         const r = this.radius + margin;
         if (
             to.x < r ||
@@ -151,6 +226,13 @@ export class DuelNavigation {
             to.y > this.game.map.height - r
         )
             return false;
+        for (const p of this.pockets) {
+            if (
+                !inside(from, p.min, p.max) &&
+                coldet.intersectSegmentAabb(from, to, p.min, p.max)
+            )
+                return false;
+        }
         const dx = to.x - from.x;
         const dy = to.y - from.y;
         const lengthSq = dx * dx + dy * dy;
@@ -189,8 +271,7 @@ export class DuelNavigation {
                     )
                 ) {
                     // Allow escape when already touching a rounded outside corner.
-                    if (margin > 0 || collider.intersectCircle(c, from, r + 0.001))
-                        return false;
+                    if (margin > 0) return false;
                     const n = Math.max(1, Math.ceil(Math.sqrt(lengthSq) / 0.25));
                     for (let i = 1; i <= n; i++) {
                         if (
@@ -217,7 +298,95 @@ export class DuelNavigation {
                 }
             }
         }
+        if (escaping) return true;
+        // Sample the whole segment, including shortcuts between route nodes.
+        const steps = Math.max(1, Math.ceil(Math.sqrt(lengthSq) / 0.5));
+        for (let i = steps; i > 0; i--) {
+            const x = Math.round((from.x + (dx * i) / steps) * 4);
+            const y = Math.round((from.y + (dy * i) / steps) * 4);
+            const key = y * (Math.ceil(this.game.map.width * 4) + 1) + x;
+            let wet = this.terrain.get(key);
+            if (wet === undefined) {
+                wet = this.game.map.isOnWater(v2.create(x / 4, y / 4), this.layer);
+                if (this.terrain.size >= 8192) this.terrain.clear();
+                this.terrain.set(key, wet);
+            }
+            if (wet) return false;
+        }
         return true;
+    }
+
+    shoreExit(bot: Player): Vec2 | undefined {
+        const map = this.game.map;
+        if (!map.isOnWater(bot.pos, bot.layer)) return;
+        this.refresh(bot);
+        this.route.length = 0;
+        const center = v2.create(map.width / 2, map.height / 2);
+        const inward = v2.directionNormalized(bot.pos, center);
+        const base = v2.lengthSqr(inward) > 0 ? inward : v2.create(1, 0);
+        // Search close banks first. Only a stranded bot may cross wet ground.
+        let fallback: Vec2 | undefined;
+        for (const reach of [1, 2, 3, 5, 8, 12, 18, 26]) {
+            for (const offset of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]) {
+                const dir = v2.rotate(base, (offset * Math.PI) / 6);
+                const end = v2.add(bot.pos, v2.mul(dir, reach));
+                if (!this.clear(bot.pos, end, -0.002, true)) continue;
+                fallback ??= dir;
+                if (!map.isOnWater(end, bot.layer)) return dir;
+            }
+        }
+        return fallback ?? v2.create(0, 0);
+    }
+
+    direct(bot: Player, to: Vec2) {
+        this.refresh(bot);
+        return this.clear(bot.pos, to, -0.002);
+    }
+
+    duelAngle(
+        bot: Player,
+        opponent: Vec2,
+        step: number,
+        range: number,
+        peek: boolean,
+    ): Vec2 | undefined {
+        this.refresh(bot);
+        const forward = v2.normalizeSafe(v2.sub(opponent, bot.pos));
+        let best: Vec2 | undefined;
+        let score = -Infinity;
+        for (const turn of [1.57, 1.1, 2.05, 0.72, 2.5]) {
+            for (const side of [1, -1]) {
+                const dir = v2.rotate(forward, turn * side);
+                for (const length of peek ? [1.3, step, 3.6, 4.8] : [step]) {
+                    const point = v2.add(bot.pos, v2.mul(dir, length));
+                    if (!this.clear(bot.pos, point)) continue;
+                    const covered = this.isCovered(bot, point, opponent);
+                    if (peek && covered) continue;
+                    const distanceToPlayer = v2.distance(point, opponent);
+                    const adjacent =
+                        !peek &&
+                        [1, -1].some((s) =>
+                            this.isCovered(
+                                bot,
+                                v2.add(point, v2.mul(v2.perp(forward), 2 * s)),
+                                opponent,
+                            ),
+                        );
+                    const value = peek
+                        ? -length
+                        : -Math.abs(distanceToPlayer - range) +
+                          (adjacent ? 3 : 0) +
+                          (covered ? (bot.isReloading() ? 5 : -6) : 0) +
+                          v2.dot(bot.moveVel, dir) * 0.08 +
+                          Math.random() * 0.65;
+                    if (value > score) {
+                        score = value;
+                        best = point;
+                    }
+                }
+            }
+        }
+        return best;
     }
 
     flee(bot: Player, away: Vec2): Vec2 {
@@ -254,7 +423,7 @@ export class DuelNavigation {
         );
     }
 
-    findCover(bot: Player, opponent: Vec2): Vec2 | undefined {
+    findCover(bot: Player, opponent: Vec2, retreat = false): Vec2 | undefined {
         this.refresh(bot);
         let best: Vec2 | undefined;
         let bestDistance = 16;
@@ -282,10 +451,16 @@ export class DuelNavigation {
                         : Math.abs(dir.x) * extent.x + Math.abs(dir.y) * extent.y;
                 const spot = v2.add(center, v2.mul(dir, support + bot.rad + 0.7));
                 const d = distance(bot.pos, spot);
-                if (d >= bestDistance || !this.clear(bot.pos, spot, -0.002)) continue;
+                if (
+                    retreat &&
+                    distance(spot, opponent) < distance(bot.pos, opponent) - 0.4
+                )
+                    continue;
+                const score = d + (retreat && !obj.type.startsWith("rock") ? 2 : 0);
+                if (score >= bestDistance || !this.clear(bot.pos, spot, -0.002)) continue;
                 if (!this.isCovered(bot, spot, opponent)) continue;
                 best = spot;
-                bestDistance = d;
+                bestDistance = score;
             }
         }
         return best;
@@ -351,7 +526,11 @@ export class DuelNavigation {
             // Only widen the search when the short detour makes no progress.
             // Use a coarser grid so long walls and U-shaped gaps stay affordable.
             const end = this.route[this.route.length - 1] ?? pos;
-            if (length > 5 && distance(end, goal) + 2 >= distance(pos, goal)) {
+            if (
+                length > 5 &&
+                distance(end, goal) + 2 >= distance(pos, goal) &&
+                !this.game.map.isOnWater(goal, bot.layer)
+            ) {
                 const detour = plan(3, 360);
                 const last = detour[detour.length - 1];
                 if (last && distance(last, goal) < distance(end, goal))
