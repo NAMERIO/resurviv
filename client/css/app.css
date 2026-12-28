@@ -26484,7 +26484,9 @@ div.roulette {
   background: rgba(0, 0, 0, 0.42);
   border-radius: 4px;
   color: #d9ecad;
-  font-family: Roboto Condensed, sans-serif;
+  font-family:
+    Roboto Condensed,
+    sans-serif;
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -26542,31 +26544,42 @@ div.roulette {
   display: none;
 }
 
-#modal-prestige-arena .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)) {
+#modal-prestige-arena
+  .arena-team-title:has(
+    #battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)
+  ) {
   gap: 4px;
   font-size: 16px;
   flex-wrap: nowrap;
 }
 
-#modal-prestige-arena .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)) .arena-team-name {
+#modal-prestige-arena
+  .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide))
+  .arena-team-name {
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-#modal-prestige-arena .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)) .arena-team-count {
+#modal-prestige-arena
+  .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide))
+  .arena-team-count {
   font-size: 12px;
   flex-shrink: 0;
   min-width: 29px;
   padding: 0 3px;
 }
 
-#modal-prestige-arena .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)) .arena-team-lock {
+#modal-prestige-arena
+  .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide))
+  .arena-team-lock {
   flex-shrink: 0;
   width: 21px;
   background-size: 13px;
 }
 
-#modal-prestige-arena .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)) .arena-team-join {
+#modal-prestige-arena
+  .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide))
+  .arena-team-join {
   font-size: 11px;
   min-width: 40px;
   padding: 0 5px;
@@ -26574,7 +26587,9 @@ div.roulette {
   flex-shrink: 0;
 }
 
-#modal-prestige-arena .arena-team-title #battle-roster-actions:has(#battle-mmr-shuffle:not(.hide)) {
+#modal-prestige-arena
+  .arena-team-title
+  #battle-roster-actions:has(#battle-mmr-shuffle:not(.hide)) {
   align-items: stretch;
   flex-wrap: nowrap;
   gap: 3px;
@@ -26582,7 +26597,10 @@ div.roulette {
   min-width: 0;
 }
 
-#modal-prestige-arena .arena-team-title #battle-roster-actions:has(#battle-mmr-shuffle:not(.hide)) button {
+#modal-prestige-arena
+  .arena-team-title
+  #battle-roster-actions:has(#battle-mmr-shuffle:not(.hide))
+  button {
   font-size: 11px;
   padding: 0 4px;
   min-width: 0;
@@ -26593,16 +26611,25 @@ div.roulette {
   overflow-wrap: anywhere;
 }
 
-#modal-prestige-arena .arena-team-title #battle-roster-actions:has(#battle-mmr-shuffle:not(.hide)) .arena-roster-full-label {
+#modal-prestige-arena
+  .arena-team-title
+  #battle-roster-actions:has(#battle-mmr-shuffle:not(.hide))
+  .arena-roster-full-label {
   display: none;
 }
 
-#modal-prestige-arena .arena-team-title #battle-roster-actions:has(#battle-mmr-shuffle:not(.hide)) .arena-roster-short-label {
+#modal-prestige-arena
+  .arena-team-title
+  #battle-roster-actions:has(#battle-mmr-shuffle:not(.hide))
+  .arena-roster-short-label {
   display: inline;
 }
 
 @media (max-width: 520px) {
-  #modal-prestige-arena .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)) {
+  #modal-prestige-arena
+    .arena-team-title:has(
+      #battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)
+    ) {
     flex-wrap: wrap;
   }
 }

@@ -468,8 +468,9 @@ export class TeamMenu {
         }
 
         const roomHost = api.resolveRoomHost();
-        const url = `w${window.location.protocol === "https:" ? "ss" : "s"
-            }://${roomHost}/team_v2`;
+        const url = `w${
+            window.location.protocol === "https:" ? "ss" : "s"
+        }://${roomHost}/team_v2`;
         const loadout = this.config.get("loadout");
 
         let ws: WebSocket;
@@ -540,8 +541,8 @@ export class TeamMenu {
             errMsg = this.joined
                 ? "lost_conn"
                 : this.create
-                    ? "create_failed"
-                    : "join_failed";
+                  ? "create_failed"
+                  : "join_failed";
         }
         this.leave(errMsg);
     }
@@ -960,8 +961,8 @@ export class TeamMenu {
         const localPlayer = this.getLocalPlayer();
         const fallbackName = String(
             (this.playerData as { name?: string }).name ||
-            this.config.get("playerName") ||
-            "Player",
+                this.config.get("playerName") ||
+                "Player",
         );
         const fallbackLoadout = this.config.get("loadout");
 
@@ -1659,8 +1660,8 @@ export class TeamMenu {
                     mode?.teamMode === TeamMode.Duo
                         ? "url(/img/ui/duo-player.svg)"
                         : mode?.teamMode === TeamMode.Solo
-                            ? "url(/img/ui/player.svg)"
-                            : "url(/img/ui/squad-player.svg)",
+                          ? "url(/img/ui/player.svg)"
+                          : "url(/img/ui/squad-player.svg)",
             });
             $("#team-fill-summary-label").text(
                 `Auto Fill ${this.roomData.autoFill ? "ON" : "OFF"}`,

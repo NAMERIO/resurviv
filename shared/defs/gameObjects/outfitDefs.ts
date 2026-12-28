@@ -5402,7 +5402,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         skinImg: {
             baseTint: 0xffffff,
             baseSprite: "player-base-szn4.img",
-            handTint: 0xCCBBDD,
+            handTint: 0xccbbdd,
             handSprite: "player-hands-szn4.img",
             footTint: 0xffffff,
             footSprite: "player-feet-01.img",
