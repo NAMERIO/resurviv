@@ -1,515 +1,379 @@
+import { createRequire } from "node:module";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+
+// discord.js is owned by the bot workspace, including under pnpm's strict layout.
+const { MessageFlags } = createRequire(
+    new URL("../../bot/package.json", import.meta.url),
+)("discord.js");
 
 const mocks = vi.hoisted(() => ({
     staff: false,
-    owner: false,
-    admin: false,
-    add: vi.fn(),
-    validate: vi.fn(),
-    void: vi.fn(),
-    season: vi.fn(),
+    self: vi.fn(),
+    sessions: vi.fn(),
+    change: vi.fn(),
     deny: vi.fn(),
+    fetch: vi.fn(),
 }));
-vi.mock("../../bot/src/config", () => ({ API_URL: "http://127.0.0.1/private" }));
+vi.mock("../../bot/src/config", () => ({ API_URL: "http://localhost/private" }));
 vi.mock("../../bot/src/commands/helpers", () => ({
     sendNoPermissionMessage: mocks.deny,
 }));
 vi.mock("../../bot/src/utils", () => ({
     Command: {
-        WhrAdd: "whr_add",
-        WhrVoid: "whr_void",
-        WhrSeason: "whr_season",
-        WhrLeaderboard: "whr_leaderboard",
+        Mmr: "mmr",
+        MmrHistory: "mmr_history",
+        Ranked: "ranked",
+        RankedLeaderboard: "ranked_leaderboard",
+        RankedSession: "ranked_session",
     },
     hasBotPermission: () => mocks.staff,
-    hasOwnerPermission: () => mocks.owner,
-    isAdmin: () => mocks.admin,
     honoClient: {
         competitive: {
-            add: { $post: mocks.add },
-            "validate-players": { $post: mocks.validate },
-            void: { $post: mocks.void },
-            season: { $post: mocks.season },
+            "discord-player": { $post: mocks.self },
+            sessions: { $post: mocks.sessions },
+            session: { $post: mocks.change },
         },
     },
 }));
 
 import {
-    whrAddHandler,
-    whrLeaderboardHandler,
-    whrSeasonHandler,
-    whrVoidHandler,
-} from "../../bot/src/commands/whr";
+    mmrHandler,
+    mmrHistoryHandler,
+    rankedHandler,
+    rankedLeaderboardHandler,
+} from "../../bot/src/commands/ranked";
+import { rankedSessionHandler } from "../../bot/src/commands/ranked-session";
 
-import { handleWhrAddInteraction } from "../../bot/src/commands/whr-add";
-
-const interaction = (options: Record<string, string>) =>
-    ({
+const actor = "111111111111111111";
+const room = "0f86e236-a87a-4dfe-adc8-2245b9fcb36d";
+const round = "8c05f2d7-a87a-4dfe-adc8-2245b9fcb36d";
+const now = "2026-12-20T14:30:00Z";
+const player = {
+    ok: true,
+    hidden: false,
+    slug: "alpha",
+    username: "Alpha",
+    seasonName: "Ranked 1",
+    rating: 810.2,
+    lifetimeGames: 6,
+    status: {
+        placements: 5,
+        games: 5,
+        ranked: true,
+        qualified: true,
+        inactive: false,
+        lastRankedAt: now,
+    },
+    changes: [],
+    nextBefore: null,
+};
+const detail = {
+    session: { id: room, name: "Test", size: 1, version: 12, closed_at: null },
+    players: [
+        { slug: "alpha", played: 2, banned: false, offline: false },
+        { slug: "bravo", played: 2, banned: false, offline: false },
+    ],
+    round: { id: round, slugs: [["alpha"], ["bravo"]], team_totals: [810.2, 800] },
+};
+const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status });
+function interaction(opts: Record<string, string | number> = {}, sub = "") {
+    return {
         id: "123456789012345678",
-        user: { id: "123456789012345679" },
-        options: { getString: (name: string) => options[name] ?? null },
+        user: { id: actor },
+        options: {
+            getString: (key: string) => opts[key] ?? null,
+            getInteger: (key: string) => opts[key] ?? null,
+            getSubcommand: () => sub,
+        },
         deferReply: vi.fn(),
         editReply: vi.fn(),
-    }) as any;
-
-describe("competitive bot permissions and input", () => {
+    } as any;
+}
+function content(i: ReturnType<typeof interaction>) {
+    const reply = i.editReply.mock.calls.at(-1)?.[0];
+    return reply?.embeds
+        ? JSON.stringify(reply.embeds.map((e: any) => e.toJSON()))
+        : reply?.content;
+}
+describe("Ranked bot commands", () => {
     beforeEach(() => {
-        vi.clearAllMocks();
+        vi.resetAllMocks();
         mocks.staff = false;
-        mocks.owner = false;
-        mocks.admin = false;
+        vi.stubGlobal("fetch", mocks.fetch);
     });
-    test("unprivileged users cannot add, void or start seasons", async () => {
-        const request = interaction({});
-        await whrAddHandler.execute(request);
-        await whrVoidHandler.execute(request);
-        await whrSeasonHandler.execute(request);
-        expect(mocks.deny).toHaveBeenCalledTimes(3);
-        expect(mocks.add).not.toHaveBeenCalled();
-        expect(mocks.void).not.toHaveBeenCalled();
-        expect(mocks.season).not.toHaveBeenCalled();
+    test("all five commands serialize to valid registration builders and no writer commands exist", () => {
+        expect(
+            [
+                mmrHandler,
+                mmrHistoryHandler,
+                rankedHandler,
+                rankedLeaderboardHandler,
+                rankedSessionHandler,
+            ].map((h) => h.command.toJSON().name),
+        ).toEqual([
+            "mmr",
+            "mmr_history",
+            "ranked",
+            "ranked_leaderboard",
+            "ranked_session",
+        ]);
+        expect(rankedSessionHandler.command.toJSON().options?.map((x) => x.name)).toEqual(
+            [
+                "create",
+                "list",
+                "view",
+                "add",
+                "remove",
+                "disconnect",
+                "reconnect",
+                "substitute",
+                "start",
+                "cancel",
+                "close",
+            ],
+        );
+        expect(rankedLeaderboardHandler.command.toJSON().options).toEqual([]);
     });
-    test("staff cannot reset seasons unless owner/admin", async () => {
-        mocks.staff = true;
-        await whrSeasonHandler.execute(interaction({ name: "New season" }));
-        expect(mocks.deny).toHaveBeenCalledOnce();
-        expect(mocks.season).not.toHaveBeenCalled();
+    test("self MMR is ephemeral, uses the caller ID, and omits any target slug", async () => {
+        mocks.self.mockResolvedValueOnce(json(player));
+        const i = interaction({ slug: "someone-else" });
+        await mmrHandler.execute(i);
+        expect(i.deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
+        expect(mocks.self.mock.calls[0][0].json).toEqual({
+            discordId: actor,
+            view: "status",
+            before: undefined,
+        });
+        expect(content(i)).toContain("810");
+        expect(content(i)).toContain("5/5");
     });
     test.each([
-        false,
-        true,
-    ])("staff/admin without the owner role cannot add or void (admin=%s)", async (admin) => {
-        mocks.staff = true;
-        mocks.admin = admin;
-        const request = interaction({});
-        await whrAddHandler.execute(request);
-        await whrVoidHandler.execute(request);
-        expect(mocks.deny).toHaveBeenCalledTimes(2);
-        expect(mocks.add).not.toHaveBeenCalled();
-        expect(mocks.void).not.toHaveBeenCalled();
+        mmrHandler,
+        mmrHistoryHandler,
+        rankedHandler,
+    ])("Clan mode hides all rating information", async (h) => {
+        mocks.self.mockResolvedValueOnce(json({ ...player, hidden: true }));
+        const i = interaction();
+        await h.execute(i);
+        expect(content(i)).toContain("currently closed");
+        expect(content(i)).not.toContain("810");
+        expect(content(i)).not.toContain("5/5");
     });
-    test("owner role can void a result", async () => {
-        mocks.staff = true;
-        mocks.owner = true;
-        mocks.void.mockResolvedValueOnce(Response.json({ message: "Match voided." }));
-        await whrVoidHandler.execute(
-            interaction({ match: "match-id", reason: "Wrong score" }),
-        );
-        expect(mocks.void).toHaveBeenCalledOnce();
-        expect(mocks.deny).not.toHaveBeenCalled();
+    test("unlinked and banned account responses are private", async () => {
+        for (const message of [
+            "Connect your Discord account",
+            "Your game account is unavailable",
+        ]) {
+            mocks.self.mockResolvedValueOnce(json({ ok: false, message }));
+            const i = interaction();
+            await rankedHandler.execute(i);
+            expect(i.deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
+            expect(content(i)).toBe(message);
+        }
     });
-    test("leaderboard is public without staff, owner or admin permissions", async () => {
-        const fetchBoard = vi.fn().mockResolvedValue(
-            Response.json({
-                season: { id: 1, name: "Season 1" },
-                players: [],
-                placementGames: 3,
+    test("placements and reactivation guidance use backend status", async () => {
+        mocks.self.mockResolvedValueOnce(
+            json({
+                ...player,
+                status: {
+                    ...player.status,
+                    ranked: false,
+                    qualified: false,
+                    placements: 2,
+                    games: 2,
+                },
             }),
         );
-        vi.stubGlobal("fetch", fetchBoard);
-        try {
-            const request = interaction({});
-            request.options.getInteger = () => null;
-            await whrLeaderboardHandler.execute(request);
-            expect(fetchBoard).toHaveBeenCalledOnce();
-            expect(request.deferReply).toHaveBeenCalledWith();
-            expect(request.editReply.mock.calls[0][0].content).toContain("Season 1");
-            expect(mocks.deny).not.toHaveBeenCalled();
-        } finally {
-            vi.unstubAllGlobals();
-        }
-    });
-});
-
-let nextId = 123456789012345700n;
-function formInteraction(
-    kind: "command" | "button" | "modal",
-    customId = "",
-    values: Record<string, string> = {},
-) {
-    const request: any = {
-        id: String(nextId++),
-        user: { id: "123456789012345679" },
-        guildId: "guild",
-        channelId: "channel",
-        customId,
-        deferred: false,
-        replied: false,
-        isButton: () => kind === "button",
-        isModalSubmit: () => kind === "modal",
-        reply: vi.fn(() => {
-            request.replied = true;
-        }),
-        deferReply: vi.fn(() => {
-            request.deferred = true;
-        }),
-        editReply: vi.fn(),
-        followUp: vi.fn(),
-        showModal: vi.fn(),
-        update: vi.fn(),
-        fields: { getTextInputValue: (key: string) => values[key] ?? "" },
-    };
-    return request;
-}
-async function start(mode = "deathmatch", teams = 2, size = 1, date = "2026-08-01") {
-    const request = formInteraction("command");
-    request.options = {
-        getString: (key: string) =>
-            key === "mode" ? mode : key === "date" ? date : null,
-        getInteger: (key: string) => (key === "teams" ? teams : size),
-    };
-    await whrAddHandler.execute(request);
-    return request;
-}
-function modalId(request: any) {
-    return request.showModal.mock.calls.at(-1)[0].toJSON().custom_id;
-}
-function buttonId(request: any, action: string) {
-    const controls = request.editReply.mock.calls.at(-1)[0].components;
-    return controls
-        .flatMap((row: any) => row.toJSON().components)
-        .find((button: any) => button.custom_id.endsWith(`:${action}`)).custom_id;
-}
-async function click(id: string) {
-    const button = formInteraction("button", id);
-    await handleWhrAddInteraction(button);
-    return button;
-}
-async function submit(
-    id: string,
-    slugs: string[],
-    result: string,
-    chooseFirstWinner = true,
-) {
-    const values = Object.fromEntries(slugs.map((slug, i) => [`player_${i}`, slug]));
-    const request = formInteraction("modal", id, { ...values, result });
-    await handleWhrAddInteraction(request);
-    // Most workflow tests finish the new required winner step by choosing Team 1.
-    // Outcome-specific tests opt out to inspect and operate the choice themselves.
-    const winner = request.editReply.mock.calls
-        .at(-1)?.[0]
-        .components?.flatMap((row: any) => row.toJSON().components)
-        .find((button: any) => button.custom_id.endsWith(":winner-0"));
-    if (chooseFirstWinner && winner) return click(winner.custom_id);
-    return request;
-}
-
-describe("guided competitive entry", () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-        mocks.staff = true;
-        mocks.owner = true;
-        mocks.admin = false;
-        mocks.validate.mockImplementation(async () => Response.json({ valid: true }));
-        mocks.add.mockImplementation(async () =>
-            Response.json({ id: "match-id", duplicate: false }),
+        const initial = interaction();
+        await rankedHandler.execute(initial);
+        expect(content(initial)).toContain("2/5");
+        expect(content(initial)).toContain("3 more");
+        mocks.self.mockResolvedValueOnce(
+            json({
+                ...player,
+                status: { ...player.status, ranked: false, inactive: true },
+            }),
         );
+        const inactive = interaction();
+        await rankedHandler.execute(inactive);
+        expect(content(inactive)).toContain("One official".toLowerCase());
+        expect(content(inactive)).toContain("Inactive");
     });
-    test("command exposes mode, team count and team size; modal has individual slug fields", async () => {
-        const command = whrAddHandler.command.toJSON();
-        expect(command.options?.map((option) => option.name)).toEqual([
-            "mode",
-            "teams",
-            "players_per_team",
-            "date",
-        ]);
-        const request = await start("deathmatch", 4, 4);
-        const modal = request.showModal.mock.calls[0][0].toJSON();
-        expect(modal.components).toHaveLength(5);
-        expect(modal.components[0].components[0].label).toBe(
-            "Team 1 Player 1 - game slug",
-        );
-        expect(modal.components[3].components[0].label).toBe(
-            "Team 1 Player 4 - game slug",
-        );
-        expect(modal.components[4].components[0].label).toBe("Team 1 score");
-        expect(mocks.add).not.toHaveBeenCalled();
-    });
-    test("valid slugs and scores produce one public scoreboard with the original actor and request key", async () => {
-        const initial = await start("deathmatch", 2, 2);
-        const first = await submit(modalId(initial), ["alice-slug", "bob-slug"], "10");
-        expect(mocks.add).not.toHaveBeenCalled();
-        const next = await click(buttonId(first, "team"));
-        const last = await submit(modalId(next), ["carol-slug", "dave-slug"], "7");
-        expect(mocks.validate.mock.calls.at(-1)[0]).toEqual({
-            json: { slugs: ["carol-slug", "dave-slug"] },
-        });
-        expect(mocks.add).toHaveBeenCalledTimes(1);
-        expect(mocks.add.mock.calls[0][0]).toEqual({
-            json: {
-                teams: [
-                    ["alice-slug", "bob-slug"],
-                    ["carol-slug", "dave-slug"],
+    test("history distinguishes direct and indirect changes and supports cursor", async () => {
+        mocks.self.mockResolvedValueOnce(
+            json({
+                ...player,
+                changes: [
+                    {
+                        id: "22",
+                        action: "add",
+                        kind: "clan_war",
+                        playedOn: "2026-12-20",
+                        occurredAt: now,
+                        direct: false,
+                        before: 800,
+                        after: 810.2,
+                    },
+                    {
+                        id: "21",
+                        action: "void",
+                        kind: "ranked",
+                        playedOn: "2026-12-19",
+                        occurredAt: now,
+                        direct: true,
+                        before: 820,
+                        after: 800,
+                    },
+                    {
+                        id: "20",
+                        action: "import",
+                        kind: null,
+                        playedOn: null,
+                        occurredAt: now,
+                        direct: false,
+                        before: 750,
+                        after: 820,
+                    },
                 ],
-                scores: [10, 7],
-                winnerTeam: 0,
-                reference: `discord-${initial.id}`,
-                playedOn: "2026-08-01",
-                note: "",
-                executorId: initial.user.id,
-                requestId: initial.id,
-            },
-        });
-        const publicPost = last.followUp.mock.calls[0][0];
-        expect(publicPost.flags).toBeUndefined();
-        expect(publicPost.allowedMentions).toEqual({ parse: [] });
-        expect(publicPost.embeds[0].toJSON().description).toContain(
-            "Team 1 - Score: 10 (Winner)",
+                nextBefore: "20",
+            }),
         );
-        expect(publicPost.embeds[0].toJSON().description).toContain(
-            "carol-slug + dave-slug",
+        const i = interaction({ before: "50" });
+        await mmrHistoryHandler.execute(i);
+        const result = content(i);
+        expect(result).toContain("Clan War");
+        expect(result).toContain("Indirect");
+        expect(result).toContain("+10");
+        expect(result).toContain("-20");
+        expect(result).toContain("Historical import");
+        expect(result).toContain("before:20");
+        expect(mocks.self.mock.calls[0][0].json.before).toBe("50");
+        const invalid = interaction({ before: "other" });
+        await mmrHistoryHandler.execute(invalid);
+        expect(mocks.self).toHaveBeenCalledTimes(1);
+    });
+    test("leaderboard is limited to the current top 15 active players in rank order", async () => {
+        const players = Array.from({ length: 22 }, (_, index) => ({
+            slug: `user-${index + 1}`,
+            rank: index + 1,
+            rating: 1100 - index,
+            games: 7,
+        }));
+        mocks.fetch.mockResolvedValueOnce(
+            json({
+                season: { name: "Ranked 1", mode: "ranked" },
+                players: [
+                    ...players.reverse(),
+                    { slug: "unqualified", rank: null, rating: 99999 },
+                ],
+                placementGames: 5,
+            }),
         );
-        await submit(modalId(next), ["carol-slug", "dave-slug"], "7");
-        expect(mocks.add).toHaveBeenCalledTimes(1);
+        const i = interaction();
+        await rankedLeaderboardHandler.execute(i);
+        const description = i.editReply.mock.calls[0][0].embeds[0].toJSON().description;
+        expect(description.split("\n")).toHaveLength(15);
+        expect(description).toMatch(/^\*\*#1\*\*/);
+        expect(description).toContain("user-15");
+        expect(description).not.toContain("user-16");
+        expect(description).not.toContain("unqualified");
+        expect(mocks.fetch.mock.calls[0][0].pathname).toBe("/api/competitive");
+        expect(i.deferReply).toHaveBeenCalledWith();
     });
-    test("incorrect game slugs can be corrected without saving or posting a match", async () => {
-        mocks.validate.mockResolvedValueOnce(
-            new Response('Incorrect slug: "missing" does not exist.', { status: 400 }),
-        );
-        const initial = await start();
-        const failed = await submit(modalId(initial), ["missing"], "10");
-        expect(failed.editReply.mock.calls[0][0].content).toContain("does not exist");
-        expect(failed.followUp).not.toHaveBeenCalled();
-        expect(mocks.add).not.toHaveBeenCalled();
-        const retry = await click(buttonId(failed, "team"));
-        expect(
-            retry.showModal.mock.calls[0][0].toJSON().components[0].components[0].value,
-        ).toBe("missing");
-        await submit(modalId(retry), ["alice"], "10");
-        expect(mocks.validate.mock.calls.at(-1)[0]).toEqual({
-            json: { slugs: ["alice"] },
-        });
-    });
-    test("Battle Royale orders teams by their unique finishing places", async () => {
-        const initial = await start("battle_royale", 3);
-        expect(
-            initial.showModal.mock.calls[0][0].toJSON().components[1].components[0].label,
-        ).toBe("Team 1 finishing place");
-        const first = await submit(modalId(initial), ["alice"], "3");
-        const next = await click(buttonId(first, "team"));
-        const duplicate = await submit(modalId(next), ["bob"], "3");
-        expect(duplicate.editReply.mock.calls[0][0].content).toContain(
-            "already assigned",
-        );
-        const second = await submit(modalId(next), ["bob"], "1");
-        const final = await click(buttonId(second, "team"));
-        const last = await submit(modalId(final), ["carol"], "2");
-        expect(mocks.add.mock.calls[0][0].json.teams).toEqual([
-            ["bob"],
-            ["carol"],
-            ["alice"],
-        ]);
-        expect(mocks.add.mock.calls[0][0].json.scores).toBeUndefined();
-        expect(last.followUp.mock.calls[0][0].embeds[0].toJSON().description).toContain(
-            "Team 2 - Place: #1 (Winner)",
-        );
-    });
-    test("duplicates, noninteger scores and all-zero scores cannot be saved", async () => {
-        const initial = await start();
-        const invalid = await submit(modalId(initial), ["alice"], "1.5");
-        expect(invalid.editReply.mock.calls[0][0].content).toContain("whole-number");
-        const first = await submit(modalId(initial), ["alice"], "0");
-        const next = await click(buttonId(first, "team"));
-        const duplicate = await submit(modalId(next), ["alice"], "1");
-        expect(duplicate.editReply.mock.calls[0][0].content).toContain(
-            "cannot appear twice",
-        );
-        const zero = await submit(modalId(next), ["bob"], "0");
-        expect(zero.editReply.mock.calls[0][0].content).toContain("greater than zero");
-        expect(mocks.add).not.toHaveBeenCalled();
-    });
-    test("only the original referee in the original channel with current permissions can continue", async () => {
-        const initial = await start();
-        const first = await submit(modalId(initial), ["alice"], "5");
-        const id = buttonId(first, "team");
-        for (const change of [
-            { user: { id: "other" } },
-            { channelId: "other" },
-            { guildId: "other" },
-        ]) {
-            const request = Object.assign(formInteraction("button", id), change);
-            await handleWhrAddInteraction(request);
-            expect(request.showModal).not.toHaveBeenCalled();
-            expect(request.reply).toHaveBeenCalledOnce();
-        }
-        mocks.owner = false;
-        const request = await click(id);
-        expect(mocks.deny).toHaveBeenCalledOnce();
-        expect(request.showModal).not.toHaveBeenCalled();
-        expect(mocks.add).not.toHaveBeenCalled();
-    });
-    test("public-post retries reuse the saved result without recording it twice", async () => {
-        const initial = await start();
-        const first = await submit(modalId(initial), ["alice"], "10");
-        const next = await click(buttonId(first, "team"));
-        const last = formInteraction("modal", modalId(next), {
-            player_0: "bob",
-            result: "8",
-        });
-        await handleWhrAddInteraction(last);
-        expect(mocks.add).not.toHaveBeenCalled();
-        const draw = formInteraction("button", buttonId(last, "draw"));
-        draw.followUp.mockRejectedValueOnce(new Error("Cannot send message"));
-        await handleWhrAddInteraction(draw);
-        expect(draw.editReply.mock.calls.at(-1)[0].content).toContain("result is saved");
-        const retry = await click(buttonId(draw, "publish"));
-        expect(mocks.add).toHaveBeenCalledTimes(1);
-        expect(mocks.add.mock.calls[0][0].json).toMatchObject({
-            scores: [10, 8],
-            winnerTeam: -1,
-        });
-        expect(retry.followUp).toHaveBeenCalledOnce();
-        expect(retry.followUp.mock.calls[0][0].embeds[0].toJSON().description).toContain(
-            "(Draw)",
-        );
-    });
-    test("uncertain save failures freeze the payload and retry with the same key", async () => {
-        const initial = await start();
-        const first = await submit(modalId(initial), ["alice"], "9");
-        const next = await click(buttonId(first, "team"));
-        mocks.add.mockRejectedValueOnce(new Error("Connection lost"));
-        const last = await submit(modalId(next), ["bob"], "6");
-        expect(
-            last.editReply.mock.calls.at(-1)[0].components[0].toJSON().components,
-        ).toHaveLength(1);
-        await click(buttonId(last, "publish"));
-        expect(mocks.add.mock.calls[1][0]).toEqual(mocks.add.mock.calls[0][0]);
-    });
-    test("a lower-scoring winner requires an authorized choice and stays frozen on retry", async () => {
-        const initial = await start();
-        const first = await submit(modalId(initial), ["namerio"], "10");
-        const next = await click(buttonId(first, "team"));
-        const last = await submit(modalId(next), ["clover"], "5", false);
-        expect(mocks.add).not.toHaveBeenCalled();
-        expect(last.followUp).not.toHaveBeenCalled();
-        const id = buttonId(last, "winner-1");
-        mocks.owner = false;
-        await click(id);
-        expect(mocks.deny).toHaveBeenCalledOnce();
-        expect(mocks.add).not.toHaveBeenCalled();
-        mocks.owner = true;
-        mocks.add.mockRejectedValueOnce(new Error("Connection lost"));
-        const winner = await click(id);
-        const retry = await click(buttonId(winner, "publish"));
-        expect(mocks.add.mock.calls[0][0].json).toMatchObject({
-            scores: [10, 5],
-            winnerTeam: 1,
-        });
-        expect(mocks.add.mock.calls[1][0]).toEqual(mocks.add.mock.calls[0][0]);
-        const description =
-            retry.followUp.mock.calls[0][0].embeds[0].toJSON().description;
-        expect(description).toContain("Team 2 - Score: 5 (Winner)");
-        expect(description).not.toContain("Team 1 - Score: 10 (Winner)");
-        expect(description).not.toContain("(Draw)");
-        await click(id);
-        expect(mocks.add).toHaveBeenCalledTimes(2);
-    });
-    test("32 tied teams have paged winner buttons within Discord's component limits", async () => {
-        let current = await start("deathmatch", 32);
-        let last: any;
-        for (let team = 0; team < 32; team++) {
-            last = await submit(modalId(current), [`player-${team}`], "5", false);
-            if (team < 31) current = await click(buttonId(last, "team"));
-        }
-        expect(mocks.add).not.toHaveBeenCalled();
-        let payload = last.editReply.mock.calls.at(-1)[0];
-        for (let page = 0; page < 2; page++) {
-            expect(payload.components.length).toBeLessThanOrEqual(5);
-            const rows = payload.components.map((row: any) => row.toJSON());
-            for (const row of rows) expect(row.components.length).toBeLessThanOrEqual(5);
-            const nextId = rows
-                .flatMap((row: any) => row.components)
-                .find((button: any) =>
-                    button.custom_id.endsWith(":winner-next"),
-                ).custom_id;
-            const next = await click(nextId);
-            payload = next.update.mock.calls[0][0];
-        }
-        const winnerId = payload.components
-            .flatMap((row: any) => row.toJSON().components)
-            .find((button: any) => button.custom_id.endsWith(":winner-31")).custom_id;
-        await click(winnerId);
-        expect(mocks.add.mock.calls[0][0].json.winnerTeam).toBe(31);
-    });
-    test("editing a previous team invalidates old forms and keeps its values", async () => {
-        const initial = await start();
-        const first = await submit(modalId(initial), ["alice"], "10");
-        const outdated = await click(buttonId(first, "team"));
-        const back = await click(buttonId(first, "back"));
-        expect(
-            back.showModal.mock.calls[0][0].toJSON().components[0].components[0].value,
-        ).toBe("alice");
-        const stale = await submit(modalId(outdated), ["bob"], "7");
-        expect(stale.reply.mock.calls[0][0].content).toContain("out of date");
-        const corrected = await submit(modalId(back), ["carol"], "8");
-        const next = await click(buttonId(corrected, "team"));
-        await submit(modalId(next), ["bob"], "7");
-        expect(mocks.add.mock.calls[0][0].json.teams).toEqual([["carol"], ["bob"]]);
-    });
-    test("simultaneous final submissions save and publish only once", async () => {
-        const initial = await start();
-        const first = await submit(modalId(initial), ["alice"], "10");
-        const next = await click(buttonId(first, "team"));
-        const replies = await Promise.all([
-            submit(modalId(next), ["bob"], "7"),
-            submit(modalId(next), ["bob"], "7"),
-        ]);
-        expect(mocks.add).toHaveBeenCalledTimes(1);
-        expect(
-            replies.reduce((count, reply) => count + reply.followUp.mock.calls.length, 0),
-        ).toBe(1);
-    });
-    test("large scoreboards fit Discord limits and preserve every team's result", async () => {
-        let current = await start("deathmatch", 32, 4);
-        let last: any;
-        for (let team = 0; team < 32; team++) {
-            const slugs = Array.from({ length: 4 }, (_, player) =>
-                `${team}_${player}_${"a".repeat(95)}`.slice(0, 100),
+    test("leaderboard refuses to reveal archived or Clan ratings", async () => {
+        for (const season of [{ mode: "clan" }, { mode: "ranked", endedAt: now }]) {
+            mocks.fetch.mockResolvedValueOnce(
+                json({
+                    season: { ...season, name: "Previous" },
+                    players: [{ slug: "secret", rank: 1, rating: 1234 }],
+                }),
             );
-            last = await submit(modalId(current), slugs, String(team + 1));
-            if (team < 31) current = await click(buttonId(last, "team"));
-        }
-        expect(mocks.add).toHaveBeenCalledTimes(1);
-        expect(last.followUp.mock.calls.length).toBeGreaterThan(1);
-        const pages = last.followUp.mock.calls.map(([payload]: any[]) =>
-            payload.embeds[0].toJSON(),
-        );
-        for (const page of pages)
-            expect(page.description.length).toBeLessThanOrEqual(3500);
-        expect(pages.map((page: any) => page.description).join("\n")).toContain(
-            "Team 32 - Score: 32",
-        );
-        expect(pages.map((page: any) => page.description).join("\n")).toContain(
-            "Team 1 - Score: 1 (Winner)",
-        );
-    });
-    test("invalid team sizes and impossible dates never open a form", async () => {
-        for (const [teams, size, date] of [
-            [1, 1, "2026-08-01"],
-            [2, 5, "2026-08-01"],
-            [2, 1, "2026-02-30"],
-        ] as const) {
-            const invalid = await start("deathmatch", teams, size, date);
-            expect(invalid.showModal).not.toHaveBeenCalled();
-            expect(invalid.reply).toHaveBeenCalledOnce();
+            const i = interaction();
+            await rankedLeaderboardHandler.execute(i);
+            expect(content(i)).not.toContain("secret");
+            expect(content(i)).toContain("closed");
         }
     });
-    test("cancel and expiry leave no result", async () => {
-        const initial = await start();
-        const first = await submit(modalId(initial), ["alice"], "9");
-        const nextId = buttonId(first, "team");
-        await click(buttonId(first, "cancel"));
-        const stale = await click(nextId);
-        expect(stale.reply.mock.calls[0][0].content).toContain("expired");
-        const other = await start();
-        const now = Date.now();
-        const clock = vi.spyOn(Date, "now").mockReturnValue(now + 31 * 60 * 1000);
-        try {
-            const expired = await submit(modalId(other), ["alice"], "9");
-            expect(expired.reply.mock.calls[0][0].content).toContain("expired");
-        } finally {
-            clock.mockRestore();
-        }
-        expect(mocks.add).not.toHaveBeenCalled();
+    test("non-staff cannot start any session action", async () => {
+        for (const sub of ["create", "list", "add", "start", "cancel", "close"])
+            await rankedSessionHandler.execute(interaction({}, sub));
+        expect(mocks.deny).toHaveBeenCalledTimes(6);
+        expect(mocks.sessions).not.toHaveBeenCalled();
+        expect(mocks.change).not.toHaveBeenCalled();
+    });
+    test("stable request IDs and trusted staff identity on duplicate create delivery", async () => {
+        mocks.staff = true;
+        mocks.change.mockImplementation(async () => json(detail));
+        for (let n = 0; n < 2; n++)
+            await rankedSessionHandler.execute(
+                interaction({ name: "Test", size: 1 }, "create"),
+            );
+        const call = mocks.change.mock.calls[0][0].json;
+        expect(call).toMatchObject({ action: "create", executorId: actor, size: 1 });
+        expect(call.requestId).toMatch(/^[a-f0-9-]{36}$/);
+        expect(mocks.change.mock.calls[1][0].json).toEqual(call);
+    });
+    test.each([
+        [
+            "add",
+            { players: "alpha, bravo" },
+            { action: "join", players: ["alpha", "bravo"] },
+        ],
+        ["remove", { player: "alpha" }, { action: "leave", player: "alpha" }],
+        ["disconnect", { player: "alpha" }, { action: "disconnect", player: "alpha" }],
+        ["reconnect", { player: "alpha" }, { action: "reconnect", player: "alpha" }],
+        [
+            "substitute",
+            { player: "alpha", replacement: "bravo" },
+            { action: "substitute", player: "alpha", replacement: "bravo" },
+        ],
+        ["start", {}, { action: "start", players: undefined }],
+        [
+            "start",
+            { players: "alpha,bravo" },
+            { action: "start", players: ["alpha", "bravo"] },
+        ],
+        ["cancel", { reason: "Disconnect" }, { action: "cancel", reason: "Disconnect" }],
+        ["close", {}, { action: "close" }],
+    ] as const)("session %s fetches version and sends only a session request", async (sub, opts, expected) => {
+        mocks.staff = true;
+        mocks.sessions.mockResolvedValueOnce(json(detail));
+        mocks.change.mockResolvedValueOnce(json(detail));
+        const i = interaction({ session: room, ...opts }, sub);
+        await rankedSessionHandler.execute(i);
+        expect(mocks.sessions.mock.calls[0][0].json).toEqual({
+            executorId: actor,
+            sessionId: room,
+        });
+        expect(mocks.change.mock.calls[0][0].json).toMatchObject({
+            sessionId: room,
+            version: 12,
+            executorId: actor,
+            ...expected,
+        });
+        expect(content(i)).toContain(round);
+        if (sub === "start") expect(content(i)).toContain("staff website");
+        expect(i.deferReply).toHaveBeenCalledWith(
+            sub === "start" ? {} : { flags: MessageFlags.Ephemeral },
+        );
+    });
+    test("session read failures and stale versions do not auto retry writes", async () => {
+        mocks.staff = true;
+        mocks.sessions.mockResolvedValueOnce(json(detail));
+        mocks.change.mockResolvedValueOnce(
+            json({ error: "Session changed. Refresh before continuing." }, 409),
+        );
+        const i = interaction({ session: room }, "start");
+        await rankedSessionHandler.execute(i);
+        expect(content(i)).toContain("Session changed");
+        expect(mocks.change).toHaveBeenCalledOnce();
+        mocks.sessions.mockResolvedValueOnce(
+            json({ error: "Authorized Ranked staff required." }, 403),
+        );
+        const denied = interaction({ session: room }, "close");
+        await rankedSessionHandler.execute(denied);
+        expect(content(denied)).toContain("Authorized Ranked staff");
+        expect(mocks.change).toHaveBeenCalledOnce();
     });
 });

@@ -1,17 +1,20 @@
 import {
+    CLAN_WAR_MIN_TEAM_SIZE,
     type CompetitiveBoard,
-    competitivePlaces,
+    type CompetitiveEditorRound,
+    officialMatchLabels,
     zCompetitiveWebMatch,
 } from "../../shared/types/competitive";
 import { api } from "./api";
 import { attachSlugSuggestions } from "./competitiveSlugSuggestions";
+import { createRankedStaffTools } from "./competitiveStaff";
 
 type Match = CompetitiveBoard["matches"][number];
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById(id) as T;
 type TeamDraft = { slugs: string[]; result: string };
 
-class EditorError extends Error {
+export class EditorError extends Error {
     constructor(
         message: string,
         readonly status = 0,
@@ -19,7 +22,7 @@ class EditorError extends Error {
         super(message);
     }
 }
-async function request<T>(path: string, body?: unknown): Promise<T> {
+export async function request<T>(path: string, body?: unknown): Promise<T> {
     const response = await fetch(api.resolveUrl(path), {
         credentials: "include",
         signal: AbortSignal.timeout(body ? 120000 : 15000),
@@ -50,6 +53,7 @@ export function createCompetitiveEditor(options: {
     currentSeason: () => number | undefined;
     onToggle: () => void;
     onSaved: () => Promise<void>;
+    onSeasonChanged: (id: number) => Promise<void>;
 }) {
     const toggle = el<HTMLButtonElement>("dev-status");
     const tools = el("dev-tools");
@@ -72,6 +76,153 @@ export function createCompetitiveEditor(options: {
     let seasonId = 0;
     let busy = false;
     let winnerTeam: number | undefined;
+    let exactOriginal: string | undefined;
+    let exactOriginalInput = "";
+    let rounds: CompetitiveEditorRound[] = [];
+    let roundVersion = 0;
+    let roundsLoading = false;
+    const kind = document.createElement("select");
+    kind.id = "editor-match-kind";
+    kind.required = true;
+    const round = document.createElement("select");
+    round.id = "editor-round";
+    const at = document.createElement("input");
+    at.type = "datetime-local";
+    at.step = "1";
+    at.id = "editor-played-at";
+    const roundLabel = document.createElement("label");
+    const types = document.createElement("div");
+    types.className = "ranked-editor-types";
+    function label(text: string, input: HTMLElement) {
+        const wrapper = document.createElement("label");
+        wrapper.append(text, input);
+        return wrapper;
+    }
+    roundLabel.append("Ranked session round", round);
+    types.append(label("Session type", kind), roundLabel, label("Play time (local)", at));
+    el("editor-result-fields").prepend(types);
+    const staff = createRankedStaffTools({
+        tools,
+        board: options.board,
+        currentSeason: options.currentSeason,
+        request,
+        onSeasonChanged: options.onSeasonChanged,
+        correct: (entry, isVoid) => open(entry, isVoid),
+    });
+    function localTime(iso: string) {
+        const d = new Date(iso);
+        return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+            .toISOString()
+            .slice(0, 19);
+    }
+    function setTime(iso?: string) {
+        exactOriginal = iso;
+        at.value = iso ? localTime(iso) : "";
+        exactOriginalInput = at.value;
+    }
+    function chosenTime() {
+        return at.value
+            ? exactOriginal && exactOriginalInput === at.value
+                ? exactOriginal
+                : new Date(at.value).toISOString()
+            : undefined;
+    }
+    function updateDate() {
+        date.readOnly = !!at.value;
+        if (at.value) date.value = chosenTime()!.slice(0, 10);
+        at.required =
+            kind.value === "ranked" &&
+            !match &&
+            options.board()?.season.mode === "ranked";
+    }
+    function linked() {
+        return !!match?.roundId || !!round.value;
+    }
+    function updateSave() {
+        save.disabled = !canEdit || busy || (!voiding && (!kind.value || roundsLoading));
+    }
+    function applyMatchType() {
+        const minimum = kind.value === "clan_war" ? CLAN_WAR_MIN_TEAM_SIZE : 1;
+        for (const option of Array.from(size.options))
+            option.disabled = Number(option.value) < minimum;
+        if (Number(size.value) < minimum) size.value = String(minimum);
+    }
+    function refreshLocks() {
+        count.disabled = size.disabled = linked();
+        mode.disabled = linked();
+        kind.disabled = !!match?.roundId;
+        el("editor-teams")
+            .querySelectorAll<HTMLInputElement>(".editor-slug")
+            .forEach((input) => {
+                input.readOnly = linked();
+            });
+    }
+    function applyRound() {
+        const selected = rounds.find((r) => r.id === round.value);
+        if (selected) {
+            count.value = String(selected.teams.length);
+            size.value = String(selected.teams[0].length);
+            mode.value = "deathmatch";
+            setTime(new Date().toISOString());
+            renderTeams(selected.teams.map((slugs) => ({ slugs, result: "" })));
+        } else if (!match) {
+            renderTeams();
+        }
+        updateDate();
+    }
+    async function refreshRounds() {
+        const version = ++roundVersion;
+        roundLabel.hidden =
+            kind.value !== "ranked" ||
+            !!match ||
+            options.board()?.season.mode !== "ranked";
+        roundsLoading = !roundLabel.hidden;
+        updateSave();
+        round.disabled = true;
+        round.replaceChildren(new Option("No linked session round", ""));
+        if (roundLabel.hidden) return;
+        round.replaceChildren(new Option("Loading rounds…", ""));
+        try {
+            const loadedRounds = await request<CompetitiveEditorRound[]>(
+                "/api/competitive/editor/rounds",
+                {},
+            );
+            if (version !== roundVersion) return;
+            rounds = loadedRounds;
+            round.replaceChildren(
+                new Option("Standalone Ranked match", ""),
+                ...rounds.map((r) => {
+                    const option = new Option(
+                        r.sessionName +
+                            " · " +
+                            new Date(r.startedAt).toLocaleString() +
+                            (r.ready ? "" : " (offline player)"),
+                        r.id,
+                    );
+                    option.disabled = !r.ready;
+                    return option;
+                }),
+            );
+            round.disabled = false;
+            roundsLoading = false;
+            updateSave();
+        } catch {
+            if (version !== roundVersion) return;
+            round.replaceChildren(
+                new Option("Could not load rounds — reopen editor", ""),
+            );
+        }
+    }
+    at.addEventListener("change", updateDate);
+    round.addEventListener("change", applyRound);
+    kind.addEventListener("change", () => {
+        if (kind.value === "ranked" && !match && !at.value)
+            setTime(new Date().toISOString());
+        applyMatchType();
+        void refreshRounds();
+        renderTeams();
+        updateDate();
+    });
     let closeSuggestions: (() => void)[] = [];
     let submission: { path: string; body: unknown } | undefined;
 
@@ -85,7 +236,11 @@ export function createCompetitiveEditor(options: {
         toggle.classList.toggle("enabled", enabled);
         tools.hidden = !canEdit || !enabled;
         const board = options.board();
-        add.disabled = !board || board.season.id !== options.currentSeason();
+        add.disabled =
+            !board ||
+            board.season.id !== options.currentSeason() ||
+            !!board.season.endedAt;
+        staff.update(canEdit && enabled);
         el("dev-help").textContent = add.disabled
             ? "Select the current season to add results. Existing results can be corrected below."
             : "Add results or open a match's Details to correct or void it.";
@@ -121,26 +276,26 @@ export function createCompetitiveEditor(options: {
             return;
         }
         const teams = readTeams();
-        const help = el("editor-outcome-help");
-        if (winnerTeam !== undefined && winnerTeam >= teams.length)
-            winnerTeam = undefined;
-        const name = (i: number) =>
-            teams[i].slugs.filter(Boolean).join(" + ") || `Team ${i + 1}`;
-        help.textContent =
-            "Select the match winner, even if they had fewer kills, or choose Draw. WHR still uses the entered scores.";
-        for (const index of [...teams.map((_, i) => i), -1]) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "text-button";
-            button.textContent = index === -1 ? "Draw" : name(index);
-            button.setAttribute("aria-pressed", String(winnerTeam === index));
-            button.addEventListener("click", () => {
-                winnerTeam = index;
-                for (const option of Array.from(container.children))
-                    option.setAttribute("aria-pressed", String(option === button));
-            });
-            container.append(button);
-        }
+        const scores = teams.map((team) =>
+            team.result === "" ? NaN : Number(team.result),
+        );
+        winnerTeam = undefined;
+        if (
+            scores.every((score) => Number.isInteger(score) && score >= 0) &&
+            new Set(scores).size === scores.length &&
+            Math.max(...scores) > 0
+        )
+            winnerTeam = scores.indexOf(Math.max(...scores));
+        el("editor-outcome-help").textContent =
+            "The team with the highest score wins. Ties are not rated.";
+        const result = document.createElement("strong");
+        result.textContent =
+            winnerTeam === undefined
+                ? "Enter distinct scores for every team."
+                : "Winner: " +
+                  (teams[winnerTeam].slugs.filter(Boolean).join(" + ") ||
+                      `Team ${winnerTeam + 1}`);
+        container.append(result);
     }
     function renderTeams(drafts: TeamDraft[] = readTeams()) {
         closeSuggestions.forEach((close) => close());
@@ -163,17 +318,18 @@ export function createCompetitiveEditor(options: {
                 input.spellcheck = false;
                 input.value = drafts[teamIndex]?.slugs[i] ?? "";
                 label.append(input);
-                closeSuggestions.push(
-                    attachSlugSuggestions(input, () =>
-                        Array.from(
-                            el("editor-teams").querySelectorAll<HTMLInputElement>(
-                                ".editor-slug",
-                            ),
-                        )
-                            .filter((other) => other !== input)
-                            .map((other) => other.value.trim()),
-                    ),
-                );
+                if (!linked())
+                    closeSuggestions.push(
+                        attachSlugSuggestions(input, () =>
+                            Array.from(
+                                el("editor-teams").querySelectorAll<HTMLInputElement>(
+                                    ".editor-slug",
+                                ),
+                            )
+                                .filter((other) => other !== input)
+                                .map((other) => other.value.trim()),
+                        ),
+                    );
                 team.append(label);
             }
             const label = document.createElement("label");
@@ -192,6 +348,7 @@ export function createCompetitiveEditor(options: {
         });
         el("editor-teams").replaceChildren(...teams);
         renderWinner();
+        refreshLocks();
     }
     function open(target?: Match, isVoid = false) {
         const board = options.board();
@@ -219,35 +376,48 @@ export function createCompetitiveEditor(options: {
               ? "Correct Result"
               : "Add Result";
         el("editor-help").textContent = voiding
-            ? "This result will stop counting toward ratings. It will remain visible with your reason."
+            ? "This result will stop counting toward ratings and standings. Staff audit records retain the reason."
             : target
-              ? "Save a corrected result. The previous result stays in the history as voided."
+              ? "Save a corrected result. The original is retained in staff audit records and no longer counts."
               : `Record a match in ${board.season.name}. Fill in every team below, then save once.`;
         save.textContent = voiding ? "Void result" : "Save result";
         mode.value = target && !target.scores ? "battle_royale" : "deathmatch";
-        count.value = String(target?.teams.length ?? 2);
-        size.value = String(target?.teams[0].length ?? 1);
+        count.value = String(Math.min(32, Math.max(2, target?.teams.length ?? 2)));
+        size.value = String(
+            Math.min(4, Math.max(1, ...(target?.teams.map((t) => t.length) ?? [1]))),
+        );
+        kind.replaceChildren(
+            new Option("Choose session type", ""),
+            ...Object.entries(officialMatchLabels).map(([value, name]) => {
+                return new Option(name, value);
+            }),
+        );
+        kind.value =
+            target?.kind && Object.hasOwn(officialMatchLabels, target.kind)
+                ? target.kind
+                : "";
+        if (target?.roundId || target?.kind === "rated_scrim") kind.value = "ranked";
+        applyMatchType();
+        roundsLoading = false;
+        updateSave();
+        setTime(target ? (target.playedAt ?? undefined) : new Date().toISOString());
+        round.replaceChildren(new Option("", ""));
+        updateDate();
         date.max = new Date().toISOString().slice(0, 10);
         date.value = target?.playedOn ?? date.max;
+        updateDate();
         winnerTeam = undefined;
-        if (target?.scores) {
-            const places = competitivePlaces(target);
-            winnerTeam =
-                target.winnerTeam ??
-                (places.filter((place) => place === 1).length === 1
-                    ? places.indexOf(1)
-                    : -1);
-        }
         renderTeams(
             target?.teams.map((slugs, i) => ({
                 slugs,
-                result: String(target.scores?.[i] ?? i + 1),
+                result: target.scores ? String(target.scores[i] ?? "") : String(i + 1),
             })) ?? [],
         );
         // Hidden controls must not participate in native form validation.
         el<HTMLFieldSetElement>("editor-result-fields").disabled = voiding;
         el<HTMLFieldSetElement>("editor-void-fields").disabled = !voiding;
         dialog.showModal();
+        if (!voiding) void refreshRounds();
     }
     function closeEditor() {
         if (busy || submission) return;
@@ -260,7 +430,10 @@ export function createCompetitiveEditor(options: {
     });
     add.addEventListener("click", () => open());
     close.addEventListener("click", closeEditor);
-    dialog.addEventListener("close", () => closeSuggestions.forEach((close) => close()));
+    dialog.addEventListener("close", () => {
+        roundVersion++;
+        closeSuggestions.forEach((close) => close());
+    });
     dialog.addEventListener("cancel", (event) => {
         if (busy || submission) event.preventDefault();
     });
@@ -279,7 +452,14 @@ export function createCompetitiveEditor(options: {
     );
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        if (busy || !canEdit || !enabled || !form.reportValidity()) return;
+        if (
+            busy ||
+            !canEdit ||
+            !enabled ||
+            (!voiding && !kind.value) ||
+            !form.reportValidity()
+        )
+            return;
         error.textContent = "";
         try {
             if (!submission) {
@@ -289,9 +469,15 @@ export function createCompetitiveEditor(options: {
                         body: { matchId: match!.id, reason: reason.value.trim() },
                     };
                 else {
+                    if (roundsLoading)
+                        throw new Error(
+                            "Wait for Ranked round selection to load, or reopen the editor.",
+                        );
                     let teams = readTeams();
                     if (mode.value === "deathmatch" && winnerTeam === undefined)
-                        throw new Error("Select who won or choose Draw before saving.");
+                        throw new Error(
+                            "Enter a distinct score for each team. The highest score wins.",
+                        );
                     if (mode.value === "battle_royale") {
                         if (
                             new Set(teams.map((team) => Number(team.result))).size !==
@@ -309,7 +495,10 @@ export function createCompetitiveEditor(options: {
                                 ? teams.map((team) => Number(team.result))
                                 : undefined,
                         winnerTeam: mode.value === "deathmatch" ? winnerTeam : undefined,
-                        playedOn: date.value,
+                        kind: kind.value,
+                        roundId: match?.roundId ?? (round.value || undefined),
+                        playedAt: chosenTime(),
+                        playedOn: chosenTime()?.slice(0, 10) ?? date.value,
                         seasonId,
                         matchId: match?.id,
                         requestId: crypto.randomUUID(),
@@ -352,7 +541,7 @@ export function createCompetitiveEditor(options: {
         } finally {
             busy = false;
             fields.disabled = close.disabled = !!submission;
-            save.disabled = !canEdit;
+            updateSave();
             save.textContent = submission
                 ? "Retry save"
                 : voiding

@@ -4752,6 +4752,7 @@ export class Game {
                 if (
                     (this.m_privateMiniGame === "plant_the_bomb" ||
                         this.m_privateMiniGame === "zone_deathmatch" ||
+                        this.m_privateMiniGame === "hide_and_seek" ||
                         this.m_deathmatchFirstTo > 0 ||
                         isBotDuelMiniGame(this.m_privateMiniGame)) &&
                     !msg.gameOver

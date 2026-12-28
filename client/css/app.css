@@ -25967,3 +25967,131 @@ div.roulette {
   #battle-minigame-selection {
   top: 296px;
 }
+
+/* Ranked MMR stays in the upper-right of occupied Deathmatch cards. */
+#modal-prestige-arena .arena-team-slot > .arena-player-mmr {
+  background: rgba(0, 0, 0, 0.42);
+  border-radius: 4px;
+  color: #d9ecad;
+  font-family: Roboto Condensed, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 17px;
+  max-width: calc(100% - 40px);
+  overflow: hidden;
+  padding: 2px 5px;
+  position: absolute;
+  right: 6px;
+  text-align: right;
+  text-overflow: ellipsis;
+  top: 6px;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+#modal-prestige-arena .arena-team-slot > .arena-player-mmr.is-unranked {
+  color: #b9c9d7;
+  font-size: 11px;
+}
+
+#modal-prestige-arena .arena-player-mmr-unit {
+  font-size: 9px;
+  opacity: 0.78;
+}
+
+#modal-prestige-arena .arena-team-slot.has-lobby-mmr > .icon-kick {
+  top: 32px;
+}
+
+@media (max-width: 700px), (max-height: 565px) {
+  #modal-prestige-arena .arena-team-slot > .arena-player-mmr {
+    font-size: 10px;
+    max-width: calc(100% - 32px);
+    padding: 1px 3px;
+    right: 4px;
+    top: 4px;
+  }
+
+  #modal-prestige-arena .arena-team-slot > .arena-player-mmr.is-unranked {
+    font-size: 10px;
+  }
+
+  #modal-prestige-arena .arena-player-mmr-unit {
+    display: none;
+  }
+
+  #modal-prestige-arena .arena-team-slot.has-lobby-mmr > .icon-kick {
+    top: 26px;
+  }
+}
+
+/* Leave room for Join when the Ranked-only third roster control is present. */
+#modal-prestige-arena #battle-roster-actions .arena-roster-short-label {
+  display: none;
+}
+
+#modal-prestige-arena .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)) {
+  gap: 4px;
+  font-size: 16px;
+  flex-wrap: nowrap;
+}
+
+#modal-prestige-arena .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)) .arena-team-name {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#modal-prestige-arena .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)) .arena-team-count {
+  font-size: 12px;
+  flex-shrink: 0;
+  min-width: 29px;
+  padding: 0 3px;
+}
+
+#modal-prestige-arena .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)) .arena-team-lock {
+  flex-shrink: 0;
+  width: 21px;
+  background-size: 13px;
+}
+
+#modal-prestige-arena .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)) .arena-team-join {
+  font-size: 11px;
+  min-width: 40px;
+  padding: 0 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#modal-prestige-arena .arena-team-title #battle-roster-actions:has(#battle-mmr-shuffle:not(.hide)) {
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 3px;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+#modal-prestige-arena .arena-team-title #battle-roster-actions:has(#battle-mmr-shuffle:not(.hide)) button {
+  font-size: 11px;
+  padding: 0 4px;
+  min-width: 0;
+  min-height: 22px;
+  height: auto;
+  line-height: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#modal-prestige-arena .arena-team-title #battle-roster-actions:has(#battle-mmr-shuffle:not(.hide)) .arena-roster-full-label {
+  display: none;
+}
+
+#modal-prestige-arena .arena-team-title #battle-roster-actions:has(#battle-mmr-shuffle:not(.hide)) .arena-roster-short-label {
+  display: inline;
+}
+
+@media (max-width: 520px) {
+  #modal-prestige-arena .arena-team-title:has(#battle-roster-actions:not(.hide) #battle-mmr-shuffle:not(.hide)) {
+    flex-wrap: wrap;
+  }
+}

@@ -3,18 +3,52 @@ import { z } from "zod";
 export const WHR_SETTINGS = {
     prior: 2,
     w: 0.0215,
-    mean: 5000,
-    scale: 1000,
+    mean: 750,
+    scale: 150,
     placementGames: 5,
 } as const;
+
+/** New results must have a unique winner. Old draws stay readable in archives. */
+export function agreesWithScores(scores?: number[] | null, winner?: number | null) {
+    if (scores && new Set(scores).size !== scores.length) return false;
+    if (winner == null) return true;
+    if (!scores?.length) return false;
+    if (winner === -1) return false;
+    return (
+        Number.isInteger(winner) &&
+        winner >= 0 &&
+        winner < scores.length &&
+        scores.every((score, index) => index === winner || score < scores[winner])
+    );
+}
+export const zOfficialKind = z.enum(["ranked", "clan_war", "tournament", "rated_scrim"]);
+export type OfficialKind = z.infer<typeof zOfficialKind>;
+export const CLAN_WAR_MIN_TEAM_SIZE = 2;
+
+export const officialMatchLabels = {
+    ranked: "Ranked Session",
+    clan_war: "Clan War",
+    tournament: "Tournament",
+} as const;
+
+// The prior rated_scrim value remains a storage/backward-compatibility alias.
+// Present a single Ranked Session type to staff and players.
+export function canonicalOfficialKind(
+    kind: OfficialKind,
+): keyof typeof officialMatchLabels {
+    return kind === "rated_scrim" ? "ranked" : kind;
+}
+export function officialMatchLabel(kind: OfficialKind) {
+    return officialMatchLabels[canonicalOfficialKind(kind)];
+}
 
 const slug = z.string().trim().min(1).max(100);
 export const zCompetitiveResult = z
     .object({
         teams: z.array(z.array(slug).min(1).max(4)).min(2).max(32),
         scores: z.array(z.number().int().min(0).max(1000)).optional(),
-        // Zero-based winner, -1 for an explicit draw; null/omitted is a legacy score result.
-        winnerTeam: z.number().int().min(-1).max(31).nullable().optional(),
+        // Zero-based unique winner. Omit to use score order or unscored finishing order.
+        winnerTeam: z.number().int().min(0).max(31).nullable().optional(),
     })
     .superRefine((result, ctx) => {
         if (
@@ -23,7 +57,14 @@ export const zCompetitiveResult = z
         ) {
             ctx.addIssue({
                 code: "custom",
-                message: "Choose a participating team or Draw for a scored match.",
+                message: "Choose the winning team for a scored match.",
+            });
+        }
+        if (!agreesWithScores(result.scores, result.winnerTeam)) {
+            ctx.addIssue({
+                code: "custom",
+                message:
+                    "The winner must have the unique highest score. Draws cannot be rated.",
             });
         }
         const players = result.teams.flat();
@@ -62,6 +103,10 @@ export function parseCompetitiveResult(players: string, scores?: string) {
 export const zAddCompetitiveMatch = z
     .object({
         ...zCompetitiveResult.shape,
+        kind: zOfficialKind.optional(),
+        roundId: z.uuid().optional(),
+        playedAt: z.iso.datetime({ offset: true }).optional(),
+        forfeit: z.literal(false).optional(),
         reference: z
             .string()
             .trim()
@@ -79,6 +124,24 @@ export const zAddCompetitiveMatch = z
         if (!result.success)
             for (const issue of result.error.issues)
                 ctx.addIssue({ code: "custom", message: issue.message });
+        if (
+            data.kind === "clan_war" &&
+            data.teams.some((team) => team.length < CLAN_WAR_MIN_TEAM_SIZE)
+        )
+            ctx.addIssue({
+                code: "custom",
+                message: "Clan wars require at least 2 players per team (2v2 minimum).",
+            });
+        if (
+            data.playedAt &&
+            (!Number.isFinite(Date.parse(data.playedAt)) ||
+                Date.parse(data.playedAt) > Date.now() ||
+                new Date(data.playedAt).toISOString().slice(0, 10) !== data.playedOn)
+        )
+            ctx.addIssue({
+                code: "custom",
+                message: "The play time must be in the past and match the UTC date.",
+            });
         if (data.playedOn > new Date().toISOString().slice(0, 10))
             ctx.addIssue({
                 code: "custom",
@@ -95,6 +158,10 @@ export const zVoidCompetitiveMatch = z.object({
 export const zCompetitiveWebMatch = z
     .object({
         ...zCompetitiveResult.shape,
+        kind: zOfficialKind.optional(),
+        roundId: z.uuid().optional(),
+        playedAt: z.iso.datetime({ offset: true }).optional(),
+        forfeit: z.literal(false).optional(),
         seasonId: z
             .number()
             .int()
@@ -108,6 +175,24 @@ export const zCompetitiveWebMatch = z
         if (!result.success)
             for (const issue of result.error.issues)
                 ctx.addIssue({ code: "custom", message: issue.message });
+        if (
+            data.kind === "clan_war" &&
+            data.teams.some((team) => team.length < CLAN_WAR_MIN_TEAM_SIZE)
+        )
+            ctx.addIssue({
+                code: "custom",
+                message: "Clan wars require at least 2 players per team (2v2 minimum).",
+            });
+        if (
+            data.playedAt &&
+            (!Number.isFinite(Date.parse(data.playedAt)) ||
+                Date.parse(data.playedAt) > Date.now() ||
+                new Date(data.playedAt).toISOString().slice(0, 10) !== data.playedOn)
+        )
+            ctx.addIssue({
+                code: "custom",
+                message: "The play time must be in the past and match the UTC date.",
+            });
         if (data.playedOn > new Date().toISOString().slice(0, 10))
             ctx.addIssue({
                 code: "custom",
@@ -133,7 +218,7 @@ export interface CompetitiveGame {
 }
 
 export interface CompetitiveBoard {
-    season: { id: number; name: string };
+    season: { id: number; name: string; mode?: string; endedAt?: string | null };
     updatedAt: string | null;
     placementGames: number;
     players: {
@@ -147,8 +232,12 @@ export interface CompetitiveBoard {
     }[];
     matches: {
         id: string;
+        kind?: string;
+        kindLabel?: string;
         reference: string;
         playedOn: string;
+        playedAt?: string | null;
+        roundId?: string | null;
         teams: string[][];
         scores: number[] | null;
         winnerTeam?: number | null;
@@ -187,3 +276,46 @@ export function competitivePlaces(match: {
         return 1 + match.scores.filter((score) => score > match.scores![i]).length;
     });
 }
+
+export const zCompetitiveWebSeason = z.object({
+    previousId: z.number().int().positive(),
+    name: z.string().trim().min(1).max(60),
+    mode: z.enum(["ranked", "clan"]),
+    requestId: z.uuid(),
+});
+
+export type CompetitiveEditorRound = {
+    id: string;
+    sessionName: string;
+    startedAt: string;
+    ready: boolean;
+    teams: string[][];
+};
+
+export type CompetitiveEditorReview = {
+    entries: {
+        id: string;
+        reference: string;
+        playedOn: string;
+        playedAt: string | null;
+        teams: unknown;
+        scores: unknown;
+        winnerTeam: number | null;
+        reason: string;
+    }[];
+    offset: number;
+    hasMore: boolean;
+};
+
+export type CompetitiveEditorRewards = {
+    entries: {
+        period: string;
+        kind: string;
+        place: number;
+        gp: number;
+        slug: string | null;
+        paidAt: string;
+    }[];
+    offset: number;
+    hasMore: boolean;
+};

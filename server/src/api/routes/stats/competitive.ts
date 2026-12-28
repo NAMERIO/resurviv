@@ -1,7 +1,9 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import {
+    officialMatchLabels,
     zCompetitiveWebMatch,
+    zCompetitiveWebSeason,
     zCompetitiveWebVoid,
 } from "../../../../../shared/types/competitive";
 import { Config } from "../../../config";
@@ -11,9 +13,20 @@ import {
     getCompetitiveBoard,
     getCompetitiveSeasons,
     searchCompetitivePlayers,
+    startCompetitiveSeason,
     voidCompetitiveMatch,
 } from "../../competitive/service";
+import {
+    getEditorReview,
+    getEditorRewards,
+    getEditorRounds,
+} from "../../competitive/webEditor";
 import type { Context } from "../../index";
+
+const pageRequest = z.object({
+    seasonId: z.number().int().positive(),
+    offset: z.number().int().nonnegative().max(2147483647).default(0),
+});
 
 export const competitiveRouter = new Hono<Context>()
     .use(databaseEnabledMiddleware)
@@ -31,6 +44,7 @@ export const competitiveRouter = new Hono<Context>()
             return c.json({ error: "A JSON request is required." }, 415);
         await next();
     })
+    .get("/types", (c) => c.json(officialMatchLabels))
     .post("/editor/players", async (c) => {
         const parsed = z
             .object({ query: z.string().trim().min(2).max(100) })
@@ -41,6 +55,35 @@ export const competitiveRouter = new Hono<Context>()
                 400,
             );
         return c.json({ players: await searchCompetitivePlayers(parsed.data.query) });
+    })
+    .post("/editor/season", async (c) => {
+        const parsed = zCompetitiveWebSeason.safeParse(
+            await c.req.json().catch(() => null),
+        );
+        if (!parsed.success)
+            return c.json({ error: parsed.error.issues[0].message }, 400);
+        const actor = `web:${c.get("user")!.id}`;
+        const { requestId, ...input } = parsed.data;
+        return c.json(
+            await startCompetitiveSeason({
+                ...input,
+                executorId: actor,
+                requestId: `${actor}:${requestId}`,
+            }),
+        );
+    })
+    .post("/editor/rounds", async (c) => c.json(await getEditorRounds()))
+    .post("/editor/review", async (c) => {
+        const parsed = pageRequest.safeParse(await c.req.json().catch(() => null));
+        if (!parsed.success)
+            return c.json({ error: "Choose a valid season and page." }, 400);
+        return c.json(await getEditorReview(parsed.data.seasonId, parsed.data.offset));
+    })
+    .post("/editor/rewards", async (c) => {
+        const parsed = pageRequest.safeParse(await c.req.json().catch(() => null));
+        if (!parsed.success)
+            return c.json({ error: "Choose a valid season and page." }, 400);
+        return c.json(await getEditorRewards(parsed.data.seasonId, parsed.data.offset));
     })
     .post("/editor/result", async (c) => {
         const parsed = zCompetitiveWebMatch.safeParse(
@@ -53,6 +96,9 @@ export const competitiveRouter = new Hono<Context>()
         return c.json(
             await addCompetitiveMatch(
                 {
+                    kind: input.kind,
+                    playedAt: input.playedAt,
+                    roundId: input.roundId,
                     teams: input.teams,
                     scores: input.scores,
                     winnerTeam: input.winnerTeam,
@@ -88,7 +134,7 @@ export const competitiveRouter = new Hono<Context>()
                     .int()
                     .refine((id) => id !== 0)
                     .optional(),
-                offset: z.coerce.number().int().min(0).max(100000).default(0),
+                offset: z.coerce.number().int().min(0).max(2147483647).default(0),
             })
             .safeParse(c.req.query());
         if (!query.success)

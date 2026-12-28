@@ -235,6 +235,9 @@ export class Gas {
         this.timerDuration = data.timerDuration;
         this.timerOffset = data.timerOffset;
         this.setProgress(circleT);
+        // A new stage has a new interpolation interval. Never interpolate from
+        // the previous phase's completed progress into the new destination.
+        this.circleTOld = circleT;
 
         // Update circles
         this.circleOld.pos = v2.copy(data.posOld);
