@@ -18,7 +18,7 @@ describe("competitive result validation", () => {
             teams: [["alice"], ["bob"]],
             scores: [10, 7],
         });
-        expect(parseCompetitiveResult("alice+bob, carol+dave", "5,5").teams).toEqual([
+        expect(parseCompetitiveResult("alice+bob, carol+dave", "5,4").teams).toEqual([
             ["alice", "bob"],
             ["carol", "dave"],
         ]);
@@ -29,6 +29,7 @@ describe("competitive result validation", () => {
         ["alice+bob,bob+carol", "10,7"],
         ["alice", "10"],
         ["alice,bob", "0,0"],
+        ["alice,bob", "5,5"],
         ["alice,bob", "10"],
         ["alice,bob", "-1,2"],
         ["alice,bob", "1.5,2"],
@@ -76,12 +77,15 @@ describe("whole history rating", () => {
             c: 4952.401858674012,
         };
         for (const player of ratings)
-            expect(player.rating).toBeCloseTo(expected[player.userId], 3);
+            expect(player.rating).toBeCloseTo(
+                750 + (150 * (expected[player.userId] - 5000)) / 1000,
+                3,
+            );
     });
     test("converges for a repeatedly played matchup", async () => {
         const ratings = await calculateWHR(Array.from({ length: 250 }, () => duel()));
         expect(ratings.every((player) => player.games === 250)).toBe(true);
-        expect(ratings[0].rating + ratings[1].rating).toBeCloseTo(10000, 2);
+        expect(ratings[0].rating + ratings[1].rating).toBeCloseTo(1500, 2);
     });
     test("repeated teams and disconnected opponent groups remain centered", async () => {
         const games: CompetitiveGame[] = Array.from({ length: 250 }, () => ({
@@ -97,13 +101,13 @@ describe("whole history rating", () => {
         const rating = (id: string) =>
             ratings.find((player) => player.userId === id)!.rating;
         expect(rating("a")).toBeCloseTo(rating("b"), 4);
-        expect(rating("a") + rating("c")).toBeCloseTo(10000, 3);
-        expect(rating("alice") + rating("bob")).toBeCloseTo(10000, 3);
+        expect(rating("a") + rating("c")).toBeCloseTo(1500, 3);
+        expect(rating("alice") + rating("bob")).toBeCloseTo(1500, 3);
     });
     test("empty history and draws stay centered", async () => {
         expect(await calculateWHR([])).toEqual([]);
         const ratings = await calculateWHR([duel([5, 5])]);
-        for (const player of ratings) expect(player.rating).toBeCloseTo(5000, 5);
+        for (const player of ratings) expect(player.rating).toBeCloseTo(750, 5);
     });
     test("handles a season with changing opponents across multiple dates", async () => {
         let seed = 7;
@@ -127,9 +131,8 @@ describe("whole history rating", () => {
     test("single result satisfies the independent posterior equation", async () => {
         const ratings = await calculateWHR([duel([10, 0])]);
         const a =
-            (ratings.find((player) => player.userId === "alice")!.rating - 5000) / 1000;
-        const b =
-            (ratings.find((player) => player.userId === "bob")!.rating - 5000) / 1000;
+            (ratings.find((player) => player.userId === "alice")!.rating - 750) / 150;
+        const b = (ratings.find((player) => player.userId === "bob")!.rating - 750) / 150;
         expect(a).toBeGreaterThan(0);
         expect(a + b).toBeCloseTo(0, 5);
         const gradient =

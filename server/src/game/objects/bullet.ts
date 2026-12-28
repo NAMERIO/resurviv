@@ -16,6 +16,8 @@ import { math } from "../../../../shared/utils/math";
 import { util } from "../../../../shared/utils/util";
 import { type Vec2, v2 } from "../../../../shared/utils/v2";
 import type { Game } from "../game";
+import { isHideAndSeekHider, isHideAndSeekSeeker } from "../privateLobbyMiniGames";
+import { isPropHuntNearMiss } from "../propHuntRules";
 import type { DamageParams, GameObject } from "./gameObject";
 import type { Npc } from "./npc";
 import type { Obstacle } from "./obstacle";
@@ -376,6 +378,29 @@ export class Bullet {
         }
 
         this.checkForCollisions(posOld);
+
+        // Check the actual segment traveled AFTER collisions clipped it.
+        // Fast bullets cannot skip a nearby prop, or slow props past a solid hit.
+        const game = this.bulletManager.game;
+        if (
+            !this.skipCollision &&
+            this.damage > 0 &&
+            !this.isShrapnel &&
+            isHideAndSeekSeeker(game.miniGame, this.player?.arenaTeam) &&
+            this.player &&
+            !this.player.dead
+        ) {
+            for (const hider of game.playerBarn.livingPlayers) {
+                if (
+                    !hider.disconnected &&
+                    isHideAndSeekHider(game.miniGame, hider.arenaTeam) &&
+                    util.sameLayer(hider.layer, this.layer) &&
+                    isPropHuntNearMiss(hider.pos, posOld, this.pos)
+                ) {
+                    hider.applyHideAndSeekNearMiss();
+                }
+            }
+        }
 
         // Check if bullet has reached the maximun distance
         if (math.eqAbs(this.distanceTraveled, this.distance, 0.001)) {

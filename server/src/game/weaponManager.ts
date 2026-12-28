@@ -663,12 +663,25 @@ export class WeaponManager {
         }
     }
 
+    private get hideAndSeekBugle() {
+        return (
+            this.activeWeapon === "bugle" &&
+            isHideAndSeekHider(this.player.game.miniGame, this.player.arenaTeam)
+        );
+    }
+
     getAmmoStats(weaponDef: GunDef): {
         maxClip: number;
         maxReload: number;
         maxReloadAlt: number | undefined;
     } {
-        if (this.player.hasPerk("firepower")) {
+        if (
+            this.player.hasPerk("firepower") &&
+            !(
+                weaponDef === GameObjectDefs.bugle &&
+                isHideAndSeekHider(this.player.game.miniGame, this.player.arenaTeam)
+            )
+        ) {
             return {
                 maxClip: weaponDef.extendedClip,
                 maxReload: weaponDef.extendedReload,
@@ -694,6 +707,8 @@ export class WeaponManager {
      * Try to schedule a reload action if all conditions are met
      */
     tryReload() {
+        // The Prop Hunt Bugle recharges on its own timer, even with Endless Ammo.
+        if (this.hideAndSeekBugle) return;
         if (
             this.player.actionType === GameConfig.Action.Reload ||
             this.player.actionType === GameConfig.Action.ReloadAlt
@@ -782,6 +797,11 @@ export class WeaponManager {
     reload(curWeapIdx = this.curWeapIdx, fullReload = false): void {
         if (!this.weapons[curWeapIdx].type) return; // prevent rare bug
         const weapon = this.weapons[curWeapIdx];
+        if (
+            weapon.type === "bugle" &&
+            isHideAndSeekHider(this.player.game.miniGame, this.player.arenaTeam)
+        )
+            return;
         const weaponDef = GameObjectDefs[weapon.type] as GunDef;
         const ammoStats = this.getAmmoStats(weaponDef);
         const activeWeaponAmmo = weapon.ammo;
@@ -1028,6 +1048,21 @@ export class WeaponManager {
             if (!hideAndSeekPropOMatic) {
                 this.scheduledReload = false;
             }
+            return;
+        }
+
+        // A hider's Bugle is a voluntary location reveal, not an offensive gun
+        // or a perk-powered haste source. Reuse its normal eight-second recharge.
+        if (this.hideAndSeekBugle) {
+            this.scheduledReload = false;
+            if (this.player.dead || weapon.ammo <= 0 || this.player.bugleTickerActive)
+                return;
+            weapon.ammo = 0;
+            weapon.cooldown = itemDef.fireDelay;
+            weapon.recoilTime = itemDef.recoilTime;
+            this.player.weapsDirty = true;
+            this.player.cancelAction();
+            this.player.playBugle();
             return;
         }
 

@@ -26,8 +26,10 @@ import {
     PrivateLobbyMiniGameIds,
     type PrivateLobbyZoneMode,
     PrivateLobbyZoneModes,
+    privateLobbyAllowsMmrShuffle,
     privateLobbyMiniGameUsesRounds,
     privateLobbyMiniGameUsesZone,
+    privateLobbyShowsMmr,
     privateLobbyUsesTeamCount,
 } from "../../shared/defs/miniGame";
 import {
@@ -476,6 +478,13 @@ export class Application {
             }
 
             this.account.addEventListener("login", () => {
+                // Check for owner notices on login without opening the clan menu.
+                if (!this.clanUi && !this.clanUiPromise) {
+                    void this.loadClanUi().catch((error) => {
+                        if (!this.clanUi) this.clanUiPromise = undefined;
+                        console.error("Could not load clan notices", error);
+                    });
+                }
                 discordPresence.setHome(
                     this.account.profile.username ||
                         this.config.get("playerName") ||
@@ -730,6 +739,9 @@ export class Application {
             );
             $("#battle-shuffle-teams").on("click", () =>
                 this.teamMenu.changeArenaRoster("shuffleTeams"),
+            );
+            $("#battle-mmr-shuffle").on("click", () =>
+                this.teamMenu.changeArenaRoster("mmrShuffle"),
             );
             $("#battle-search-button").on("click", () => {
                 this.prestigeArenaJoinBtn.trigger("click");
@@ -3051,6 +3063,8 @@ export class Application {
         }
 
         const errorTextByType: Record<string, string> = {
+            mmr_shuffle_unavailable:
+                "MMR Shuffle unavailable. Try again during Ranked Season.",
             arena_need_teams: this.localization.translate("index-arena-need-teams"),
             game_in_progress: this.localization.translate("index-game-in-progress"),
             waiting_for_players: this.localization.translate("game-waiting-for-players"),
@@ -4016,6 +4030,31 @@ export class Application {
                 slot.attr("data-playerid", String(player.playerId));
             }
             appendArenaPlayerIdentity(slot, player);
+            if (
+                privateLobbyShowsMmr(
+                    this.teamMenu.roomData.arena,
+                    this.teamMenu.roomData.miniGame,
+                    activeTeams.length,
+                    teamSize,
+                ) &&
+                player.lobbyMmr !== undefined
+            ) {
+                const label =
+                    player.lobbyMmr === null ? "Unranked" : `${player.lobbyMmr} MMR`;
+                slot.addClass("has-lobby-mmr");
+                const badge = $("<div>", {
+                    class: `arena-player-mmr${player.lobbyMmr === null ? " is-unranked" : ""}`,
+                    title: label,
+                    "aria-label": label,
+                    text: player.lobbyMmr === null ? label : String(player.lobbyMmr),
+                });
+                if (player.lobbyMmr !== null) {
+                    badge.append(
+                        $("<span>", { class: "arena-player-mmr-unit", text: " MMR" }),
+                    );
+                }
+                slot.append(badge);
+            }
             if (player.isLeader) {
                 slot.append(
                     $("<div>", {
@@ -4433,6 +4472,17 @@ export class Application {
         const started = this.teamMenu.roomData.findingGame || hasInGamePlayers;
         this.prestigeArenaRosterActions.toggleClass("hide", !this.teamMenu.isLeader);
         this.prestigeArenaRosterActions.find("button").prop("disabled", started);
+        const mmrShuffleAvailable =
+            this.teamMenu.roomData.mmrShuffleAvailable === true &&
+            privateLobbyAllowsMmrShuffle(
+                this.teamMenu.roomData.arena,
+                this.teamMenu.roomData.miniGame,
+                this.teamMenu.roomData.teamCount,
+                mode?.teamMode ?? 0,
+            );
+        $("#battle-mmr-shuffle")
+            .toggleClass("hide", !mmrShuffleAvailable)
+            .prop("disabled", started || joinedCount < 2);
         const startErrorText = this.getPrestigeArenaStartErrorText();
         if (hasInGamePlayers && !this.teamMenu.roomData.findingGame) {
             this.prestigeArenaGameStatusStarted.text(

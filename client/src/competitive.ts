@@ -44,8 +44,11 @@ function selectPlayer(player?: Player, save = true) {
     document.querySelectorAll<HTMLButtonElement>(".contender").forEach((button) => {
         button.setAttribute("aria-pressed", String(button.dataset.slug === selectedSlug));
     });
-    if (!player || !board) return;
-    if (save) updateURL({ player: player.slug });
+    if (save) updateURL({ player: player?.slug ?? null });
+    if (!player || !board) {
+        highlightMatches();
+        return;
+    }
     const winRate = player.games ? (player.stats.wins / player.games) * 100 : 0;
     const icon = el<HTMLImageElement>("player-icon");
     const texture = EmotesDefs[player.playerIcon]?.texture;
@@ -77,16 +80,19 @@ function selectPlayer(player?: Player, save = true) {
     el("rating-note").textContent =
         player.rank === null
             ? `${Math.max(0, board.placementGames - player.games)} more rated ${board.placementGames - player.games === 1 ? "match" : "matches"} to earn a rank. Your rating is provisional until then.`
-            : "Stats cover this season’s accepted results. Wins and placements are team results; voided matches do not count.";
+            : "MMR is permanent. Games, wins and losses are seasonal statistics; voided matches do not count.";
     highlightMatches();
 }
 
 function renderStandings() {
     if (!board) return;
     const query = search.value.trim().toLocaleLowerCase();
-    const players = board.players.filter((player) =>
-        `${player.slug} ${player.username}`.toLocaleLowerCase().includes(query),
-    );
+    const players = board.players
+        .filter((p) => p.rank !== null)
+        .slice(0, 15)
+        .filter((player) =>
+            `${player.slug} ${player.username}`.toLocaleLowerCase().includes(query),
+        );
     const rows = players.map((player) => {
         const button = node("button", "contender");
         button.type = "button";
@@ -96,7 +102,7 @@ function renderStandings() {
         button.setAttribute("aria-controls", "player-detail");
         button.setAttribute(
             "aria-label",
-            `${player.rank === null ? "Provisional" : `Rank ${player.rank}`}, ${player.username}, ${player.rating} WHR. View player stats.`,
+            `${player.rank === null ? "Provisional" : `Rank ${player.rank}`}, ${player.username}, ${player.rating} MMR. View player stats.`,
         );
         const rank = node(
             "span",
@@ -119,7 +125,9 @@ function renderStandings() {
                 "empty-list",
                 query
                     ? "No players match your search."
-                    : "No rated players yet. Join a referee hosted rated match to get started.",
+                    : board.season.mode === "clan"
+                      ? "Ranked standings are closed during Clan Seasons. Current MMR is hidden."
+                      : "No qualified, active players in the standings yet.",
             ),
         );
 }
@@ -188,7 +196,11 @@ function renderMatches() {
         const result = node("div", "match-result");
         const meta = node("div", "match-meta");
         meta.append(
-            node("span", "", `${format} · ${scores ? "Score" : "Finishing order"}`),
+            node(
+                "span",
+                "",
+                `${match.kindLabel ?? "Historical result"} · ${format} · ${scores ? "Score" : "Finishing order"}`,
+            ),
             node("span", "match-selected-player"),
         );
         result.append(node("h3", "", headline), meta);
@@ -283,19 +295,25 @@ async function load() {
     try {
         const [result, seasons] = await Promise.all([
             request<CompetitiveBoard>(`/api/competitive?${query}`, controller.signal),
-            request<{ id: number; name: string }[]>(
+            request<{ id: number; name: string; mode: string; endedAt: string | null }[]>(
                 "/api/competitive/seasons",
                 controller.signal,
             ),
         ]);
         if (pending !== controller) return;
         board = result;
-        currentSeasonId = seasons[0]?.id;
+        currentSeasonId = seasons.find((s) => !s.endedAt && s.mode !== "legacy")?.id;
+        search.disabled = !result.players.length;
         editor.update();
         el("about-placement-count").textContent = String(result.placementGames);
         seasonSelect.replaceChildren(
             ...seasons.map((season) => {
-                const option = node("option", "", season.name);
+                const option = node(
+                    "option",
+                    "",
+                    season.name +
+                        (season.id === currentSeasonId ? " (Current)" : " (Archived)"),
+                );
                 option.value = String(season.id);
                 option.selected = season.id === result.season.id;
                 return option;
@@ -308,10 +326,9 @@ async function load() {
             ? `UPDATED ${new Date(result.updatedAt).toLocaleString()}`
             : "AWAITING THE FIRST RESULT";
         selectedSlug = params.get("player") ?? "";
-        const selected =
-            result.players.find((player) => player.slug === selectedSlug) ??
-            result.players[0];
+        const selected = result.players.find((player) => player.slug === selectedSlug);
         selectedSlug = selected?.slug ?? "";
+        if (!selected && params.has("player")) updateURL({ player: null });
         renderStandings();
         selectPlayer(selected, false);
         renderMatches();
@@ -335,10 +352,42 @@ async function load() {
     }
 }
 
+// Keep the existing page markup intact while removing legacy seasonal-rating instructions.
+function updateLeaderboardCopy() {
+    document.querySelectorAll<HTMLElement>("p").forEach((paragraph) => {
+        const copy = paragraph.textContent?.replace(/\s+/g, " ").trim() ?? "";
+        if (copy.includes("Your rating resets each season."))
+            paragraph.textContent =
+                "Permanent MMR uses official results, opponents' ratings and score margins. MMR never resets. Only staff-submitted rated matches count; voided results are excluded.";
+        else if (copy.startsWith("Until then, your rating is provisional"))
+            paragraph.textContent =
+                "Complete five official Ranked matches this season. After 14 days inactive, play one Ranked match to regain your rank.";
+        else if (copy.includes("Select the match winner separately"))
+            paragraph.textContent =
+                "Use exact account slugs. Each player can appear once. Enter distinct scores or unique finishing places. The result determines the winner.";
+    });
+    const counter = el("about-placement-count");
+    const heading = counter.parentElement;
+    if (
+        heading &&
+        /^Play\s+\d+\s+matches to rank\.?$/i.test(
+            heading.textContent?.replace(/\s+/g, " ").trim() ?? "",
+        )
+    )
+        heading.replaceChildren("Play ", counter, " Ranked matches to qualify");
+}
+
+updateLeaderboardCopy();
+
 const editor = createCompetitiveEditor({
     board: () => board,
     currentSeason: () => currentSeasonId,
     onToggle: renderMatches,
+    onSeasonChanged: async (id) => {
+        updateURL({ season: String(id), offset: null, player: null });
+        search.value = "";
+        await load();
+    },
     onSaved: async () => {
         updateURL({ offset: null });
         await load();

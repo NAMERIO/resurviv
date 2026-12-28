@@ -7,6 +7,7 @@ import {
     type CompetitiveRating,
     WHR_SETTINGS,
 } from "../../../../shared/types/competitive";
+import { jointWHR } from "./jointWHR";
 
 interface RatingDay {
     day: number;
@@ -15,6 +16,7 @@ interface RatingDay {
 }
 interface ModelGame {
     teams: RatingDay[][];
+    repetitions: number;
     scores?: number[];
 }
 
@@ -28,9 +30,21 @@ export async function calculateWHR(
 ): Promise<CompetitiveRating[]> {
     const players = new Map<string, Map<number, RatingDay>>();
     const counts = new Map<string, number>();
+    // Likelihood, gradient and curvature are additive for identical observations.
+    // Share nodes without removing observations from histories or game counts.
+    const repeats = new Map<string, ModelGame>();
     for (const game of [...games].sort((a, b) => a.playedOn.localeCompare(b.playedOn))) {
         const day = Date.parse(`${game.playedOn}T00:00:00Z`) / 86400000;
-        const model: ModelGame = { teams: [], scores: game.scores };
+        const key = JSON.stringify([day, game.teams, game.scores]);
+        const existing = repeats.get(key);
+        if (existing) {
+            existing.repetitions++;
+            for (const team of game.teams)
+                for (const id of team) counts.set(id, counts.get(id)! + 1);
+            continue;
+        }
+        const model: ModelGame = { teams: [], scores: game.scores, repetitions: 1 };
+        repeats.set(key, model);
         for (const team of game.teams) {
             model.teams.push(
                 team.map((id) => {
@@ -53,7 +67,11 @@ export async function calculateWHR(
     const parent = new Map(histories.map(({ id }) => [id, id]));
     const root = (id: string): string => {
         let current = id;
-        while (parent.get(current) !== current) current = parent.get(current)!;
+        while (parent.get(current) !== current) {
+            const next = parent.get(current)!;
+            parent.set(current, parent.get(next)!);
+            current = next;
+        }
         return current;
     };
     const signatures = new Map<string, string[]>();
@@ -104,6 +122,29 @@ export async function calculateWHR(
                     off[i] = -precision;
                 }
                 for (const game of current.games) {
+                    // Most games have two teams. This is the same two-term softmax
+                    // as below, without allocating arrays on every player/day sweep.
+                    if (game.teams.length === 2) {
+                        let left = 0;
+                        let right = 0;
+                        let first = false;
+                        for (const node of game.teams[0]) {
+                            if (node === current) first = true;
+                            left += node.r;
+                        }
+                        for (const node of game.teams[1]) right += node.r;
+                        const probability =
+                            1 / (1 + Math.exp(first ? right - left : left - right));
+                        const weight = game.scores ? game.scores[0] + game.scores[1] : 1;
+                        const observed = game.scores
+                            ? game.scores[first ? 0 : 1]
+                            : Number(first);
+                        gradient[i] +=
+                            game.repetitions * (observed - weight * probability);
+                        diagonal[i] +=
+                            game.repetitions * weight * probability * (1 - probability);
+                        continue;
+                    }
                     const strengths = game.teams.map((team) =>
                         team.reduce((sum, node) => sum + node.r, 0),
                     );
@@ -123,8 +164,10 @@ export async function calculateWHR(
                         const observed = game.scores
                             ? game.scores[own]
                             : Number(own === start);
-                        gradient[i] += observed - weight * probability;
-                        diagonal[i] += weight * probability * (1 - probability);
+                        gradient[i] +=
+                            game.repetitions * (observed - weight * probability);
+                        diagonal[i] +=
+                            game.repetitions * weight * probability * (1 - probability);
                     }
                 }
             }
@@ -141,7 +184,10 @@ export async function calculateWHR(
                     diagonal[i];
             }
             // Scale the entire step together so temporal coupling remains intact.
-            const stepScale = Math.min(1, 2 / Math.max(...changes.map(Math.abs)));
+            const stepScale = Math.min(
+                1,
+                2 / changes.reduce((largest, x) => Math.max(largest, Math.abs(x)), 0),
+            );
             for (let i = 0; i < days.length; i++) {
                 const change = changes[i] * stepScale;
                 if (!Number.isFinite(change))
@@ -189,11 +235,11 @@ export async function calculateWHR(
         // Yield between sweeps so reads and other API work can continue.
         if (iteration % 5 === 0) await setImmediate();
     }
-    if (!converged) throw new Error("WHR did not converge; no results were saved.");
+    if (!converged) await jointWHR(histories, repeats.values(), prior, w);
     return histories
         .map(({ id, days }) => ({
             userId: id,
-            rating: mean + scale * days[days.length - 1].r,
+            rating: Math.max(0, mean + scale * days[days.length - 1].r),
             games: counts.get(id)!,
         }))
         .sort((a, b) => b.rating - a.rating || a.userId.localeCompare(b.userId));

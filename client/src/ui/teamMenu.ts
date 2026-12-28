@@ -106,6 +106,8 @@ function errorTypeToString(type: string, localization: Localization) {
         arena_need_teams: localization.translate("index-arena-need-teams"),
         br_need_players: localization.translate("game-waiting-for-players"),
         account_required: localization.translate("index-create-account-prompt-1"),
+        mmr_shuffle_unavailable:
+            "MMR Shuffle unavailable. Try again during Ranked Season.",
         kicked: localization.translate("index-team-kicked"),
         banned: localization.translate("index-ip-banned"),
         behind_proxy: "behind_proxy", // this will get passed to the main app to show a modal
@@ -150,6 +152,7 @@ export class TeamMenu {
         clanName?: string;
         clanTagColor?: string;
         accountSlug?: string;
+        lobbyMmr?: number | null;
         isLeader: boolean;
         team?: ArenaTeam;
         spectator?: boolean;
@@ -465,9 +468,8 @@ export class TeamMenu {
         }
 
         const roomHost = api.resolveRoomHost();
-        const url = `w${
-            window.location.protocol === "https:" ? "ss" : "s"
-        }://${roomHost}/team_v2`;
+        const url = `w${window.location.protocol === "https:" ? "ss" : "s"
+            }://${roomHost}/team_v2`;
         const loadout = this.config.get("loadout");
 
         let ws: WebSocket;
@@ -538,8 +540,8 @@ export class TeamMenu {
             errMsg = this.joined
                 ? "lost_conn"
                 : this.create
-                  ? "create_failed"
-                  : "join_failed";
+                    ? "create_failed"
+                    : "join_failed";
         }
         this.leave(errMsg);
     }
@@ -958,8 +960,8 @@ export class TeamMenu {
         const localPlayer = this.getLocalPlayer();
         const fallbackName = String(
             (this.playerData as { name?: string }).name ||
-                this.config.get("playerName") ||
-                "Player",
+            this.config.get("playerName") ||
+            "Player",
         );
         const fallbackLoadout = this.config.get("loadout");
 
@@ -1376,7 +1378,7 @@ export class TeamMenu {
         this.sendMessage("createBattleRoyaleTeam", {});
     }
 
-    changeArenaRoster(action: "spectateAll" | "shuffleTeams") {
+    changeArenaRoster(action: "spectateAll" | "shuffleTeams" | "mmrShuffle") {
         if (
             !this.joined ||
             !this.arena ||
@@ -1385,6 +1387,7 @@ export class TeamMenu {
             this.players.some((player) => player.inGame)
         )
             return;
+        if (action === "mmrShuffle" && !this.roomData.mmrShuffleAvailable) return;
         this.sendMessage("rosterAction", { action });
     }
 
@@ -1656,8 +1659,8 @@ export class TeamMenu {
                     mode?.teamMode === TeamMode.Duo
                         ? "url(/img/ui/duo-player.svg)"
                         : mode?.teamMode === TeamMode.Solo
-                          ? "url(/img/ui/player.svg)"
-                          : "url(/img/ui/squad-player.svg)",
+                            ? "url(/img/ui/player.svg)"
+                            : "url(/img/ui/squad-player.svg)",
             });
             $("#team-fill-summary-label").text(
                 `Auto Fill ${this.roomData.autoFill ? "ON" : "OFF"}`,

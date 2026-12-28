@@ -30,6 +30,12 @@ export interface HideAndSeekSettings {
     hiderNoiseWeapon: string;
     hiderNoiseShotAlt: boolean;
     seekerSpeedMultiplier: number;
+    nearMissRadius: number;
+    nearMissSlowDuration: number;
+    nearMissSpeedMultiplier: number;
+    stationaryZoneSpeedMultiplier: number;
+    conversionCutoffSeconds: number;
+    conversionRespawnSeconds: number;
     seekerRemovedSpawnItems: InventoryItem[];
     seekerSpawnItems: Partial<Record<InventoryItem, number>>;
     seekerAdrenalineHeals: boolean;
@@ -124,7 +130,7 @@ export const HideAndSeekSettings: HideAndSeekSettings = {
     hiderTeam: "A",
     seekerTeam: "B",
     hiderPrimaryWeapon: "prop_o_matic",
-    hiderSecondaryWeapon: "",
+    hiderSecondaryWeapon: "bugle",
     seekerPrimaryWeapon: "awc",
     hiderBlindThrowable: "flashbang",
     hiderBlindThrowableCount: 1,
@@ -138,6 +144,12 @@ export const HideAndSeekSettings: HideAndSeekSettings = {
     hiderNoiseWeapon: "bugle",
     hiderNoiseShotAlt: false,
     seekerSpeedMultiplier: 1.2,
+    nearMissRadius: 5,
+    nearMissSlowDuration: 3,
+    nearMissSpeedMultiplier: 0.7,
+    stationaryZoneSpeedMultiplier: 0.8,
+    conversionCutoffSeconds: 60,
+    conversionRespawnSeconds: 3,
     seekerRemovedSpawnItems: ["bandage", "healthkit", "soda", "painkiller"],
     seekerSpawnItems: { bandage: 10 },
     seekerAdrenalineHeals: false,

@@ -141,6 +141,7 @@ export class Game {
     startingGunPicks: Record<StartingGunSlot, string[]> = { primary: [], secondary: [] };
     infectedHumansWon = false;
     hideAndSeekHidersWon = false;
+    hideAndSeekWinningTeam?: ArenaTeam;
     amongUsWinningRole?: AmongUsRole;
     captureTheFlagManager: CaptureTheFlagManager;
     kingOfTheHillManager: KingOfTheHillManager;

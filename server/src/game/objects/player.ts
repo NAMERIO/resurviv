@@ -96,6 +96,7 @@ import {
     isKingOfTheHillMiniGame,
     isPlantTheBombMiniGame,
 } from "../privateLobbyMiniGames";
+import { canConvertHider, propHuntSpeedMultiplier } from "../propHuntRules";
 import { QuestManager } from "../questManager";
 import { WeaponManager } from "../weaponManager";
 import type { Building } from "./building";
@@ -594,13 +595,15 @@ export class PlayerBarn {
         if (!this.game.over) {
             for (let i = 0; i < this.killedPlayers.length; i++) {
                 const player = this.killedPlayers[i];
+                if (!player.dead) continue;
                 if (
                     (isCaptureTheFlagMiniGame(this.game.miniGame) ||
                         isKingOfTheHillMiniGame(this.game.miniGame) ||
                         isDominationMiniGame(this.game.miniGame) ||
                         isBedWarMiniGame(this.game.miniGame) ||
                         this.game.gunGameManager.enabled ||
-                        this.game.zoneDeathmatchManager.enabled) &&
+                        this.game.zoneDeathmatchManager.enabled ||
+                        isHideAndSeekSeeker(this.game.miniGame, player.arenaTeam)) &&
                     player.captureTheFlagRespawnTicker > 0
                 ) {
                     continue;
@@ -1450,6 +1453,12 @@ export class Player extends BaseGameObject {
 
     set health(health: number) {
         health = math.clamp(health, 0, this.maxHealth);
+        // Covers item healing, regen, perks and healing from other players.
+        if (
+            health > this._health &&
+            isHideAndSeekHider(this.game.miniGame, this.arenaTeam)
+        )
+            return;
         if (this._health === health) return;
         this._health = health;
         this.healthDirty = true;
@@ -1481,7 +1490,13 @@ export class Player extends BaseGameObject {
         return this._boost;
     }
     set boost(boost: number) {
-        this._boost = math.clamp(boost, 0, 100);
+        this._boost = this.dead
+            ? math.clamp(boost, 0, 100)
+            : isHideAndSeekSeeker(this.game.miniGame, this.arenaTeam)
+              ? 100
+              : isHideAndSeekHider(this.game.miniGame, this.arenaTeam)
+                ? 0
+                : math.clamp(boost, 0, 100);
     }
 
     speed: number = 0;
@@ -2247,6 +2262,8 @@ export class Player extends BaseGameObject {
                 }
                 break;
             case "trick_m9": {
+                // A selectable perk must not replace the hider's dedicated Bugle.
+                if (isHideAndSeekHider(this.game.miniGame, this.arenaTeam)) break;
                 const ammo = this.weaponManager.getAmmoStats(
                     GameObjectDefs["m9_cursed"] as GunDef,
                 );
@@ -2294,7 +2311,10 @@ export class Player extends BaseGameObject {
                 const slot = this.weapons.findIndex((weap) => {
                     return weap.type === "bugle";
                 });
-                if (slot !== -1) {
+                if (
+                    slot !== -1 &&
+                    !isHideAndSeekHider(this.game.miniGame, this.arenaTeam)
+                ) {
                     this.weaponManager.setWeapon(slot, "", 0);
                 }
                 break;
@@ -2566,6 +2586,7 @@ export class Player extends BaseGameObject {
     }
 
     updateHideAndSeek(dt: number): void {
+        this.hideAndSeekNearMissTicker = Math.max(0, this.hideAndSeekNearMissTicker - dt);
         if (this.hideAndSeekBlindTicker > 0) {
             this.hideAndSeekBlindTicker = Math.max(0, this.hideAndSeekBlindTicker - dt);
         }
@@ -2577,7 +2598,19 @@ export class Player extends BaseGameObject {
         }
 
         const settings = getHideAndSeekSettings(this.game.miniGame);
-        if (!settings || this.arenaTeam !== settings.hiderTeam) return;
+        if (!settings || this.dead) return;
+
+        // Role rules are independent of the selected zone preset and gas activity.
+        // Refresh them before movement or early returns during loadout selection.
+        const seeker = this.arenaTeam === settings.seekerTeam;
+        const hider = this.arenaTeam === settings.hiderTeam;
+        if (!seeker && !hider) return;
+        const oldBoost = this.boost;
+        this.boost = seeker ? 100 : 0;
+        if (oldBoost !== this.boost) this.boostDirty = true;
+        if (!hider) return;
+
+        this.invManager.clearHealingItems();
 
         if (this.hideAndSeekNoiseTicker <= 0) {
             this.hideAndSeekNoiseTicker = settings.hiderNoiseInterval;
@@ -2608,6 +2641,14 @@ export class Player extends BaseGameObject {
                 targetArenaTeams: [settings.humanTeam, settings.zombieTeam],
             });
             this.infectedHumanNoiseTicker = settings.humanNoiseInterval;
+        }
+    }
+
+    applyHideAndSeekNearMiss(): void {
+        const settings = getHideAndSeekSettings(this.game.miniGame);
+        if (settings && !this.dead && this.arenaTeam === settings.hiderTeam) {
+            // Refresh the timer; consecutive shots never compound the multiplier.
+            this.hideAndSeekNearMissTicker = settings.nearMissSlowDuration;
         }
     }
 
@@ -3100,6 +3141,7 @@ export class Player extends BaseGameObject {
             !this.game.noLoot ||
             this.spectatorOnly ||
             this.game.gunGameManager.enabled ||
+            getHideAndSeekSettings(this.game.miniGame) ||
             getInfectedSettings(this.game.miniGame) ||
             isAmongUsMiniGame(this.game.miniGame) ||
             this.game.map.amongUsMode
@@ -3167,6 +3209,128 @@ export class Player extends BaseGameObject {
         this.inventoryDirty = true;
         this.weapsDirty = true;
         this.setDirty();
+    }
+
+    private queueHideAndSeekConversion(): void {
+        const settings = getHideAndSeekSettings(this.game.miniGame);
+        if (!settings) return;
+
+        const barn = this.game.playerBarn;
+        const seeker = barn.players.find(
+            (p) =>
+                !p.spectatorOnly &&
+                !p.disconnected &&
+                p.arenaTeam === settings.seekerTeam,
+        );
+        this.arenaTeam = settings.seekerTeam;
+        if (this.game.isTeamMode) {
+            const oldGroup = this.group;
+            const group =
+                seeker?.group && seeker.group.players.length < seeker.group.maxPlayers
+                    ? seeker.group
+                    : barn.addGroup(false);
+            oldGroup?.removePlayer(this);
+            for (const teammate of oldGroup?.players ?? [])
+                teammate.groupStatusDirty = true;
+            group.addPlayer(this);
+            if (this.team && this.team !== seeker?.team) {
+                this.team.removePlayer(this);
+                this.team = undefined;
+            }
+            if (seeker?.team && this.team !== seeker.team) seeker.team.addPlayer(this);
+            this.teamId = this.team?.id ?? this.groupId;
+        } else if (seeker) {
+            this.teamId = seeker.teamId;
+        }
+        this.spectating = undefined;
+        this.captureTheFlagRespawnTicker = settings.conversionRespawnSeconds;
+        this.markPlayerInfoDirty();
+        this.setGroupStatuses();
+        this.playerStatusDirty = true;
+    }
+
+    private respawnHideAndSeekSeeker(): void {
+        const settings = getHideAndSeekSettings(this.game.miniGame);
+        if (!settings || this.game.over || this.disconnected || this.spectatorOnly)
+            return;
+        // Eligibility was decided when the hider died, not a few seconds later.
+        this.dead = false;
+        this.downed = false;
+        this.downedBy = undefined;
+        this.killedBy = undefined;
+        this.captureTheFlagRespawnTicker = 0;
+        this.spectating = undefined;
+        this.sentDeathEmote = false;
+        this.sendDeathEmoteTicker = 0;
+        this.cancelAction();
+        this.weaponManager.cancelCombat();
+        this.moveLeft = this.moveRight = this.moveUp = this.moveDown = false;
+        this.touchMoveActive = false;
+        this.hideAndSeekNearMissTicker = this.hideAndSeekBlindTicker = 0;
+        this.hideAndSeekBlindDirty = true;
+        this.hideAndSeekNoiseTicker = this.hideAndSeekPropSwitchesLeft = 0;
+        this.bugleTickerActive = false;
+        this._bugleTicker = 0;
+        this.hideAndSeekWrongPropDamageCooldown = 0;
+        this.burnEffect = this.poisonEffect = this.frozen = false;
+        this.burnTicker =
+            this.burnDuration =
+            this.poisonTicker =
+            this.poisonDuration =
+            this.frozenTicker =
+                0;
+        this.poisonSource = undefined;
+        this.poisonSourceTeamId = undefined;
+        this.obstacleOutfit?.destroy();
+        this.obstacleOutfit = undefined;
+        this.propDisguise?.destroy();
+        this.propDisguise = undefined;
+        this.removeRole();
+        this.mapIndicator = undefined;
+
+        this.health = GameConfig.player.health;
+        this.boost = 100;
+        this.loadout.primary = settings.seekerPrimaryWeapon;
+        this.loadout.secondary = settings.seekerSecondaryWeapon ?? "";
+        this.captureTheFlagRespawnPerks = [];
+        this.applyCaptureTheFlagRespawnLoadout();
+        const gun = GameObjectDefs[settings.seekerPrimaryWeapon] as GunDef;
+        this.invManager.set(
+            gun.ammo as InventoryItem,
+            Math.max(this.invManager.get(gun.ammo as InventoryItem), gun.ammoSpawnCount),
+        );
+        if (!this.obstacleOutfit) this.createObstacleOutfit();
+        this.layer = 0;
+        const gas = this.game.gas;
+        const pos =
+            gas.mode === GasMode.Inactive
+                ? this.game.map.getSpawnPos(this.group, this.team, this.arenaTeam)
+                : this.game.map.getRandomSpawnPos(
+                      () =>
+                          v2.add(
+                              gas.currentPos,
+                              util.randomPointInCircle(gas.currentRad * 0.65),
+                          ),
+                      this.group,
+                      this.team,
+                  );
+        v2.set(this.pos, pos);
+        v2.set(this.posOld, pos);
+        this.collider.pos = this.pos;
+        this.game.grid.updateObject(this);
+        const barn = this.game.playerBarn;
+        if (!barn.livingPlayers.includes(this)) barn.livingPlayers.push(this);
+        this.group?.checkPlayers();
+        this.team?.checkPlayers();
+        barn.livingPlayers.sort((a, b) => a.teamId - b.teamId);
+        barn.aliveCountDirty = true;
+        this.healthDirty = this.boostDirty = this.inventoryDirty = this.weapsDirty = true;
+        this.activeIdDirty = this.playerStatusDirty = true;
+        this.setDirty();
+        this.setGroupStatuses();
+        this.markPlayerInfoDirty();
+        this.game.updateData();
+        this.game.checkGameOver();
     }
 
     respawnCaptureTheFlagPlayer(): void {
@@ -3513,6 +3677,7 @@ export class Player extends BaseGameObject {
     streakSavedOutfit = "";
     streakSavedRole = "";
     streakDirty = true;
+    hideAndSeekNearMissTicker = 0;
     hideAndSeekBlindTicker = 0;
     hideAndSeekBlindDirty = false;
     hideAndSeekWrongPropDamageCooldown = 0;
@@ -3546,7 +3711,8 @@ export class Player extends BaseGameObject {
         if (
             !this.game.started ||
             this.game.over ||
-            this.game.gas.mode !== GasMode.Waiting
+            (this.game.gas.mode !== GasMode.Waiting &&
+                !getHideAndSeekSettings(this.game.miniGame))
         ) {
             return 0;
         }
@@ -3557,7 +3723,9 @@ export class Player extends BaseGameObject {
             return 0;
         }
 
-        const timeLeft = this.game.gas.getTimeUntilNextStage();
+        const timeLeft = getHideAndSeekSettings(this.game.miniGame)
+            ? this.game.gas.getTimeUntilFinalClose()
+            : this.game.gas.getTimeUntilNextStage();
         return timeLeft > 0 && timeLeft <= 5 ? timeLeft : 0;
     }
     get miniGameWinCountdownProps(): boolean {
@@ -3888,7 +4056,11 @@ export class Player extends BaseGameObject {
                     this.captureTheFlagRespawnTicker - dt,
                 );
                 if (this.captureTheFlagRespawnTicker <= 0) {
-                    this.respawnCaptureTheFlagPlayer();
+                    if (isHideAndSeekSeeker(this.game.miniGame, this.arenaTeam)) {
+                        this.respawnHideAndSeekSeeker();
+                    } else {
+                        this.respawnCaptureTheFlagPlayer();
+                    }
                     return;
                 }
             }
@@ -4015,8 +4187,8 @@ export class Player extends BaseGameObject {
                 const hideAndSeekSettings = getHideAndSeekSettings(this.game.miniGame);
                 const canHealFromAdrenaline =
                     !hideAndSeekSettings ||
-                    this.arenaTeam !== hideAndSeekSettings.seekerTeam ||
-                    hideAndSeekSettings.seekerAdrenalineHeals;
+                    (this.arenaTeam === hideAndSeekSettings.seekerTeam &&
+                        hideAndSeekSettings.seekerAdrenalineHeals);
                 if (canHealFromAdrenaline) {
                     this.health += healAmount!.heal * dt;
                 }
@@ -4390,28 +4562,7 @@ export class Player extends BaseGameObject {
         //
         // Bugler logic
         //
-        if (this.bugleTickerActive) {
-            this._bugleTicker -= dt;
-
-            if (this._bugleTicker <= 0) {
-                this.bugleTickerActive = false;
-                this._bugleTicker = 0;
-
-                const bugle = this.weapons.find((w) => w.type == "bugle");
-                if (bugle) {
-                    bugle.ammo++;
-                    if (
-                        bugle.ammo <
-                        this.weaponManager.getAmmoStats(GameObjectDefs["bugle"] as GunDef)
-                            .maxClip
-                    ) {
-                        this.bugleTickerActive = true;
-                        this._bugleTicker = 8;
-                    }
-                }
-                this.weapsDirty = true;
-            }
-        }
+        this.updateBugle(dt);
 
         if (this.hasPerk("fabricate")) {
             if (this.fabricateThrowablesLeft > 0) {
@@ -5531,6 +5682,14 @@ export class Player extends BaseGameObject {
 
             const emoteDef = GameObjectDefs[emote.type];
 
+            if (
+                emote.isPing &&
+                emotePlayer &&
+                isHideAndSeekHider(game.miniGame, player.arenaTeam) &&
+                isHideAndSeekSeeker(game.miniGame, emotePlayer.arenaTeam)
+            )
+                return false;
+
             if (emote.targetPlayerId !== undefined) {
                 return player.__id === emote.targetPlayerId;
             }
@@ -5662,6 +5821,24 @@ export class Player extends BaseGameObject {
         const indicators = this.game.mapIndicatorBarn.mapIndicators;
         for (let i = 0; i < indicators.length; i++) {
             const indicator = indicators[i];
+            if (
+                isHideAndSeekHider(game.miniGame, player.arenaTeam) &&
+                playerBarn.players.some(
+                    (p) =>
+                        p.mapIndicator === indicator &&
+                        isHideAndSeekSeeker(game.miniGame, p.arenaTeam),
+                )
+            ) {
+                // Remove any previously displayed marker when someone changes sides.
+                if (this.visibleMapIndicators.delete(indicator)) {
+                    updateMsg.mapIndicators.push({
+                        ...indicator,
+                        pos: v2.create(0, 0),
+                        dead: true,
+                    });
+                }
+                continue;
+            }
             if (indicator.dirty || !this.visibleMapIndicators.has(indicator)) {
                 updateMsg.mapIndicators.push(indicator);
                 this.visibleMapIndicators.add(indicator);
@@ -5715,7 +5892,12 @@ export class Player extends BaseGameObject {
     }
 
     spectate(spectateMsg: net.SpectateMsg): void {
-        if (!this.dead) return;
+        if (
+            !this.dead ||
+            (isHideAndSeekSeeker(this.game.miniGame, this.arenaTeam) &&
+                this.captureTheFlagRespawnTicker > 0)
+        )
+            return;
 
         if (this.spectateCooldown >= 0.75) {
             this.spectateCooldownCount++;
@@ -5869,7 +6051,11 @@ export class Player extends BaseGameObject {
                 (playerSource?.arenaTeam
                     ? playerSource.arenaTeam === this.arenaTeam
                     : sourceTeamId === this.teamId);
-            const regularFriendlyFire = !infectedSettings && sourceTeamId === this.teamId;
+            const regularFriendlyFire =
+                !infectedSettings &&
+                (getHideAndSeekSettings(this.game.miniGame) && playerSource?.arenaTeam
+                    ? playerSource.arenaTeam === this.arenaTeam
+                    : sourceTeamId === this.teamId);
             if (
                 (infectedFriendlyFire || regularFriendlyFire) &&
                 !amongUsImpostorAttack &&
@@ -6053,7 +6239,10 @@ export class Player extends BaseGameObject {
     /**
      * adds gameover message to "this.msgsToSend" for the player and all their spectators
      */
-    addGameOverMsg(winningTeamId: number = 0, opts: { gameOver?: boolean } = {}): void {
+    addGameOverMsg(
+        winningTeamId: number = 0,
+        opts: { gameOver?: boolean; onlyRecipient?: boolean } = {},
+    ): void {
         this.questManager.flushProgress(winningTeamId);
 
         const gameOver = opts.gameOver || !!winningTeamId;
@@ -6064,12 +6253,12 @@ export class Player extends BaseGameObject {
             this.msgsToSend.push({ type: net.MsgType.PlayerStats, msg: statsMsg });
         } else {
             const recipients = new Set<Player>([this]);
-            if (gameOver) {
+            if (gameOver && !opts.onlyRecipient) {
                 for (const spectator of this.spectators) {
                     recipients.add(spectator);
                 }
             }
-            if (gameOver && !this.game.map.amongUsMode) {
+            if (gameOver && !opts.onlyRecipient && !this.game.map.amongUsMode) {
                 for (const player of this.game.playerBarn.players) {
                     if (player.dead && !player.disconnected) {
                         recipients.add(player);
@@ -6092,6 +6281,11 @@ export class Player extends BaseGameObject {
                               ?.rank ?? this.game.modeManager.aliveCount() + 1);
                 gameOverMsg.teamId = recipient.teamId;
                 gameOverMsg.winningTeamId = winningTeamId;
+                if (gameOver && this.game.hideAndSeekWinningTeam) {
+                    const won = recipient.arenaTeam === this.game.hideAndSeekWinningTeam;
+                    gameOverMsg.teamRank = won ? 1 : 2;
+                    if (won) gameOverMsg.winningTeamId = recipient.teamId;
+                }
                 gameOverMsg.gameOver = gameOver;
                 recipient.msgsToSend.push({
                     type: net.MsgType.GameOver,
@@ -6572,7 +6766,10 @@ export class Player extends BaseGameObject {
         const hideAndSeekSettings = getHideAndSeekSettings(this.game.miniGame);
         const isHideAndSeekHiderDeath =
             !!hideAndSeekSettings && this.arenaTeam === hideAndSeekSettings.hiderTeam;
-        const shouldDropLoot = !isCaptureTheFlagDeath && !this.perkSelectionPending;
+        const shouldDropLoot =
+            !isCaptureTheFlagDeath &&
+            !this.perkSelectionPending &&
+            !isHideAndSeekHiderDeath;
 
         for (let i = 0; i < GameConfig.WeaponSlot.Count; i++) {
             const weap = this.weapons[i];
@@ -6682,6 +6879,17 @@ export class Player extends BaseGameObject {
             }
         }
 
+        if (
+            isHideAndSeekHiderDeath &&
+            this.game.started &&
+            !this.game.over &&
+            !this.disconnected &&
+            !this.spectatorOnly &&
+            canConvertHider(this.game.gas.getTimeUntilFinalClose())
+        ) {
+            this.queueHideAndSeekConversion();
+        }
+
         // Check for game over
         this.game.checkGameOver();
 
@@ -6786,7 +6994,11 @@ export class Player extends BaseGameObject {
     }
 
     revive(playerToRevive: Player | undefined) {
-        if (!playerToRevive) return;
+        if (
+            !playerToRevive ||
+            isHideAndSeekHider(this.game.miniGame, playerToRevive.arenaTeam)
+        )
+            return;
 
         this.playerBeingRevived = playerToRevive;
         playerToRevive.revivedBy = this;
@@ -6845,6 +7057,7 @@ export class Player extends BaseGameObject {
     }
 
     useHealingItem(item: InventoryItem): void {
+        if (isHideAndSeekHider(this.game.miniGame, this.arenaTeam)) return;
         const itemDef = GameObjectDefs[item];
         assert(itemDef.type === "heal", `Invalid heal item ${item}`);
 
@@ -6899,6 +7112,7 @@ export class Player extends BaseGameObject {
     }
 
     useBoostItem(item: InventoryItem): void {
+        if (isHideAndSeekHider(this.game.miniGame, this.arenaTeam)) return;
         const itemDef = GameObjectDefs[item];
         assert(itemDef.type === "boost", `Invalid boost item ${item}`);
 
@@ -7522,11 +7736,20 @@ export class Player extends BaseGameObject {
             }
 
             const hiddenByDebug = p.isInvisibleTo(this);
+            if (hideAndSeekSettings && this.arenaTeam && p.arenaTeam !== this.arenaTeam) {
+                // The protocol serializes positions even when visible is false.
+                // Send an explicit hidden update with no real coordinates.
+                return {
+                    hasData: true,
+                    pos: v2.create(0, 0),
+                    visible: false,
+                    dead: p.dead,
+                    downed: p.downed,
+                    role: "",
+                };
+            }
             const hideAndSeekVisible =
-                hideAndSeekSettings && this.arenaTeam
-                    ? this.arenaTeam === hideAndSeekSettings.hiderTeam ||
-                      p.arenaTeam === this.arenaTeam
-                    : false;
+                !!hideAndSeekSettings && p.arenaTeam === this.arenaTeam;
             const arenaShowsAllPlayers =
                 this.game.arenaPrivate && this.game.showEnemiesOnMap;
             const arenaHidesEnemies =
@@ -8493,6 +8716,10 @@ export class Player extends BaseGameObject {
 
         const hideAndSeekSettings = getHideAndSeekSettings(this.game.miniGame);
         if (hideAndSeekSettings && this.arenaTeam === hideAndSeekSettings.hiderTeam) {
+            this.invManager.clearHealingItems();
+            this.boost = 0;
+            this.bugleTickerActive = false;
+            this._bugleTicker = 0;
             this.hideAndSeekPropSwitchesLeft = hideAndSeekSettings.propSwitchLimit;
             this.syncHideAndSeekPropSwitchAmmo();
             for (const throwableType of Object.keys(ThrowableDefs)) {
@@ -8510,6 +8737,7 @@ export class Player extends BaseGameObject {
             hideAndSeekSettings &&
             this.arenaTeam === hideAndSeekSettings.seekerTeam
         ) {
+            this.boost = 100;
             for (const item of hideAndSeekSettings.seekerRemovedSpawnItems) {
                 this.invManager.set(item, 0);
             }
@@ -8812,9 +9040,44 @@ export class Player extends BaseGameObject {
         }
     }
 
+    updateBugle(dt: number): void {
+        if (!this.bugleTickerActive) return;
+        this._bugleTicker -= dt;
+        if (this._bugleTicker > 0) return;
+
+        this.bugleTickerActive = false;
+        this._bugleTicker = 0;
+        const bugle = this.weapons.find((w) => w.type === "bugle");
+        if (bugle) {
+            const maxClip = this.weaponManager.getAmmoStats(
+                GameObjectDefs.bugle as GunDef,
+            ).maxClip;
+            bugle.ammo++;
+            if (bugle.ammo < maxClip) {
+                this.bugleTickerActive = true;
+                this._bugleTicker = 8;
+            }
+        }
+        this.weapsDirty = true;
+    }
+
     playBugle(): void {
         this.bugleTickerActive = true;
         this._bugleTicker = 8;
+
+        const settings = getHideAndSeekSettings(this.game.miniGame);
+        if (settings && this.arenaTeam === settings.hiderTeam) {
+            // Unlike automatic noise pings, a deliberate honk reveals the
+            // exact location at the moment of use and never gives haste.
+            this.emitArenaNoisePing({
+                weapon: settings.hiderNoiseWeapon,
+                ping: settings.hiderNoisePing,
+                pingOffsetRadius: 0,
+                shotAlt: settings.hiderNoiseShotAlt,
+                targetArenaTeams: [settings.hiderTeam, settings.seekerTeam],
+            });
+            return;
+        }
 
         const affectedPlayers = this.game.modeManager.getNearbyAlivePlayersContext(
             this,
@@ -9169,8 +9432,12 @@ export class Player extends BaseGameObject {
         }
 
         const hideAndSeekSettings = getHideAndSeekSettings(this.game.miniGame);
-        if (hideAndSeekSettings && this.arenaTeam === hideAndSeekSettings.seekerTeam) {
-            speed *= hideAndSeekSettings.seekerSpeedMultiplier;
+        if (hideAndSeekSettings && this.arenaTeam) {
+            speed *= propHuntSpeedMultiplier(
+                this.arenaTeam === hideAndSeekSettings.seekerTeam,
+                this.game.gas.disabled ? GasMode.Inactive : this.game.gas.mode,
+                this.hideAndSeekNearMissTicker > 0,
+            );
         }
 
         const infectedSettings = getInfectedSettings(this.game.miniGame);

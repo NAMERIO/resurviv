@@ -8,7 +8,7 @@ export const ClanConstants = {
     NameMaxLen: 16,
     DiscordInviteMaxLen: 120,
     MessageMaxLen: 300,
-    RejoinCooldownMs: 0, // none cooldown for now
+    RejoinCooldownMs: 72 * 3600000,
     CurrentSeason: 4,
     CgpPerKill: 0.25,
     CgpPerWin: 5,
@@ -120,7 +120,7 @@ export const zGetClanRequest = z.object({
 export type GetClanRequest = z.infer<typeof zGetClanRequest>;
 
 export const zClanLeaderboardRequest = z.object({
-    type: z.enum(["cgp", "kills", "wins"]).default("cgp"),
+    type: z.enum(["cgp", "kills", "wins", "competitive"]).default("cgp"),
     gameMode: z
         .enum([
             ALL_GAME_MODE_STATUS,
@@ -216,6 +216,7 @@ export type ClanMember = {
     isOwner: boolean;
     role: ClanMemberRole;
     statsAfterJoin: {
+        cgp?: number;
         kills: number;
         wins: number;
     };
@@ -260,12 +261,25 @@ export type ClanInfo = {
     clanWarsPlayed: number;
     season: number;
     isCurrentSeason: boolean;
+    record?: { wins: number; losses: number };
     playoffQualified: boolean;
     isLocked: boolean;
     requestPending: boolean;
 };
 
 export type ClanDetail = ClanInfo & {
+    logs?: { createdAt: number; label: string; resolved: boolean }[];
+    activity?: {
+        weekly: number;
+        monthly: number;
+        bank: number;
+        paused: boolean;
+        strikes: number;
+        reset: number;
+        grace: number;
+        deadline: number;
+        notice?: { id: string; label: string };
+    };
     members: ClanMember[];
     clanWarHistory: ClanWarHistoryEntry[];
     joinRequests?: ClanJoinRequest[];
@@ -294,12 +308,14 @@ export type CreateClanResponse =
     | {
           success: false;
           error:
+              | "games_required"
+              | "clan_joins_locked"
+              | "cooldown_active"
               | "name_taken"
               | "invalid_name"
               | "invalid_discord_url"
               | "invalid_region"
               | "already_in_clan"
-              | "clan_joins_locked"
               | "server_error";
       };
 
@@ -308,12 +324,13 @@ export type JoinClanResponse =
     | {
           success: false;
           error:
+              | "games_required"
+              | "clan_joins_locked"
+              | "cooldown_active"
               | "clan_not_found"
               | "clan_full"
               | "clan_locked"
-              | "clan_joins_locked"
               | "already_in_clan"
-              | "cooldown_active"
               | "server_error";
           cooldownRemaining?: number;
       };
@@ -323,12 +340,13 @@ export type RequestJoinClanResponse =
     | {
           success: false;
           error:
+              | "games_required"
+              | "clan_joins_locked"
+              | "cooldown_active"
               | "clan_not_found"
               | "clan_full"
-              | "clan_joins_locked"
               | "already_in_clan"
               | "already_requested"
-              | "cooldown_active"
               | "server_error";
           cooldownRemaining?: number;
       };
@@ -342,6 +360,9 @@ export type RespondClanJoinRequestResponse =
     | {
           success: false;
           error:
+              | "games_required"
+              | "clan_joins_locked"
+              | "cooldown_active"
               | "not_allowed"
               | "request_not_found"
               | "clan_full"
@@ -397,7 +418,12 @@ export type GetClanResponse =
     | { success: false; error: "clan_not_found" | "server_error" };
 
 export type GetMyClanResponse =
-    | { success: true; clan: ClanDetail | null; cooldownUntil: number | null }
+    | {
+          success: true;
+          games?: number;
+          clan: ClanDetail | null;
+          cooldownUntil: number | null;
+      }
     | { success: false; error: "server_error" };
 
 export type ListClansResponse = {
@@ -414,6 +440,8 @@ export type ClanLeaderboardEntry = {
 };
 
 export type ClanLeaderboardResponse = {
+    competitive?: boolean;
+    registration?: boolean;
     entries: ClanLeaderboardEntry[];
     totalCount: number;
     page: number;
