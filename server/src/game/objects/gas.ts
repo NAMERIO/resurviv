@@ -10,6 +10,7 @@ import {
     isInfectedZombie,
     isZoneDeathmatchMiniGame,
 } from "../privateLobbyMiniGames";
+import { choosePrivateZoneCenter } from "../privateLobbyZone";
 
 interface StageData {
     mode: GasMode;
@@ -410,6 +411,7 @@ const ZoneDeathmatchMovingGasStages: StageData[] = [
 
 export class Gas {
     private battleRoyaleJoinClosed = false;
+    private previousPrivateMode = GasMode.Inactive;
     /**
      * Current gas mode
      * Inactive: The gas is not active, used when only a single player is on the lobby
@@ -612,34 +614,38 @@ export class Gas {
 
         const circleIdxOld = this.circleIdx;
 
-        if (
-            this._usesMovingZoneStages() ||
-            (this.game.arenaPrivate &&
-                (this.game.zoneMode === "rapid" || this.game.zoneMode === "blitz"))
-        ) {
+        if (this.game.arenaPrivate) {
+            // Waiting announces the *next* circle, without moving the current one.
+            // Reuse that destination when shrinking starts. Back-to-back moving
+            // phases pick a new destination from their actual current center.
+            const wasWaiting = this.previousPrivateMode === GasMode.Waiting;
+            const announcedCenter = this.posNew;
             this.posOld = v2.copy(this.currentPos);
-            this.posNew = v2.copy(this.currentPos);
-
-            if (stage.moveCenter) {
-                const travelRad = Math.min(this.currentRad * 0.75, this.mapSize * 0.18);
-                this.posNew = v2.add(this.posNew, util.randomPointInCircle(travelRad));
-
-                const targetRad = this.radNew * 0.75;
-                this.posNew = math.v2Clamp(
-                    this.posNew,
-                    v2.create(targetRad, targetRad),
-                    v2.create(
-                        this.game.map.width - targetRad,
-                        this.game.map.height - targetRad,
-                    ),
+            const next = this._getStages()[this.stage + 1];
+            if (this.mode === GasMode.Waiting && next?.mode === GasMode.Moving) {
+                this.radNew = next.rad * this.mapSize;
+                this.posNew = choosePrivateZoneCenter(
+                    this.posOld,
+                    this.radOld,
+                    this.radNew,
+                    this.game.map.width,
+                    this.game.map.height,
                 );
+            } else if (this.mode === GasMode.Moving) {
+                this.posNew = wasWaiting
+                    ? v2.copy(announcedCenter)
+                    : choosePrivateZoneCenter(
+                          this.posOld,
+                          this.radOld,
+                          this.radNew,
+                          this.game.map.width,
+                          this.game.map.height,
+                      );
+            } else {
+                this.posNew = v2.copy(this.posOld);
             }
-
-            this.currentPos = this.posOld;
-            this.currentRad = this.radOld;
-            if (this.mode === GasMode.Waiting) {
-                this.circleIdx++;
-            }
+            this.previousPrivateMode = this.mode;
+            if (this.mode === GasMode.Waiting) this.circleIdx++;
         } else if (this.mode === GasMode.Waiting) {
             this.posOld = v2.copy(this.posNew);
 
@@ -771,6 +777,24 @@ export class Gas {
             !isBattleRoyaleMapName(this.game.mapName) &&
             this.stage >= stages.length - 1 &&
             this.mode === GasMode.Moving
+        );
+    }
+
+    /** Prop Hunt's survival deadline is the START of the final zero-radius phase. */
+    getTimeUntilFinalClose() {
+        if (this.disabled) return Infinity;
+        const stages = this._getStages();
+        const finalIndex = stages.findIndex(
+            (stage) => stage.mode === GasMode.Moving && stage.rad <= 0,
+        );
+        if (finalIndex < 0) return Infinity;
+        if (this.stage >= finalIndex) return 0;
+        return Math.max(
+            0,
+            stages
+                .slice(this.stage, finalIndex)
+                .reduce((seconds, stage) => seconds + stage.duration, 0) -
+                this._gasTicker,
         );
     }
 

@@ -9,6 +9,7 @@ import {
 import { db } from "../db";
 import { usersTable } from "../db/schema";
 import { board } from "./board";
+import { notifyLobbyMmrSeasonChange } from "./lobbyMmr";
 import { record, type Season, voidResult } from "./matches";
 import { qualification } from "./qualification";
 import { historyFor } from "./ratings";
@@ -84,7 +85,10 @@ export function voidCompetitiveMatch(input: z.infer<typeof zVoidCompetitiveMatch
     return write((tx) => voidResult(tx, input));
 }
 export function startCompetitiveSeason(input: Transition) {
-    return write((tx, _, now) => transition(tx, now, input));
+    return write((tx, _, now) => transition(tx, now, input)).then((result) => {
+        notifyLobbyMmrSeasonChange();
+        return result;
+    });
 }
 export function getCompetitiveBoard(seasonId?: number, matchOffset = 0) {
     return readSnapshot(db, (tx) => board(tx, seasonId, matchOffset));

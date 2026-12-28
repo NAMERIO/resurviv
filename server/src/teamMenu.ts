@@ -20,6 +20,8 @@ import {
     isZoneDeathmatchTeams,
     normalizeAmongUsImpostorCount,
     normalizeArenaTeamCount,
+    privateLobbyAllowsMmrShuffle,
+    privateLobbyShowsMmr,
     privateLobbyUsesTeamCount,
 } from "../../shared/defs/miniGame";
 import {
@@ -48,6 +50,16 @@ import {
 import { assert, util } from "../../shared/utils/util";
 import type { ApiServer } from "./api/apiServer";
 import { validateSessionToken } from "./api/auth";
+import {
+    LobbyMmrRefresh,
+    type LobbyMmrSnapshot,
+    lobbyMmrValue,
+    onLobbyMmrSeasonChange,
+    readLobbyMmr,
+    readLobbyShuffleRatings,
+} from "./api/competitive/lobbyMmr";
+import { readSnapshot } from "./api/competitive/store";
+import { db } from "./api/db";
 import { hashIp, isBanned } from "./api/routes/private/ModerationRouter";
 import { Config } from "./config";
 import {
@@ -55,7 +67,7 @@ import {
     isBattleRoyaleMiniGame,
     isSingleTeamMiniGame,
 } from "./game/privateLobbyMiniGames";
-import { applyArenaRosterAction } from "./utils/arenaRoster";
+import { applyArenaMmrShuffle, applyArenaRosterAction } from "./utils/arenaRoster";
 import { ServerLogger } from "./utils/logger";
 import { getFindGamePlayerData } from "./utils/playerData";
 import {
@@ -479,8 +491,13 @@ class Room {
                 break;
             }
             case "rosterAction": {
-                if (applyArenaRosterAction(this, player, msg.data.action))
+                if (msg.data.action === "mmrShuffle") {
+                    void this.shuffleArenaByMmr(player);
+                } else if (applyArenaRosterAction(this, player, msg.data.action)) {
+                    if (this.data.lastError === "mmr_shuffle_unavailable")
+                        this.data.lastError = "";
                     this.sendState();
+                }
                 break;
             }
             case "createBattleRoyaleTeam": {
@@ -556,6 +573,7 @@ class Room {
     }
 
     setProps(props: ClientRoomData) {
+        if (this.data.lastError === "mmr_shuffle_unavailable") this.data.lastError = "";
         let region = props.region;
         if (!(region in Config.regions)) {
             region = Object.keys(Config.regions)[0];
@@ -1630,13 +1648,115 @@ class Room {
         this.sendState();
     }
 
+    private arenaRosterRevision = 0;
+    private mmrShufflePending = false;
+
+    private async shuffleArenaByMmr(player: Player) {
+        if (
+            this.mmrShufflePending ||
+            !Config.database.enabled ||
+            !player.connected ||
+            !player.isLeader ||
+            player.room !== this ||
+            this.players.filter((p) => p.connected).length < 2 ||
+            !privateLobbyAllowsMmrShuffle(
+                this.data.arena,
+                this.data.miniGame,
+                this.getArenaTeamCountLimit(),
+                this.getArenaTeamCapacity(),
+            ) ||
+            this.data.findingGame ||
+            this.players.some((p) => p.inGame)
+        )
+            return;
+        const revision = this.arenaRosterRevision;
+        this.mmrShufflePending = true;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+            const shuffled = await applyArenaMmrShuffle(
+                this,
+                player,
+                (ids) =>
+                    Promise.race([
+                        readSnapshot(db, (tx) => readLobbyShuffleRatings(tx, ids)),
+                        new Promise<null>((resolve) => {
+                            timer = setTimeout(() => resolve(null), 2000);
+                        }),
+                    ]),
+                () => this.arenaRosterRevision,
+            );
+            if (shuffled) {
+                this.data.lastError = "";
+                this.sendState();
+            } else if (
+                revision === this.arenaRosterRevision &&
+                player.room === this &&
+                player.isLeader
+            ) {
+                this.data.lastError = "mmr_shuffle_unavailable";
+                this.sendState();
+            }
+        } catch (error) {
+            this.teamMenu.logger.warn("Failed to shuffle arena by MMR", error);
+            if (
+                revision === this.arenaRosterRevision &&
+                player.room === this &&
+                player.isLeader
+            ) {
+                this.data.lastError = "mmr_shuffle_unavailable";
+                this.sendState();
+            }
+        } finally {
+            if (timer) clearTimeout(timer);
+            this.mmrShufflePending = false;
+        }
+    }
+
+    private lobbyMmrOccupants() {
+        if (
+            !Config.database.enabled ||
+            !this.players.length ||
+            !privateLobbyShowsMmr(
+                this.data.arena,
+                this.data.miniGame,
+                this.getArenaTeamCountLimit(),
+                this.getArenaTeamCapacity(),
+            )
+        )
+            return null;
+        const ids = this.players.flatMap((player) =>
+            player.userId && this.getPlayerTeam(player) && !this.isArenaSpectator(player)
+                ? [player.userId]
+                : [],
+        );
+        // An empty list can still establish the open Ranked season, including
+        // after Spectate All or when the lobby only contains guests.
+        return ids;
+    }
+
+    readonly lobbyMmrRefresh = new LobbyMmrRefresh(
+        () => this.lobbyMmrOccupants(),
+        (ids) => readSnapshot(db, (tx) => readLobbyMmr(tx, ids)),
+        (ratings) => this.broadcastState(ratings),
+    );
+
     sendState() {
+        this.arenaRosterRevision++;
+        this.lobbyMmrRefresh.stateChanged();
+    }
+
+    private broadcastState(ratings: LobbyMmrSnapshot) {
         const getPlayersFor = (recipient: Player) => {
             const statePlayers = this.isBattleRoyaleArena()
                 ? this.players.filter((p) => !p.inGame || p === recipient)
                 : this.players;
             return statePlayers.map((p) => ({
                 ...p.data,
+                lobbyMmr: lobbyMmrValue(
+                    ratings,
+                    p.userId,
+                    !!this.getPlayerTeam(p) && !this.isArenaSpectator(p),
+                ),
                 team:
                     this.data.arena && !this.isBattleRoyaleArena()
                         ? this.getPlayerTeam(p)
@@ -1662,7 +1782,17 @@ class Room {
             if (!player.connected) continue;
             player.send("state", {
                 localPlayerId: player.playerId,
-                room: this.data,
+                room: {
+                    ...this.data,
+                    mmrShuffleAvailable:
+                        ratings !== null &&
+                        privateLobbyAllowsMmrShuffle(
+                            this.data.arena,
+                            this.data.miniGame,
+                            this.getArenaTeamCountLimit(),
+                            this.getArenaTeamCapacity(),
+                        ),
+                },
                 players: getPlayersFor(player),
                 rejoinToken: player.rejoinToken,
             });
@@ -1690,6 +1820,15 @@ export class TeamMenu {
     arenaOwnerCooldowns = new Map<string, number>();
 
     constructor(public server: ApiServer) {
+        onLobbyMmrSeasonChange(() => {
+            for (const room of this.rooms.values()) {
+                if (room.data.arena && room.data.miniGame === "pvp") {
+                    if (room.data.lastError === "mmr_shuffle_unavailable")
+                        room.data.lastError = "";
+                    room.sendState();
+                }
+            }
+        });
         setInterval(() => {
             const now = Date.now();
             for (const room of [...this.rooms.values()]) {
@@ -1701,6 +1840,7 @@ export class TeamMenu {
                 room.checkFindGameTimeout(now);
                 room.repairStaleRoundState();
                 room.handOffLeaderIfAway(now);
+                room.lobbyMmrRefresh.poll(now);
 
                 for (const player of [...room.players]) {
                     if (!player.connected) continue;
