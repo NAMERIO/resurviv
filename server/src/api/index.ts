@@ -30,6 +30,7 @@ import {
 import { server } from "./apiServer";
 import { deleteExpiredSessions, validateSessionToken } from "./auth";
 import { authMiddleware, rateLimitMiddleware, validateParams } from "./auth/middleware";
+import { startActivity } from "./clanActivity";
 import { startRankedRewards } from "./competitive/worker";
 import type { SessionTableSelect, UsersTableSelect } from "./db/schema";
 import { ClanRouter } from "./routes/clan/ClanRouter";
@@ -402,3 +403,5 @@ new Cron("0 0 * * *", async () => {
 server.logger.info(`Survev API Server v${version} - GIT ${GIT_VERSION}`);
 server.logger.info(`Listening on ${Config.apiServer.host}:${Config.apiServer.port}`);
 server.logger.info("Press Ctrl+C to exit.");
+
+startActivity();

@@ -127,6 +127,15 @@ function getClanIconUrl(iconType: string): string {
     return "img/gui/player-gui.svg";
 }
 
+function formatActivityCountdown(ms: number): string {
+    const minutes = Math.floor(Math.max(0, ms) / 60000);
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor(minutes / 60) % 24;
+    if (days) return `${days}d ${hours}h ${minutes % 60}m`;
+    if (hours) return `${hours}h ${minutes % 60}m`;
+    return ms > 0 && minutes === 0 ? "<1m" : `${minutes}m`;
+}
+
 function formatTimeRemaining(ms: number): string {
     const hours = Math.floor(ms / (1000 * 60 * 60));
     const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
@@ -234,6 +243,11 @@ export class ClanUi {
     currentClan: ClanDetail | null = null;
     viewingClan: ClanDetail | null = null;
     clanPageTab: "details" | "settings" | "requests" = "details";
+    publicGames = 0;
+    private warning = new MenuModal($("#modal-clan-warning"));
+    private lastWarning = "";
+    private activityTimer?: number;
+    private boardRequest = 0;
     cooldownUntil: number | null = null;
     availableIcons: string[] = [];
     selectedIcon: string = "emote_surviv";
@@ -488,7 +502,7 @@ export class ClanUi {
             this.loadLeaderboard(this.getSelectedLeaderboardType());
         });
         $("#clan-leaderboard-season").on("change", () => {
-            this.loadLeaderboard(this.getSelectedLeaderboardType());
+            this.loadLeaderboard("competitive");
         });
         $("#clan-detail-season").on("change", () => {
             if (this.viewingClanId) {
@@ -697,7 +711,7 @@ export class ClanUi {
         $("#clan-leaderboard-game-mode").val(ALL_GAME_MODE_STATUS);
         $("#clan-leaderboard-season").val(String(ClanConstants.CurrentSeason));
         this.updateLeaderboardModeVisibility();
-        this.loadLeaderboard("cgp");
+        this.loadLeaderboard("competitive");
         this.leaderboardModal.show(true);
         this.requestLeaderboardAd();
     }
@@ -745,13 +759,15 @@ export class ClanUi {
 
     updateLeaderboardModeVisibility() {
         $("#clan-leaderboard-game-mode").toggle(
-            this.getSelectedLeaderboardType() !== "cgp",
+            !["cgp", "competitive"].includes(this.getSelectedLeaderboardType()),
         );
     }
 
     getSelectedLeaderboardType(): ClanLeaderboardType {
         const value = $("#clan-leaderboard-type").val();
-        return value === "kills" || value === "wins" ? value : "cgp";
+        return value === "competitive" || value === "kills" || value === "wins"
+            ? value
+            : "cgp";
     }
 
     getSelectedLeaderboardGameMode(): GameModeStatusType | typeof ALL_GAME_MODE_STATUS {
@@ -790,7 +806,27 @@ export class ClanUi {
                 return;
             }
 
+            this.publicGames = res.games ?? 100;
             this.currentClan = res.clan;
+            const notice = res.clan?.activity?.notice;
+            if (notice && this.lastWarning !== notice.id && !this.warning.isVisible()) {
+                this.lastWarning = notice.id;
+                const reason =
+                    notice.label === "Pending deletion"
+                        ? "Recover your clan within 78 active hours for 750 GP. Check Clan Activity for time remaining."
+                        : notice.label === "Leaderboard suspended"
+                          ? "CGP earning is paused. Reinstate your clan for 500 GP."
+                          : notice.label === "Inactivity warning"
+                            ? "Your clan missed the weekly 50 CGP minimum. A second consecutive miss suspends the clan."
+                            : "Review your recent clan logs.";
+                $("#clan-warning-message").text(
+                    `${res.clan?.name} • ${notice.label}. ${reason}`,
+                );
+                this.warning.onHide(() => {
+                    clanRequest("/api/clan/notice", { id: notice.id }, () => {});
+                });
+                this.warning.show(true);
+            }
             this.cooldownUntil = res.cooldownUntil;
             if (this.currentClan) {
                 this.startMentionPolling();
@@ -850,17 +886,27 @@ export class ClanUi {
     }
 
     updateCreateClanLockState() {
+        const blocked =
+            this.publicGames < 100 ||
+            !!(this.cooldownUntil && this.cooldownUntil > Date.now());
+        $("#btn-clan-create-submit")
+            .css("pointer-events", blocked ? "none" : "")
+            .css("opacity", blocked ? "0.5" : "");
         $("#btn-clan-create-submit")
             .toggleClass("clan-btn-disabled", this.clansLocked)
             .attr("title", this.clansLocked ? "Clan creation is locked right now." : "");
         if (this.clansLocked && !this.currentClan) {
             $("#clan-create-warning").text("Clan creation is locked.").show();
         } else if (!this.currentClan) {
-            $("#clan-create-warning").hide();
+            $("#clan-create-warning")
+                .text(`${this.publicGames}/100 public games completed to create a clan`)
+                .toggle(this.publicGames < 100);
         }
     }
 
     createClan() {
+        if (this.publicGames < 100)
+            return this.showError(`${this.publicGames}/100 public games completed`);
         const name = ($("#clan-create-name-input").val() as string).trim();
         const tagColor = makeClanTagColor(
             "#clan-create-tag-color-input",
@@ -932,6 +978,8 @@ export class ClanUi {
 
                 if (!res?.success) {
                     const errorMessages: Record<string, string> = {
+                        games_required: "More public games are required.",
+
                         name_taken: "This clan name is already taken.",
                         invalid_name: "Invalid clan name.",
                         invalid_discord_url:
@@ -939,6 +987,7 @@ export class ClanUi {
                         invalid_region: "Select a valid game region.",
                         already_in_clan: "You are already in a clan.",
                         clan_joins_locked: "Clan creation is locked.",
+                        cooldown_active: "Wait 72 hours after leaving a clan.",
                         server_error: "Server error. Please try again.",
                     };
                     $("#clan-create-warning")
@@ -1107,7 +1156,11 @@ export class ClanUi {
                     }),
                 );
             } else if (!this.currentClan) {
-                const isJoinLocked = this.clansLocked && !clan.requestPending;
+                const isJoinLocked =
+                    (this.clansLocked ||
+                        this.publicGames < 50 ||
+                        !!(this.cooldownUntil && this.cooldownUntil > Date.now())) &&
+                    !clan.requestPending;
                 const joinBtn = $("<div/>", {
                     class: `clan-btn ${
                         clan.requestPending
@@ -1117,7 +1170,9 @@ export class ClanUi {
                               : "clan-btn-teal"
                     } clan-btn-small`,
                     title: isJoinLocked
-                        ? "All clan joining is locked right now."
+                        ? this.publicGames < 50
+                            ? `${this.publicGames}/50 public games completed`
+                            : "Clan joining is currently locked."
                         : undefined,
                     text: clan.requestPending
                         ? "Cancel"
@@ -1174,6 +1229,8 @@ export class ClanUi {
     }
 
     joinClan(clanId: string) {
+        if (this.publicGames < 50)
+            return this.showError(`${this.publicGames}/50 public games completed`);
         if (this.currentClan) {
             this.showError("You must leave your current clan first.");
             return;
@@ -1194,6 +1251,8 @@ export class ClanUi {
 
             if (!res?.success) {
                 const errorMessages: Record<string, string> = {
+                    games_required: "More public games are required.",
+
                     clan_not_found: "Clan not found.",
                     clan_full: "This clan is full.",
                     clan_locked: "This clan is locked. Send a request to join.",
@@ -1215,6 +1274,8 @@ export class ClanUi {
     }
 
     requestJoinClan(clanId: string) {
+        if (this.publicGames < 50)
+            return this.showError(`${this.publicGames}/50 public games completed`);
         if (this.currentClan) {
             this.showError("You must leave your current clan first.");
             return;
@@ -1238,6 +1299,8 @@ export class ClanUi {
 
                 if (!res?.success) {
                     const errorMessages: Record<string, string> = {
+                        games_required: "More public games are required.",
+
                         clan_not_found: "Clan not found.",
                         clan_full: "This clan is full.",
                         clan_joins_locked:
@@ -1271,6 +1334,8 @@ export class ClanUi {
 
                 if (!res.success) {
                     const errorMessages: Record<string, string> = {
+                        games_required: "More public games are required.",
+
                         request_not_found: "This request no longer exists.",
                         server_error: "Server error. Please try again.",
                     };
@@ -1298,6 +1363,8 @@ export class ClanUi {
 
                 if (!res.success) {
                     const errorMessages: Record<string, string> = {
+                        games_required: "More public games are required.",
+
                         not_allowed: "Only the clan owner or admins can manage requests.",
                         request_not_found: "This request no longer exists.",
                         clan_full: "This clan is full.",
@@ -1637,6 +1704,7 @@ export class ClanUi {
         $("#clan-detail-wars").text(clan.clanWarsPlayed.toLocaleString());
         $("#clan-detail-kill-placement").text("N/A");
         $("#clan-detail-win-placement").text("N/A");
+        this.renderActivity(clan);
         this.renderClanWarHistory(clan);
         const membersContainer = $("#clan-members-list");
         membersContainer.empty();
@@ -1712,7 +1780,7 @@ export class ClanUi {
                     ),
                     $("<div/>", {
                         class: "clan-member-stats",
-                        text: `Kills: ${member.statsAfterJoin.kills} | Wins: ${member.statsAfterJoin.wins}`,
+                        text: `Kills: ${member.statsAfterJoin.kills} | Wins: ${member.statsAfterJoin.wins} | CGP: ${formatCgp(member.statsAfterJoin.cgp ?? 0)}`,
                     }),
                 ),
             );
@@ -1795,23 +1863,153 @@ export class ClanUi {
         $("#btn-clan-delete").toggle(clan.isCurrentSeason && isOwner);
     }
 
+    private showClanPayment(clan: ClanDetail, cost: number) {
+        const dialog = document.querySelector<HTMLDialogElement>("#clan-payment");
+        if (!dialog || dialog.open) return;
+        const cancel = dialog.querySelector<HTMLButtonElement>(".fee-cancel")!;
+        const close = dialog.querySelector<HTMLButtonElement>(".fee-close")!;
+        const pay = dialog.querySelector<HTMLButtonElement>(".fee-pay")!;
+        const message = dialog.querySelector<HTMLElement>("#clan-payment-message")!;
+        const recovery = cost === 750;
+        dialog.querySelector("h2")!.textContent = recovery
+            ? "Recover clan"
+            : "Reinstate clan";
+        message.textContent = recovery
+            ? `Spend 750 GP from your personal balance to save ${clan.name} from deletion and restore its leaderboard listing?`
+            : `Spend 500 GP from your personal balance to return ${clan.name} to the leaderboard?`;
+        pay.textContent = recovery ? "Yes, recover." : "Yes, reinstate.";
+        cancel.textContent = "No, cancel.";
+        pay.hidden = false;
+        let pending = false;
+        const setPending = (busy: boolean) => {
+            pending = busy;
+            pay.disabled = cancel.disabled = close.disabled = busy;
+        };
+        setPending(false);
+        cancel.onclick = close.onclick = () => {
+            if (!pending) dialog.close();
+        };
+        dialog.oncancel = (event) => {
+            if (pending) event.preventDefault();
+        };
+        pay.onclick = () => {
+            if (pending || !dialog.open || pay.hidden) return;
+            setPending(true);
+            pay.textContent = "Processing…";
+            clanRequest<{ message: string }>(
+                "/api/clan/restore",
+                { clanId: clan.id, cost },
+                (err, res) => {
+                    setPending(false);
+                    pay.hidden = true;
+                    pay.onclick = null;
+                    if (err || res?.message !== "Restored") {
+                        message.textContent =
+                            res?.message ??
+                            "Could not confirm the payment. Check your balance and clan status.";
+                        cancel.textContent = "Close";
+                        cancel.focus();
+                    } else {
+                        dialog.close();
+                    }
+                    this.account.loadProfile();
+                    this.loadMyClan();
+                    if (
+                        this.viewingClan?.id === clan.id &&
+                        this.clanPageModal.isVisible()
+                    )
+                        this.loadClanDetail(clan.id);
+                },
+            );
+        };
+        dialog.showModal();
+        cancel.focus();
+    }
+
+    renderActivity(clan: ClanDetail) {
+        window.clearInterval(this.activityTimer);
+        const a = clan.activity;
+        const box = $("#clan-activity").empty().prop("hidden", !a);
+        if (!a) return;
+        const cost = a.deadline ? 750 : a.strikes >= 2 ? 500 : 0;
+        const label = a.deadline
+            ? "Pending deletion"
+            : a.strikes >= 2
+              ? "Suspended"
+              : a.strikes
+                ? "Warning"
+                : a.grace
+                  ? "Grace period"
+                  : "Active";
+        box.append(
+            $("<div/>", { class: "clan-activity-heading" }).append(
+                $("<strong/>", { text: "CLAN ACTIVITY" }),
+                $("<strong/>")
+                    .text(label)
+                    .css(
+                        "color",
+                        a.deadline ? "#ff8079" : a.strikes ? "#ffcb62" : "#93dc88",
+                    ),
+            ),
+        );
+        for (const [title, score, limit] of [
+            ["Weekly", a.weekly, 50],
+            ["Last 30 days", a.monthly, 100],
+        ] as const) {
+            box.append(
+                $("<div/>").text(`${title} · ${formatCgp(score)}/${limit} CGP`),
+                $("<progress/>").attr({
+                    max: limit,
+                    value: Math.min(limit, score),
+                    "aria-label": title,
+                }),
+            );
+        }
+        if (a.bank) box.append($("<div/>").text(`Carryover +${formatCgp(a.bank)} CGP`));
+        const timer = $("<div/>", { class: "clan-activity-clock" }).appendTo(box);
+        const end = Date.now() + (a.deadline || a.grace || a.reset);
+        const tick = () => {
+            const remaining = a.paused
+                ? a.deadline || a.grace || a.reset
+                : Math.max(0, end - Date.now());
+            timer.text(
+                `${a.paused ? "Paused · " : ""}${a.deadline ? "Deletion" : a.grace ? "Grace ends" : "Weekly reset"} in ${formatActivityCountdown(remaining)}`,
+            );
+            if (!remaining || !this.clanPageModal.isVisible())
+                window.clearInterval(this.activityTimer);
+        };
+        tick();
+        if (!a.paused) this.activityTimer = window.setInterval(tick, 1000);
+        if (cost) {
+            const action = cost === 750 ? "Recover clan" : "Reinstate clan";
+            const btn = $("<button/>", {
+                class: "clan-btn clan-btn-teal clan-btn-small",
+                text: `${action} · ${cost} GP`,
+            }).on("click", () => this.showClanPayment(clan, cost));
+            box.append(btn);
+        }
+    }
+
     renderClanWarHistory(clan: ClanDetail) {
         const container = $("#clan-war-history-list");
         container.empty();
 
-        if (clan.clanWarHistory.length === 0) {
+        if (!clan.clanWarHistory.length && !clan.logs?.length) {
             container.append(
                 $("<div/>", {
                     class: "clan-war-empty",
-                    text: "No clan wars recorded.",
+                    text: "No clan activity recorded.",
                 }),
             );
             return;
         }
 
-        for (const war of clan.clanWarHistory) {
+        for (const war of [...clan.clanWarHistory, ...(clan.logs ?? [])].sort(
+            (a, b) => b.createdAt - a.createdAt,
+        )) {
             const createdAt = new Date(war.createdAt);
-            const opponent = war.opponentClanName || "Clan War";
+            const opponent =
+                ("opponentClanName" in war && war.opponentClanName) || "Clan War";
             const date = createdAt.toLocaleDateString(undefined, {
                 month: "numeric",
                 day: "numeric",
@@ -1821,6 +2019,31 @@ export class ClanUi {
                 hour: "numeric",
                 minute: "2-digit",
             });
+            if ("label" in war) {
+                const resolved = war.resolved || /recovered|restored/i.test(war.label);
+                container.append(
+                    $("<div/>", { class: "clan-event" })
+                        .css(
+                            "border-left-color",
+                            resolved
+                                ? "#91cf67"
+                                : war.label === "Pending deletion"
+                                  ? "#f56c67"
+                                  : "#ffbf52",
+                        )
+                        .append(
+                            $("<strong/>").text(war.label),
+                            $("<span/>").text(war.resolved ? "Resolved" : ""),
+                            $("<time/>", {
+                                class: "clan-war-date",
+                                datetime: createdAt.toISOString(),
+                                title: createdAt.toLocaleString(),
+                                text: `${date} · ${time}`,
+                            }),
+                        ),
+                );
+                continue;
+            }
             const awardedCgp = Number(war.cgpAwarded) || 0;
             const cgpLabel = `${awardedCgp > 0 ? "+" : ""}${formatCgp(awardedCgp)} CGP`;
 
@@ -3081,6 +3304,7 @@ export class ClanUi {
         const gameMode = this.getSelectedLeaderboardGameMode();
         const season = this.getSelectedLeaderboardSeason();
 
+        const request = ++this.boardRequest;
         clanRequest<ClanLeaderboardResponse>(
             "/api/clan/leaderboard",
             {
@@ -3096,6 +3320,54 @@ export class ClanUi {
                     return;
                 }
 
+                if (request !== this.boardRequest) return;
+                const select = $("#clan-leaderboard-type");
+                select.find("option[value=competitive]").remove();
+                if (res.competitive)
+                    select.prepend(
+                        $("<option/>", {
+                            value: "competitive",
+                            text: "Competitive Clans",
+                        }),
+                    );
+                else if (type === "competitive") type = "cgp";
+                select.val(type);
+                this.updateLeaderboardModeVisibility();
+                $("#clan-registration")
+                    .prop(
+                        "hidden",
+                        !res.competitive || season !== ClanConstants.CurrentSeason,
+                    )
+                    .empty()
+                    .append(
+                        $("<strong/>", {
+                            class: "clan-signup-title",
+                            text: "Competitive Registration",
+                        }),
+                        $("<div/>", {
+                            class: "clan-signup-status",
+                            text: res.registration
+                                ? "Registration Open"
+                                : "Registration Closed",
+                        }).toggleClass("is-open", !!res.registration),
+                        $("<div/>").text(
+                            res.registration
+                                ? "Register your clan through our official Discord server. Clans must have at least 5 committed members and a designated representative to participate in the competitive season."
+                                : "Competitive registration has ended for this season. Unregistered clans may continue earning CGP but are ineligible for competitive clan wars and playoffs.",
+                        ),
+                    );
+                const gamesProgress = $("#clan-games-progress").empty();
+                if (!this.currentClan && this.publicGames < 100) {
+                    const joining = this.publicGames < 50;
+                    gamesProgress.append(
+                        $("<strong/>").text(
+                            [this.publicGames, joining ? 50 : 100].join("/"),
+                        ),
+                        joining
+                            ? " public games to join"
+                            : " public games to create a clan",
+                    );
+                }
                 this.renderLeaderboard(
                     res.entries,
                     type,
@@ -3132,8 +3404,14 @@ export class ClanUi {
                 $("<div/>", { text: "Rank" }),
                 $("<div/>"),
                 $("<div/>", { text: "Clan" }),
+                $("<div/>", { text: "W–L" }),
                 $("<div/>", {
-                    text: type === "cgp" ? "CGP" : type === "kills" ? "Kills" : "Wins",
+                    text:
+                        type === "cgp" || type === "competitive"
+                            ? "CGP"
+                            : type === "kills"
+                              ? "Kills"
+                              : "Wins",
                 }),
             ),
         );
@@ -3171,7 +3449,7 @@ export class ClanUi {
                     $("<div/>", {
                         class: "clan-playoff-badge",
                         text: "PLAYOFFS",
-                        title: "Top 4 playoff qualifier",
+                        title: "In a playoff spot",
                     }),
                 );
             }
@@ -3182,11 +3460,27 @@ export class ClanUi {
                 }).append(nameRow),
             );
 
+            const { wins, losses } = entry.clan.record ?? { wins: 0, losses: 0 };
+            const color =
+                wins + losses === 0
+                    ? "#bbb"
+                    : wins === losses
+                      ? "#ffac48"
+                      : wins > losses
+                        ? "#9be779"
+                        : "#ff7979";
+            item.append(
+                $("<span/>", {
+                    class: "clan-record",
+                    text: `${wins}–${losses}`,
+                    title: "Clan war wins and losses",
+                }).css("color", color),
+            );
             item.append(
                 $("<div/>", {
                     class: "clan-leaderboard-stat",
                     text:
-                        type === "cgp"
+                        type === "cgp" || type === "competitive"
                             ? formatCgp(entry.clan.totalCgp)
                             : type === "kills"
                               ? entry.clan.totalKills.toLocaleString()
@@ -3273,6 +3567,8 @@ export class ClanUi {
 
             if (!res?.success) {
                 const errorMessages: Record<string, string> = {
+                    games_required: "More public games are required.",
+
                     not_owner:
                         "Only the clan owner or an admin can change clan settings.",
                     name_taken: "This clan name is already taken.",

@@ -20,6 +20,7 @@ import {
 
 // we love enums
 export const enum Command {
+    Clan = "clan",
     Mmr = "mmr",
     MmrHistory = "mmr_history",
     Ranked = "ranked",

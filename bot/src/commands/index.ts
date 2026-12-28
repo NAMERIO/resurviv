@@ -38,6 +38,7 @@ import {
 import { Command } from "../utils";
 import { balanceHandler } from "./balance";
 import { blackjackHandler } from "./blackjack";
+import { clanCommand, handleClan } from "./clan";
 import { coinFlipHandler } from "./coinflip";
 import { coinFlipHistoryHandler } from "./coinflip-history";
 import { gpLeaderboardHandler } from "./gp-leaderboard";
@@ -652,6 +653,7 @@ const commands = {
 } as unknown as Record<
     Exclude<
         Command,
+        | "clan"
         | "search_player"
         | "search_ip"
         | "coinflip"
@@ -691,6 +693,7 @@ export const commandHandlers: CommandHandlers = (
     },
     {
         // add non generic commands here
+        [Command.Clan]: handleClan,
         [Command.Mmr]: mmrHandler.execute,
         [Command.MmrHistory]: mmrHistoryHandler.execute,
         [Command.Ranked]: rankedHandler.execute,
@@ -712,6 +715,7 @@ export const commandsToRegister: (
     | SlashCommandOptionsOnlyBuilder
     | SlashCommandSubcommandsOnlyBuilder
 )[] = [
+    clanCommand,
     ...Object.values(commands).map(createSlashCommand),
     // add non generic commands here
     mmrHandler.command,

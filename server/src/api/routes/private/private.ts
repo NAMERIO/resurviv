@@ -67,6 +67,8 @@ import {
 } from "../../auth/middleware";
 import { getRedisClient } from "../../cache";
 import { leaderboardCache } from "../../cache/leaderboard";
+import { seasonId, setPause } from "../../clanActivity";
+import { staffClan, staffRequest } from "../../clanStaff";
 import { db } from "../../db";
 import {
     arenaReplayParticipantsTable,
@@ -278,267 +280,269 @@ async function updateEquippedItemStats(
 }
 
 // Helper function to update clan stats for players who are in clans
-async function updateClanStats(matchData: MatchDataTable[]) {
+async function updateClanStats(
+    matchData: MatchDataTable[],
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+) {
     if (Config.pauseClanStats) {
         server.logger.info("Clan stats are paused; skipping clan kill/win updates");
         return;
     }
 
-    try {
-        const aggregatedMatchData = new Map<
-            string,
-            {
-                userId: string;
-                gameId: string;
-                teamId: number;
-                createdAt: Date | string | undefined;
-                gameMode: GameModeStatusType;
-                kills: number;
-                rank: number;
-                timeAlive: number;
-                playerCount: number;
+    const aggregatedMatchData = new Map<
+        string,
+        {
+            userId: string;
+            gameId: string;
+            teamId: number;
+            createdAt: Date | string | undefined;
+            gameMode: GameModeStatusType;
+            kills: number;
+            rank: number;
+            timeAlive: number;
+            playerCount: number;
+        }
+    >();
+    const gamePlayerIds = new Map<string, Set<string>>();
+
+    for (const data of matchData) {
+        const gameId = String(data.gameId);
+        let playerIds = gamePlayerIds.get(gameId);
+        if (!playerIds) {
+            playerIds = new Set<string>();
+            gamePlayerIds.set(gameId, playerIds);
+        }
+        playerIds.add(data.userId || `guest:${data.playerId}`);
+
+        if (!data.userId) continue;
+
+        const gameMode = data.gameMode ?? GameModeStatus.Deathmatch;
+        const key = `${data.gameId}:${data.userId}`;
+        const existing = aggregatedMatchData.get(key);
+
+        if (existing) {
+            existing.kills = Math.max(existing.kills, data.kills || 0);
+            existing.rank = Math.min(existing.rank, data.rank || Infinity);
+            existing.timeAlive = Math.max(existing.timeAlive, data.timeAlive || 0);
+            existing.playerCount = Math.max(
+                existing.playerCount,
+                gamePlayerIds.get(gameId)?.size || 0,
+            );
+            if (
+                data.createdAt &&
+                (!existing.createdAt ||
+                    new Date(data.createdAt).getTime() >
+                        new Date(existing.createdAt).getTime())
+            ) {
+                existing.createdAt = data.createdAt;
             }
-        >();
-        const gamePlayerIds = new Map<string, Set<number>>();
-
-        for (const data of matchData) {
-            const gameId = String(data.gameId);
-            let playerIds = gamePlayerIds.get(gameId);
-            if (!playerIds) {
-                playerIds = new Set();
-                gamePlayerIds.set(gameId, playerIds);
-            }
-            playerIds.add(data.playerId);
-
-            if (!data.userId) continue;
-
-            const gameMode = data.gameMode ?? GameModeStatus.Deathmatch;
-            const key = `${data.gameId}:${data.userId}:${gameMode}`;
-            const existing = aggregatedMatchData.get(key);
-
-            if (existing) {
-                existing.kills += data.kills || 0;
-                existing.rank = Math.min(existing.rank, data.rank || Infinity);
-                existing.timeAlive = Math.max(existing.timeAlive, data.timeAlive || 0);
-                existing.playerCount = Math.max(
-                    existing.playerCount,
-                    gamePlayerIds.get(gameId)?.size || 0,
-                );
-                if (
-                    data.createdAt &&
-                    (!existing.createdAt ||
-                        new Date(data.createdAt).getTime() >
-                            new Date(existing.createdAt).getTime())
-                ) {
-                    existing.createdAt = data.createdAt;
-                }
-                continue;
-            }
-
-            aggregatedMatchData.set(key, {
-                userId: data.userId,
-                gameId,
-                teamId: data.teamId,
-                createdAt: data.createdAt,
-                gameMode,
-                kills: data.kills || 0,
-                rank: data.rank || Infinity,
-                timeAlive: data.timeAlive || 0,
-                playerCount: gamePlayerIds.get(gameId)?.size || 0,
-            });
+            continue;
         }
 
-        for (const data of aggregatedMatchData.values()) {
-            data.playerCount = gamePlayerIds.get(data.gameId)?.size || data.playerCount;
+        aggregatedMatchData.set(key, {
+            userId: data.userId,
+            gameId,
+            teamId: data.teamId,
+            createdAt: data.createdAt,
+            gameMode,
+            kills: data.kills || 0,
+            rank: data.rank || Infinity,
+            timeAlive: data.timeAlive || 0,
+            playerCount: gamePlayerIds.get(gameId)?.size || 0,
+        });
+    }
+
+    for (const data of aggregatedMatchData.values()) {
+        data.playerCount = gamePlayerIds.get(data.gameId)?.size || data.playerCount;
+    }
+
+    const userIds = [...new Set([...aggregatedMatchData.values()].map((d) => d.userId))];
+    const memberships =
+        userIds.length > 0
+            ? await tx
+                  .select({
+                      clanId: clanMembersTable.clanId,
+                      userId: clanMembersTable.userId,
+                      joinedAt: clanMembersTable.joinedAt,
+                  })
+                  .from(clanMembersTable)
+                  .where(inArray(clanMembersTable.userId, userIds))
+            : [];
+    const membershipsByUserId = new Map(
+        memberships.map((membership) => [membership.userId, membership]),
+    );
+    const gameTeamClans = new Map<string, Map<number, Set<string>>>();
+    const validEntries: Array<{
+        data: typeof aggregatedMatchData extends Map<string, infer T> ? T : never;
+        membership: (typeof memberships)[number];
+        matchTime: Date;
+    }> = [];
+
+    for (const data of aggregatedMatchData.values()) {
+        const membership = membershipsByUserId.get(data.userId);
+
+        if (!membership) continue;
+
+        // Check if this match was played after the player joined the clan
+        const matchTime =
+            data.createdAt instanceof Date ? data.createdAt : new Date(data.createdAt!);
+        if (matchTime < membership.joinedAt) continue;
+
+        validEntries.push({ data, membership, matchTime });
+        let teamClans = gameTeamClans.get(data.gameId);
+        if (!teamClans) {
+            teamClans = new Map();
+            gameTeamClans.set(data.gameId, teamClans);
         }
-
-        const userIds = [
-            ...new Set([...aggregatedMatchData.values()].map((d) => d.userId)),
-        ];
-        const memberships =
-            userIds.length > 0
-                ? await db
-                      .select({
-                          clanId: clanMembersTable.clanId,
-                          userId: clanMembersTable.userId,
-                          joinedAt: clanMembersTable.joinedAt,
-                      })
-                      .from(clanMembersTable)
-                      .where(inArray(clanMembersTable.userId, userIds))
-                : [];
-        const membershipsByUserId = new Map(
-            memberships.map((membership) => [membership.userId, membership]),
-        );
-        const gameTeamClans = new Map<string, Map<number, Set<string>>>();
-        const validEntries: Array<{
-            data: typeof aggregatedMatchData extends Map<string, infer T> ? T : never;
-            membership: (typeof memberships)[number];
-            matchTime: Date;
-        }> = [];
-
-        for (const data of aggregatedMatchData.values()) {
-            const membership = membershipsByUserId.get(data.userId);
-
-            if (!membership) continue;
-
-            // Check if this match was played after the player joined the clan
-            const matchTime =
-                data.createdAt instanceof Date
-                    ? data.createdAt
-                    : new Date(data.createdAt!);
-            if (matchTime < membership.joinedAt) continue;
-
-            validEntries.push({ data, membership, matchTime });
-            let teamClans = gameTeamClans.get(data.gameId);
-            if (!teamClans) {
-                teamClans = new Map();
-                gameTeamClans.set(data.gameId, teamClans);
-            }
-            let clans = teamClans.get(data.teamId);
-            if (!clans) {
-                clans = new Set();
-                teamClans.set(data.teamId, clans);
-            }
-            clans.add(membership.clanId);
+        let clans = teamClans.get(data.teamId);
+        if (!clans) {
+            clans = new Set();
+            teamClans.set(data.teamId, clans);
         }
+        clans.add(membership.clanId);
+    }
 
-        const matchupMultiplierCache = new Map<string, number>();
-        const getMatchupMultiplier = async (clanId: string, opponentClanId: string) => {
-            const cacheKey = `${clanId}:${opponentClanId}`;
-            const cached = matchupMultiplierCache.get(cacheKey);
-            if (cached !== undefined) return cached;
+    const matchupMultiplierCache = new Map<string, number>();
+    const getMatchupMultiplier = async (clanId: string, opponentClanId: string) => {
+        const cacheKey = `${clanId}:${opponentClanId}`;
+        const cached = matchupMultiplierCache.get(cacheKey);
+        if (cached !== undefined) return cached;
 
-            const [result] = await db
-                .select({ count: count() })
-                .from(clanMatchupHistoryTable)
-                .where(
-                    and(
-                        eq(clanMatchupHistoryTable.clanId, clanId),
-                        eq(clanMatchupHistoryTable.opponentClanId, opponentClanId),
-                        eq(clanMatchupHistoryTable.season, ClanConstants.CurrentSeason),
-                    ),
-                );
-            const multiplier = getRepeatedMatchupMultiplier((result?.count || 0) + 1);
-            matchupMultiplierCache.set(cacheKey, multiplier);
-            return multiplier;
-        };
-
-        for (const { data, membership } of validEntries) {
-            await db
-                .insert(clanSeasonMembersTable)
-                .values({
-                    clanId: membership.clanId,
-                    userId: data.userId,
-                    season: ClanConstants.CurrentSeason,
-                })
-                .onConflictDoUpdate({
-                    target: [
-                        clanSeasonMembersTable.clanId,
-                        clanSeasonMembersTable.userId,
-                        clanSeasonMembersTable.season,
-                    ],
-                    set: {
-                        leftAt: null,
-                    },
-                });
-
-            // Update the clan member's stats
-            const kills = data.kills || 0;
-            const wins = data.rank === 1 ? 1 : 0;
-            const opponentClanIds = new Set<string>();
-            const teamClans = gameTeamClans.get(data.gameId);
-            if (teamClans) {
-                for (const [teamId, clans] of teamClans) {
-                    if (teamId === data.teamId) continue;
-                    for (const clanId of clans) {
-                        if (clanId !== membership.clanId) {
-                            opponentClanIds.add(clanId);
-                        }
-                    }
-                }
-            }
-            const matchupMultipliers = await Promise.all(
-                [...opponentClanIds].map((opponentClanId) =>
-                    getMatchupMultiplier(membership.clanId, opponentClanId),
+        const [result] = await tx
+            .select({ count: count() })
+            .from(clanMatchupHistoryTable)
+            .where(
+                and(
+                    eq(clanMatchupHistoryTable.clanId, clanId),
+                    eq(clanMatchupHistoryTable.opponentClanId, opponentClanId),
+                    eq(clanMatchupHistoryTable.season, ClanConstants.CurrentSeason),
                 ),
             );
-            const matchupMultiplier =
-                matchupMultipliers.length > 0 ? Math.min(...matchupMultipliers) : 1;
-            const lobbyMultipliers = getLobbyCgpMultipliers(data.playerCount);
-            const killCgpMilli = toCgpMilli(
-                kills *
-                    Config.clanCgp.killValue *
-                    getSurvivalKillCgpMultiplier(data.timeAlive) *
-                    matchupMultiplier *
-                    lobbyMultipliers.kills,
-            );
-            const winCgpMilli = toCgpMilli(
-                wins * Config.clanCgp.winValue * lobbyMultipliers.wins,
-            );
+        const multiplier = getRepeatedMatchupMultiplier((result?.count || 0) + 1);
+        matchupMultiplierCache.set(cacheKey, multiplier);
+        return multiplier;
+    };
 
-            await db
-                .insert(clanMemberStatsTable)
-                .values({
-                    clanId: membership.clanId,
-                    userId: data.userId,
-                    gameMode: data.gameMode,
-                    season: ClanConstants.CurrentSeason,
-                    kills,
-                    wins,
-                    killCgpMilli,
-                    winCgpMilli,
-                })
-                .onConflictDoUpdate({
-                    target: [
-                        clanMemberStatsTable.clanId,
-                        clanMemberStatsTable.userId,
-                        clanMemberStatsTable.gameMode,
-                        clanMemberStatsTable.season,
-                    ],
-                    set: {
-                        kills: sql`${clanMemberStatsTable.kills} + ${kills}`,
-                        wins: sql`${clanMemberStatsTable.wins} + ${wins}`,
-                        killCgpMilli: sql`${clanMemberStatsTable.killCgpMilli} + ${killCgpMilli}`,
-                        winCgpMilli: sql`${clanMemberStatsTable.winCgpMilli} + ${winCgpMilli}`,
-                    },
-                });
-        }
+    for (const { data, membership } of validEntries) {
+        await tx
+            .insert(clanSeasonMembersTable)
+            .values({
+                clanId: membership.clanId,
+                userId: data.userId,
+                season: ClanConstants.CurrentSeason,
+            })
+            .onConflictDoUpdate({
+                target: [
+                    clanSeasonMembersTable.clanId,
+                    clanSeasonMembersTable.userId,
+                    clanSeasonMembersTable.season,
+                ],
+                set: {
+                    leftAt: null,
+                },
+            });
 
-        const matchupRows = new Map<
-            string,
-            {
-                clanId: string;
-                opponentClanId: string;
-                gameId: string;
-                season: number;
-            }
-        >();
-        for (const [gameId, teamClans] of gameTeamClans) {
+        // Update the clan member's stats
+        const kills = data.kills || 0;
+        const wins = data.rank === 1 ? 1 : 0;
+        const opponentClanIds = new Set<string>();
+        const teamClans = gameTeamClans.get(data.gameId);
+        if (teamClans) {
             for (const [teamId, clans] of teamClans) {
-                for (const [opponentTeamId, opponentClans] of teamClans) {
-                    if (teamId === opponentTeamId) continue;
-                    for (const clanId of clans) {
-                        for (const opponentClanId of opponentClans) {
-                            if (clanId === opponentClanId) continue;
-                            matchupRows.set(`${gameId}:${clanId}:${opponentClanId}`, {
-                                clanId,
-                                opponentClanId,
-                                gameId,
-                                season: ClanConstants.CurrentSeason,
-                            });
-                        }
+                if (teamId === data.teamId) continue;
+                for (const clanId of clans) {
+                    if (clanId !== membership.clanId) {
+                        opponentClanIds.add(clanId);
                     }
                 }
             }
         }
-        if (matchupRows.size > 0) {
-            await db
-                .insert(clanMatchupHistoryTable)
-                .values([...matchupRows.values()])
-                .onConflictDoNothing();
+        const matchupMultipliers = await Promise.all(
+            [...opponentClanIds].map((opponentClanId) =>
+                getMatchupMultiplier(membership.clanId, opponentClanId),
+            ),
+        );
+        const matchupMultiplier =
+            matchupMultipliers.length > 0 ? Math.min(...matchupMultipliers) : 1;
+        const lobbyMultipliers = getLobbyCgpMultipliers(data.playerCount);
+        const killCgpMilli = toCgpMilli(
+            kills *
+                Config.clanCgp.killValue *
+                getSurvivalKillCgpMultiplier(data.timeAlive) *
+                matchupMultiplier *
+                lobbyMultipliers.kills,
+        );
+        const winCgpMilli = toCgpMilli(
+            wins * Config.clanCgp.winValue * lobbyMultipliers.wins,
+        );
+
+        const credit =
+            await tx.execute(sql`insert into clan_credits(clan_id,season,user_id,game_id,mode,kills,wins,kill_amount,win_amount,amount,kind,credited)
+ select ${membership.clanId}::uuid,${seasonId}::int,${data.userId}::text,${data.gameId}::uuid,${data.gameMode}::text,${kills}::int,${wins}::int,${killCgpMilli}::int,${winCgpMilli}::int,${killCgpMilli + winCgpMilli}::bigint,'match',clan_clock(${seasonId})
+ where not exists(select from clan_activity where clan_id=${membership.clanId} and season=${seasonId} and suspended)
+ and exists(select from clan_policy where season=${seasonId} and paused_at is null)
+ on conflict do nothing returning id`);
+        if (!credit.rows.length) continue;
+        await tx
+            .insert(clanMemberStatsTable)
+            .values({
+                clanId: membership.clanId,
+                userId: data.userId,
+                gameMode: data.gameMode,
+                season: ClanConstants.CurrentSeason,
+                kills,
+                wins,
+                killCgpMilli,
+                winCgpMilli,
+            })
+            .onConflictDoUpdate({
+                target: [
+                    clanMemberStatsTable.clanId,
+                    clanMemberStatsTable.userId,
+                    clanMemberStatsTable.gameMode,
+                    clanMemberStatsTable.season,
+                ],
+                set: {
+                    kills: sql`${clanMemberStatsTable.kills} + ${kills}`,
+                    wins: sql`${clanMemberStatsTable.wins} + ${wins}`,
+                    killCgpMilli: sql`${clanMemberStatsTable.killCgpMilli} + ${killCgpMilli}`,
+                    winCgpMilli: sql`${clanMemberStatsTable.winCgpMilli} + ${winCgpMilli}`,
+                },
+            });
+    }
+
+    const matchupRows = new Map<
+        string,
+        {
+            clanId: string;
+            opponentClanId: string;
+            gameId: string;
+            season: number;
         }
-    } catch (err) {
-        server.logger.error("Error updating clan stats:", err);
+    >();
+    for (const [gameId, teamClans] of gameTeamClans) {
+        for (const [teamId, clans] of teamClans) {
+            for (const [opponentTeamId, opponentClans] of teamClans) {
+                if (teamId === opponentTeamId) continue;
+                for (const clanId of clans) {
+                    for (const opponentClanId of opponentClans) {
+                        if (clanId === opponentClanId) continue;
+                        matchupRows.set(`${gameId}:${clanId}:${opponentClanId}`, {
+                            clanId,
+                            opponentClanId,
+                            gameId,
+                            season: ClanConstants.CurrentSeason,
+                        });
+                    }
+                }
+            }
+        }
+    }
+    if (matchupRows.size > 0) {
+        await tx
+            .insert(clanMatchupHistoryTable)
+            .values([...matchupRows.values()])
+            .onConflictDoNothing();
     }
 }
 
@@ -618,6 +622,16 @@ async function changeClanWarCgp(c: any, operation: "add" | "remove") {
         return c.json({ message: `Clan "${clanSearch}" not found` }, 200);
     }
 
+    if (
+        operation === "add" &&
+        (Config.pauseClanStats ||
+            (
+                await db.execute(
+                    sql`select 1 from clan_activity where clan_id=${clan.id} and season=${seasonId} and suspended`,
+                )
+            ).rows.length)
+    )
+        return c.json({ message: "Clan CGP paused or suspended." }, 200);
     if (operation === "add") {
         const latestWar = await db.query.clanWarHistoryTable.findFirst({
             where: and(
@@ -738,6 +752,9 @@ function getConfiguredModeSummary(
 
 export const PrivateRouter = new Hono<Context>()
     .use(privateMiddleware)
+    .post("/clan_staff", validateParams(staffRequest), async (c) =>
+        c.json({ message: await staffClan(c.req.valid("json")) }),
+    )
     .route("/competitive", competitivePrivateRouter)
     .route("/moderation", ModerationRouter)
     .route("/free_fall_ticket", FreeFallTicketRouter)
@@ -915,9 +932,10 @@ export const PrivateRouter = new Hono<Context>()
 
         return c.json({ message: `Set client theme to ${theme}` }, 200);
     })
-    .post("/set_pause_clan_stats", validateParams(zSetPauseClanStatsBody), (c) => {
+    .post("/set_pause_clan_stats", validateParams(zSetPauseClanStatsBody), async (c) => {
         const { enabled } = c.req.valid("json");
 
+        await setPause(enabled);
         Config.pauseClanStats = enabled;
 
         saveConfig(serverConfigPath, {
@@ -1086,6 +1104,7 @@ export const PrivateRouter = new Hono<Context>()
             await tx.insert(matchDataTable).values(matchData);
             await updateEquippedItemStats(tx, matchData);
             await updateProgressiveOutfits(tx, matchData);
+            await updateClanStats(matchData, tx);
 
             return true;
         });
@@ -1094,9 +1113,6 @@ export const PrivateRouter = new Hono<Context>()
             return c.json({ error: "Match data already saved" }, 400);
         }
         await logPlayerIPs(matchData);
-
-        // Update clan stats for players who are in clans
-        await updateClanStats(matchData);
 
         server.logger.info(`Saved game data for ${matchData[0].gameId}`);
         return c.json({}, 200);
