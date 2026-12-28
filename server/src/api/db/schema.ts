@@ -1172,6 +1172,7 @@ export const clanMembersTable = pgTable(
         index("idx_clan_members_clan").on(table.clanId),
         index("idx_clan_members_user").on(table.userId),
         uniqueIndex("idx_clan_members_unique").on(table.clanId, table.userId),
+        uniqueIndex("clan_one_membership").on(table.userId),
     ],
 );
 

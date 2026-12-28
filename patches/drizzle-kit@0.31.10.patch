@@ -1,0 +1,84 @@
+diff --git a/api.js b/api.js
+index f4ecb91959f62fc938416a0585458c0a710af161..a71586ff60cf44046cab963b6fcbc381f2c666a2 100644
+--- a/api.js
++++ b/api.js
+@@ -23040,9 +23040,10 @@ WHERE
+       const sequencesToReturn = {};
+       const seqWhere = schemaFilters.map((t6) => `schemaname = '${t6}'`).join(" or ");
+       const allSequences = await db.query(
+-        `select schemaname, sequencename, start_value, min_value, max_value, increment_by, cycle, cache_size from pg_sequences as seq${seqWhere === "" ? "" : ` WHERE ${seqWhere}`};`
++        `select schemaname, sequencename, start_value, min_value, max_value, increment_by, cycle, cache_size, (SELECT c.relname FROM pg_depend d JOIN pg_class c ON c.oid = d.refobjid WHERE d.classid = 'pg_class'::regclass AND d.refclassid = 'pg_class'::regclass AND d.objid = format('%I.%I', schemaname, sequencename)::regclass AND d.deptype IN ('a', 'i') LIMIT 1) AS owner_table from pg_sequences as seq${seqWhere === "" ? "" : ` WHERE ${seqWhere}`};`
+       );
+       for (const dbSeq of allSequences) {
++        if (dbSeq.owner_table && !tablesFilter(dbSeq.owner_table)) continue;
+         const schemaName = dbSeq.schemaname;
+         const sequenceName = dbSeq.sequencename;
+         const startValue = stringFromDatabaseIdentityProperty(dbSeq.start_value);
+@@ -23179,7 +23180,10 @@ WHERE
+       JOIN information_schema.constraint_column_usage AS ccu USING (constraint_schema, constraint_name)
+       JOIN information_schema.columns AS c ON c.table_schema = tc.constraint_schema
+         AND tc.table_name = c.table_name AND ccu.column_name = c.column_name
+-      WHERE tc.table_name = '${tableName}' and constraint_schema = '${tableSchema}';`
++      WHERE tc.table_name = '${tableName}' and constraint_schema = '${tableSchema}'
++      ORDER BY constraint_name, (SELECT kcu.ordinal_position FROM information_schema.key_column_usage AS kcu
++        WHERE kcu.constraint_schema = tc.constraint_schema AND kcu.constraint_name = tc.constraint_name
++        AND kcu.table_name = tc.table_name AND kcu.column_name = ccu.column_name);`
+             );
+             const tableChecks = await db.query(`SELECT 
+ 						tc.constraint_name,
+diff --git a/api.mjs b/api.mjs
+index a940272dfb05accf57a472c46c52652ec9ad0080..2047b497714e18d40295a1c08ae2169d28c091d5 100644
+--- a/api.mjs
++++ b/api.mjs
+@@ -23056,9 +23056,10 @@ WHERE
+       const sequencesToReturn = {};
+       const seqWhere = schemaFilters.map((t6) => `schemaname = '${t6}'`).join(" or ");
+       const allSequences = await db.query(
+-        `select schemaname, sequencename, start_value, min_value, max_value, increment_by, cycle, cache_size from pg_sequences as seq${seqWhere === "" ? "" : ` WHERE ${seqWhere}`};`
++        `select schemaname, sequencename, start_value, min_value, max_value, increment_by, cycle, cache_size, (SELECT c.relname FROM pg_depend d JOIN pg_class c ON c.oid = d.refobjid WHERE d.classid = 'pg_class'::regclass AND d.refclassid = 'pg_class'::regclass AND d.objid = format('%I.%I', schemaname, sequencename)::regclass AND d.deptype IN ('a', 'i') LIMIT 1) AS owner_table from pg_sequences as seq${seqWhere === "" ? "" : ` WHERE ${seqWhere}`};`
+       );
+       for (const dbSeq of allSequences) {
++        if (dbSeq.owner_table && !tablesFilter(dbSeq.owner_table)) continue;
+         const schemaName = dbSeq.schemaname;
+         const sequenceName = dbSeq.sequencename;
+         const startValue = stringFromDatabaseIdentityProperty(dbSeq.start_value);
+@@ -23195,7 +23196,10 @@ WHERE
+       JOIN information_schema.constraint_column_usage AS ccu USING (constraint_schema, constraint_name)
+       JOIN information_schema.columns AS c ON c.table_schema = tc.constraint_schema
+         AND tc.table_name = c.table_name AND ccu.column_name = c.column_name
+-      WHERE tc.table_name = '${tableName}' and constraint_schema = '${tableSchema}';`
++      WHERE tc.table_name = '${tableName}' and constraint_schema = '${tableSchema}'
++      ORDER BY constraint_name, (SELECT kcu.ordinal_position FROM information_schema.key_column_usage AS kcu
++        WHERE kcu.constraint_schema = tc.constraint_schema AND kcu.constraint_name = tc.constraint_name
++        AND kcu.table_name = tc.table_name AND kcu.column_name = ccu.column_name);`
+             );
+             const tableChecks = await db.query(`SELECT 
+ 						tc.constraint_name,
+diff --git a/bin.cjs b/bin.cjs
+index 07274ea6f53fd54a129b3d338892feda6e995cff..d71bbeb40c052b860f0ef5e0a7fcd7e88af2b5ce 100644
+--- a/bin.cjs
++++ b/bin.cjs
+@@ -17597,9 +17597,10 @@ WHERE
+       const sequencesToReturn = {};
+       const seqWhere = schemaFilters.map((t4) => `schemaname = '${t4}'`).join(" or ");
+       const allSequences = await db.query(
+-        `select schemaname, sequencename, start_value, min_value, max_value, increment_by, cycle, cache_size from pg_sequences as seq${seqWhere === "" ? "" : ` WHERE ${seqWhere}`};`
++        `select schemaname, sequencename, start_value, min_value, max_value, increment_by, cycle, cache_size, (SELECT c.relname FROM pg_depend d JOIN pg_class c ON c.oid = d.refobjid WHERE d.classid = 'pg_class'::regclass AND d.refclassid = 'pg_class'::regclass AND d.objid = format('%I.%I', schemaname, sequencename)::regclass AND d.deptype IN ('a', 'i') LIMIT 1) AS owner_table from pg_sequences as seq${seqWhere === "" ? "" : ` WHERE ${seqWhere}`};`
+       );
+       for (const dbSeq of allSequences) {
++        if (dbSeq.owner_table && !tablesFilter(dbSeq.owner_table)) continue;
+         const schemaName = dbSeq.schemaname;
+         const sequenceName = dbSeq.sequencename;
+         const startValue = stringFromDatabaseIdentityProperty(dbSeq.start_value);
+@@ -17737,7 +17738,10 @@ WHERE
+       JOIN information_schema.constraint_column_usage AS ccu USING (constraint_schema, constraint_name)
+       JOIN information_schema.columns AS c ON c.table_schema = tc.constraint_schema
+         AND tc.table_name = c.table_name AND ccu.column_name = c.column_name
+-      WHERE tc.table_name = '${tableName}' and constraint_schema = '${tableSchema}';`
++      WHERE tc.table_name = '${tableName}' and constraint_schema = '${tableSchema}'
++      ORDER BY constraint_name, (SELECT kcu.ordinal_position FROM information_schema.key_column_usage AS kcu
++        WHERE kcu.constraint_schema = tc.constraint_schema AND kcu.constraint_name = tc.constraint_name
++        AND kcu.table_name = tc.table_name AND kcu.column_name = ccu.column_name);`
+             );
+             const tableChecks = await db.query(`SELECT 
+ 						tc.constraint_name,

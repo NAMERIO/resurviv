@@ -14,7 +14,7 @@ export interface FeaturedBundleDef {
 }
 
 export const PinnedFeaturedBundles: Record<FeaturedBundleSize, string[]> = {
-    large: ["bundle_gotham", "bundle_naruto", "bundle_christmas2"],
+    large: ["bundle_onepiece", "bundle_naruto", "bundle_christmas2"],
     small: ["bundle_henchman", "bundle_kakashi", "bundle_christmas1"],
 };
 
@@ -534,6 +534,14 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
         size: "large",
         items: ["outfitNaruto", "outfitSakura", "outfitSasuke", "kunai_shadow"],
         price: 3750,
+        durationDays: 7,
+    },
+
+    bundle_onepiece: {
+        name: "One Piece Set",
+        size: "large",
+        items: ["outfitLuffy", "outfitZoro", "outfitNami", "outfitSanji", "outfitAce"],
+        price: 4750,
         durationDays: 7,
     },
 

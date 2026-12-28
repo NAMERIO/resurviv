@@ -276,6 +276,11 @@ const _featuredBundleUnlocks = [
     "outfitSasuke",
     "outfitKakashi",
     "outfitHenchman",
+    "outfitLuffy",
+    "outfitZoro",
+    "outfitNami",
+    "outfitSanji",
+    "outfitAce",
 ];
 const _allowedMeleeSkins = [
     "fists",
