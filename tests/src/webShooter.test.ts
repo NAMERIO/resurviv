@@ -17,7 +17,13 @@ const web = (GameObjectDefs.web_shooter as MeleeDef).webShooter!;
 async function setup(obstacleType?: string, obstacleX = 310) {
     const game = await createGame(TeamMode.Solo, "main");
     const player = game.playerBarn.addTestPlayer({});
-    for (const obstacle of game.map.obstacles) obstacle.collidable = false;
+    for (const obj of [
+        ...game.map.obstacles,
+        ...game.map.buildings,
+        ...game.map.structures,
+    ]) {
+        game.grid.remove(obj);
+    }
     if (obstacleType) {
         game.map.genObstacle(obstacleType, v2.create(obstacleX, 300), 0, 0, 1);
     }

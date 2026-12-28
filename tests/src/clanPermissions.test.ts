@@ -70,7 +70,7 @@ vi.mock("../../server/src/api/db", () => ({
         update: mocks.update,
         delete: mocks.remove,
         insert: mocks.insert,
-        execute: vi.fn(async () => []),
+        execute: vi.fn(async () => ({ rows: [] })),
     },
 }));
 
