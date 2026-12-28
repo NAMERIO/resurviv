@@ -147,6 +147,13 @@ export class GameModeManager {
                 .map((player, idx) => ({ player, rank: idx + 1 }));
         }
 
+        if (this.game.hideAndSeekWinningTeam) {
+            return players.map((player) => ({
+                player,
+                rank: player.arenaTeam === this.game.hideAndSeekWinningTeam ? 1 : 2,
+            }));
+        }
+
         if (this.game.map.amongUsMode && this.game.amongUsWinningRole) {
             const winningRole = this.game.amongUsWinningRole;
             return players
@@ -316,32 +323,34 @@ export class GameModeManager {
                 (p) =>
                     !p.dead &&
                     !p.disconnected &&
+                    !p.spectatorOnly &&
                     isHideAndSeekHider(this.game.miniGame, p.arenaTeam),
             );
             const seekers = this.game.playerBarn.players.filter(
                 (p) =>
-                    !p.dead &&
+                    (!p.dead || p.captureTheFlagRespawnTicker > 0) &&
                     !p.disconnected &&
+                    !p.spectatorOnly &&
                     isHideAndSeekSeeker(this.game.miniGame, p.arenaTeam),
             );
 
-            if (hiders.length === 0 && seekers.length > 0) {
-                for (const player of seekers) {
-                    player.addGameOverMsg(seekers[0].teamId);
-                }
-                return true;
-            }
-
-            if (seekers.length === 0 && hiders.length > 0) {
+            const winner =
+                hiders.length === 0 && seekers.length > 0
+                    ? seekers[0]
+                    : hiders.length > 0 &&
+                        (seekers.length === 0 || this.game.hideAndSeekHidersWon)
+                      ? hiders[0]
+                      : undefined;
+            if (winner) {
+                this.game.hideAndSeekWinningTeam = winner.arenaTeam;
                 for (const player of this.game.playerBarn.players) {
-                    player.addGameOverMsg(hiders[0].teamId);
-                }
-                return true;
-            }
-
-            if (this.game.hideAndSeekHidersWon && hiders.length > 0) {
-                for (const player of this.game.playerBarn.players) {
-                    player.addGameOverMsg(hiders[0].teamId);
+                    if (player.disconnected) continue;
+                    // No delayed conversions after the round ends.
+                    player.captureTheFlagRespawnTicker = 0;
+                    player.addGameOverMsg(winner.teamId, {
+                        gameOver: true,
+                        onlyRecipient: true,
+                    });
                 }
                 return true;
             }
@@ -701,6 +710,11 @@ export class GameModeManager {
         }));
     }
     handlePlayerDeath(player: Player, params: DamageParams): void {
+        if (getHideAndSeekSettings(this.game.miniGame)) {
+            // Hiders cannot be rescued by a downed/revive cycle.
+            player.kill(params);
+            return;
+        }
         if (this.game.deathmatchRoundManager.enabled) {
             player.kill(params);
             return;

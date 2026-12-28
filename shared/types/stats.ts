@@ -67,6 +67,27 @@ export type WeaponHistoryResponse = {
 }[];
 
 //
+// Item Holders
+//
+export const zItemHoldersRequest = z.object({
+    offset: z.coerce.number().int().min(0).max(1_000_000).default(0),
+    count: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export type ItemHoldersRequest = z.infer<typeof zItemHoldersRequest>;
+export type ItemHoldersResponse = {
+    type: string;
+    everyone: boolean;
+    total: number;
+    holders: {
+        slug: string;
+        username: string;
+        count: number;
+        timeAcquired: number;
+    }[];
+};
+
+//
 // Match Data
 //
 export const zMatchDataRequest = z.object({

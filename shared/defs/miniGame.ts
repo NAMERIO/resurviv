@@ -27,6 +27,31 @@ export function isBotDuelMiniGame(miniGame?: string): boolean {
 
 export const DefaultPrivateLobbyMiniGame: PrivateLobbyMiniGame = "pvp";
 
+/** Only standard two-team Deathmatch in Solo, Duo or Squad format. */
+export function privateLobbyShowsMmr(
+    arena: boolean,
+    miniGame: PrivateLobbyMiniGame | undefined,
+    teamCount: number,
+    teamSize: number,
+) {
+    return (
+        arena &&
+        miniGame === "pvp" &&
+        teamCount === 2 &&
+        (teamSize === 1 || teamSize === 2 || teamSize === 4)
+    );
+}
+
+/** Rated team balancing is useful in two-team Duo and Squad Deathmatch. */
+export function privateLobbyAllowsMmrShuffle(
+    arena: boolean,
+    miniGame: PrivateLobbyMiniGame | undefined,
+    teamCount: number,
+    teamSize: number,
+) {
+    return privateLobbyShowsMmr(arena, miniGame, teamCount, teamSize) && teamSize > 1;
+}
+
 export const ArenaTeamIds = [
     "A",
     "B",

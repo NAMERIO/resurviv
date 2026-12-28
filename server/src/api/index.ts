@@ -31,6 +31,7 @@ import { server } from "./apiServer";
 import { deleteExpiredSessions, validateSessionToken } from "./auth";
 import { authMiddleware, rateLimitMiddleware, validateParams } from "./auth/middleware";
 import { startActivity } from "./clanActivity";
+import { startRankedRewards } from "./competitive/worker";
 import type { SessionTableSelect, UsersTableSelect } from "./db/schema";
 import { ClanRouter } from "./routes/clan/ClanRouter";
 import { NewsRouter } from "./routes/NewsRouter";
@@ -381,6 +382,11 @@ const honoServer = serve({
 });
 injectWebSocket(honoServer);
 startBundleRotationLogging();
+if (Config.database.enabled) {
+    startRankedRewards((error) =>
+        server.logger.error("Ranked reward settlement failed", error),
+    );
+}
 
 // run clean up scripts every midnight
 new Cron("0 0 * * *", async () => {

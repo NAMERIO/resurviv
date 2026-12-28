@@ -21,10 +21,11 @@ import {
 // we love enums
 export const enum Command {
     Clan = "clan",
-    WhrAdd = "whr_add",
-    WhrVoid = "whr_void",
-    WhrSeason = "whr_season",
-    WhrLeaderboard = "whr_leaderboard",
+    Mmr = "mmr",
+    MmrHistory = "mmr_history",
+    Ranked = "ranked",
+    RankedLeaderboard = "ranked_leaderboard",
+    RankedSession = "ranked_session",
     BanIp = "ban_ip",
     FindDiscordUserSlug = "find_discord_user_slug",
     BanAccount = "ban_account",

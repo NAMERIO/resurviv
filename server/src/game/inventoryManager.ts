@@ -3,6 +3,7 @@ import { SCOPE_LEVELS, type ScopeDef } from "../../../shared/defs/gameObjects/ge
 import { GameConfig, type InventoryItem } from "../../../shared/gameConfig";
 import { math } from "../../../shared/utils/math";
 import type { Player } from "./objects/player";
+import { isHideAndSeekHider } from "./privateLobbyMiniGames";
 import { throwableList } from "./weaponManager";
 
 const emptyInventory = Object.keys(GameConfig.bagSizes).reduce(
@@ -12,6 +13,15 @@ const emptyInventory = Object.keys(GameConfig.bagSizes).reduce(
     },
     {} as Record<string, number>,
 ) as Record<InventoryItem, number>;
+
+function isHealingItem(item: InventoryItem): boolean {
+    const type = GameObjectDefs[item]?.type;
+    return type === "heal" || type === "boost";
+}
+
+const healingItems = (Object.keys(emptyInventory) as InventoryItem[]).filter(
+    isHealingItem,
+);
 
 function assertAmount(n: number) {
     if (n < 0 || !Number.isFinite(n) || ~~n !== n) {
@@ -50,8 +60,22 @@ export class InventoryManager {
         return this._items[item] > 0;
     }
 
+    private blocksHealingItem(item: InventoryItem): boolean {
+        return (
+            isHealingItem(item) &&
+            isHideAndSeekHider(this.player.game.miniGame, this.player.arenaTeam)
+        );
+    }
+
+    clearHealingItems(): void {
+        for (const item of healingItems) {
+            if (this.get(item) > 0) this.set(item, 0);
+        }
+    }
+
     set(item: InventoryItem, amount: number) {
         assertAmount(amount);
+        if (amount > 0 && this.blocksHealingItem(item)) amount = 0;
 
         if (this._items[item] !== amount) {
             this.player.inventoryDirty = true;
@@ -72,6 +96,7 @@ export class InventoryManager {
             this.player.game.logger.warn(`Invalid item type: ${item}`);
             return 0;
         }
+        if (this.blocksHealingItem(item)) return 0;
         const bagLevel = this.player.getGearLevel(this.player.backpack);
         return this.bagSizes[item][bagLevel];
     }

@@ -53,7 +53,8 @@ export type TeamMenuErrorType =
     | "arena_round_finished"
     | "arena_need_teams"
     | "br_need_players"
-    | "account_required";
+    | "account_required"
+    | "mmr_shuffle_unavailable";
 
 export interface RoomData {
     roomUrl: string;
@@ -65,6 +66,8 @@ export interface RoomData {
     gameModeIdx: number;
     maxPlayers: number;
     captchaEnabled: boolean;
+    /** Server-provided; never accepted as a setting from a client. */
+    mmrShuffleAvailable?: boolean;
     arena: boolean;
     teamsLocked: boolean;
     teamCount: ArenaTeamCount;
@@ -98,6 +101,8 @@ export interface TeamJoinGameMsg {
 export interface TeamMenuPlayer {
     name: string;
     accountSlug?: string;
+    /** Absent when hidden; null means unranked in an eligible Ranked lobby. */
+    lobbyMmr?: number | null;
     playerId: number;
     isLeader: boolean;
     inGame: boolean;
@@ -304,7 +309,7 @@ export type TeamSwapTeamMsg = z.infer<typeof zTeamSwapTeamMsg>;
 
 export const zTeamRosterActionMsg = z.object({
     type: z.literal("rosterAction"),
-    data: z.object({ action: z.enum(["spectateAll", "shuffleTeams"]) }),
+    data: z.object({ action: z.enum(["spectateAll", "shuffleTeams", "mmrShuffle"]) }),
 });
 export type TeamRosterActionMsg = z.infer<typeof zTeamRosterActionMsg>;
 

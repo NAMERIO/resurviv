@@ -4423,6 +4423,27 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
+
+    outfitOrangeMecha: defineOutfitSkin("outfitBase", {
+        name: "Orange Mecha",
+        noDropOnDeath: true,
+
+        rarity: 4,
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-orange-mecha.img",
+            handTint: 0x2d2d2d,
+            handSprite: "player-hands-01.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0x000000,
+            backpackSprite: "player-circle-base-01.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
     outfitCavePaintings: defineOutfitSkin("outfitBase", {
         name: "Cave Paintings",
         noDropOnDeath: true,
@@ -4952,6 +4973,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
     }),
 
+
     outfitJinglyJester: defineOutfitSkin("outfitBase", {
         name: "Jingly Jester",
         noDropOnDeath: true,
@@ -5325,6 +5347,7 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
+
     outfitSzn3: defineOutfitSkin("outfitBase", {
         name: "Season 3 Winner",
         noDropOnDeath: true,
@@ -5348,6 +5371,32 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
+
+    outfitSzn4: defineOutfitSkin("outfitBase", {
+        name: "Season 4 Winner",
+        noDropOnDeath: true,
+        moveEmitter: "szn4Particle",
+        lore: "Season 4 Clan Champions — [EV1L] Clan",
+        rarity: Rarity.Legendary,
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-szn4.img",
+            handTint: 0xCCBBDD,
+            handSprite: "player-hands-szn4.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-szn4.img",
+            frontSpritePos: { x: -2, y: 0 },
+            frontSprite: "player-accessory-szn4.img",
+            aboveHand: true,
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+
     // === Private ===
     outfitPreacher: defineOutfitSkin("outfitBase", {
         name: "Preacher",

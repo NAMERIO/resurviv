@@ -2,6 +2,7 @@ import {
     ApplicationCommandOptionType,
     type ChatInputCommandInteraction,
     type SlashCommandOptionsOnlyBuilder,
+    type SlashCommandSubcommandsOnlyBuilder,
 } from "discord.js";
 import {
     zAddClanWarCgpBody,
@@ -43,15 +44,16 @@ import { coinFlipHistoryHandler } from "./coinflip-history";
 import { gpLeaderboardHandler } from "./gp-leaderboard";
 import { createCommand, createSlashCommand, genericExecute } from "./helpers";
 import { listGameModesHandler } from "./list-game-modes";
+import {
+    mmrHandler,
+    mmrHistoryHandler,
+    rankedHandler,
+    rankedLeaderboardHandler,
+} from "./ranked";
+import { rankedSessionHandler } from "./ranked-session";
 import { searchIpHandler } from "./search-ip";
 import { searchPlayersHandler } from "./search-player";
 import { topRankPlayersHandler } from "./top-rank-players";
-import {
-    whrAddHandler,
-    whrLeaderboardHandler,
-    whrSeasonHandler,
-    whrVoidHandler,
-} from "./whr";
 
 /**
  * for generic commands that only makes an api call and return it's meessage
@@ -661,10 +663,11 @@ const commands = {
         | "gp_leaderboard"
         | "rank_leadrboard"
         | "list_game_modes"
-        | "whr_add"
-        | "whr_void"
-        | "whr_season"
-        | "whr_leaderboard"
+        | "mmr"
+        | "mmr_history"
+        | "ranked"
+        | "ranked_leaderboard"
+        | "ranked_session"
     >,
     ReturnType<typeof createCommand>
 >;
@@ -691,10 +694,11 @@ export const commandHandlers: CommandHandlers = (
     {
         // add non generic commands here
         [Command.Clan]: handleClan,
-        [Command.WhrAdd]: whrAddHandler.execute,
-        [Command.WhrVoid]: whrVoidHandler.execute,
-        [Command.WhrSeason]: whrSeasonHandler.execute,
-        [Command.WhrLeaderboard]: whrLeaderboardHandler.execute,
+        [Command.Mmr]: mmrHandler.execute,
+        [Command.MmrHistory]: mmrHistoryHandler.execute,
+        [Command.Ranked]: rankedHandler.execute,
+        [Command.RankedLeaderboard]: rankedLeaderboardHandler.execute,
+        [Command.RankedSession]: rankedSessionHandler.execute,
         [Command.SearchPlayer]: searchPlayersHandler.execute,
         [Command.SearchIp]: searchIpHandler.execute,
         [Command.CoinFlip]: coinFlipHandler.execute,
@@ -707,22 +711,25 @@ export const commandHandlers: CommandHandlers = (
     } as CommandHandlers,
 );
 
-export const commandsToRegister: (SlashCommandOptionsOnlyBuilder | typeof clanCommand)[] =
-    [
-        clanCommand,
-        ...Object.values(commands).map(createSlashCommand),
-        // add non generic commands here
-        whrAddHandler.command,
-        whrVoidHandler.command,
-        whrSeasonHandler.command,
-        whrLeaderboardHandler.command,
-        searchPlayersHandler.command,
-        searchIpHandler.command,
-        coinFlipHandler.command,
-        coinFlipHistoryHandler.command,
-        blackjackHandler.command,
-        balanceHandler.command,
-        gpLeaderboardHandler.command,
-        topRankPlayersHandler.command,
-        listGameModesHandler.command,
-    ];
+export const commandsToRegister: (
+    | SlashCommandOptionsOnlyBuilder
+    | SlashCommandSubcommandsOnlyBuilder
+)[] = [
+    clanCommand,
+    ...Object.values(commands).map(createSlashCommand),
+    // add non generic commands here
+    mmrHandler.command,
+    mmrHistoryHandler.command,
+    rankedHandler.command,
+    rankedLeaderboardHandler.command,
+    rankedSessionHandler.command,
+    searchPlayersHandler.command,
+    searchIpHandler.command,
+    coinFlipHandler.command,
+    coinFlipHistoryHandler.command,
+    blackjackHandler.command,
+    balanceHandler.command,
+    gpLeaderboardHandler.command,
+    topRankPlayersHandler.command,
+    listGameModesHandler.command,
+];
