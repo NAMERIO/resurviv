@@ -3510,7 +3510,7 @@ export class Application {
                 board.find(".arena-team-b .arena-duel-card").append(
                     $("<div>", {
                         class: "arena-duel-viewers",
-                        text: "Watching (" + watchers.length + ") " + names,
+                        text: `Watching (${watchers.length}) ${names}`,
                         title: names,
                     }),
                 );
