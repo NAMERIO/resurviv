@@ -56,7 +56,7 @@ const ROTATION_ANCHOR_MS = Date.UTC(2026, 0, 1);
 const PREMADE_ROTATION_MS = 7 * DAY_MS;
 const GENERATED_ROTATION_MS = 6 * HOUR_MS;
 
-const GENERATED_PAGES = [1, 2];
+const GENERATED_PAGES = [1, 2, 3];
 
 // A skin cannot appear in the next 3 rotations.
 const ROTATION_COOLDOWN = 3;

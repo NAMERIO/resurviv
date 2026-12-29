@@ -14,7 +14,12 @@ export interface FeaturedBundleDef {
 }
 
 export const PinnedFeaturedBundles: Record<FeaturedBundleSize, string[]> = {
-    large: ["bundle_onepiece", "bundle_naruto", "bundle_christmas2"],
+    large: [
+        "bundle_onepiece",
+        "bundle_batman_catwoman",
+        "bundle_superman_wonderwoman",
+        "bundle_greenlantern_flash",
+    ],
     small: ["bundle_henchman", "bundle_kakashi", "bundle_christmas1"],
 };
 
@@ -541,6 +546,51 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
         name: "One Piece Set",
         size: "large",
         items: ["outfitLuffy", "outfitZoro", "outfitNami", "outfitSanji", "outfitAce"],
+        price: 4750,
+        durationDays: 7,
+    },
+
+    bundle_batman_catwoman: {
+        name: "Batman & Catwoman Set",
+        size: "large",
+        items: [
+            "outfitBatman",
+            "outfitCatwoman",
+            "kunai_bat",
+            "karambit_moonclaw",
+            "emote_unimpressed",
+            "emote_purrfect",
+        ],
+        price: 4750,
+        durationDays: 7,
+    },
+
+    bundle_superman_wonderwoman: {
+        name: "Superman & Wonder Woman Set",
+        size: "large",
+        items: [
+            "outfitSuperman",
+            "outfitWonderWoman",
+            "fist_solar",
+            "katana_sunstar",
+            "emote_heatvision",
+            "emote_starstruck_wonder",
+        ],
+        price: 4750,
+        durationDays: 7,
+    },
+
+    bundle_greenlantern_flash: {
+        name: "Green Lantern & Flash Set",
+        size: "large",
+        items: [
+            "outfitGreenLantern",
+            "outfitFlash",
+            "warhammer_will",
+            "fist_velocity",
+            "emote_charged",
+            "emote_too_fast",
+        ],
         price: 4750,
         durationDays: 7,
     },

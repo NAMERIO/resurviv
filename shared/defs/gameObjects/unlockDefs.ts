@@ -281,6 +281,12 @@ const _featuredBundleUnlocks = [
     "outfitNami",
     "outfitSanji",
     "outfitAce",
+    "outfitBatman",
+    "outfitCatwoman",
+    "outfitWonderWoman",
+    "outfitSuperman",
+    "outfitGreenLantern",
+    "outfitFlash",
 ];
 const _allowedMeleeSkins = [
     "fists",

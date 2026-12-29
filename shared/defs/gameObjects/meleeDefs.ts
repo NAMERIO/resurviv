@@ -3913,6 +3913,98 @@ const SkinDefs: Record<string, MeleeDef> = {
         lootImg: { sprite: "loot-melee-katana-kakashi.img" },
         worldImg: { sprite: "loot-melee-katana-kakashi.img" },
     }),
+    kunai_bat: defineMeleeSkin("bayonet", {
+        name: "Bat Kunai",
+        rarity: Rarity.Epic,
+        lore: "Thrown from the shadows, never seen coming.",
+        noDropOnDeath: true,
+        lootImg: {
+            sprite: "loot-melee-kunai-nightwing.img",
+        },
+        worldImg: {
+            sprite: "loot-melee-kunai-nightwing.img",
+        },
+    }),
+    karambit_moonclaw: defineMeleeSkin("karambit", {
+        name: "Moonclaw",
+        rarity: Rarity.Epic,
+        lore: "A crescent with a taste for diamonds.",
+        noDropOnDeath: true,
+        lootImg: {
+            sprite: "loot-melee-karambit-moonclaw.img",
+        },
+        worldImg: {
+            sprite: "loot-melee-karambit-moonclaw.img",
+            pos: { x: 2, y: -6 },
+            rot: Math.PI,
+            scale: { x: -0.35, y: 0.35 },
+        },
+    }),
+    katana_sunstar: defineMeleeSkin("katana", {
+        name: "Sunstar Sword",
+        rarity: Rarity.Epic,
+        lore: "Forged for a warrior princess.",
+        noDropOnDeath: true,
+        lootImg: {
+            sprite: "loot-melee-katana-sunstar.img",
+        },
+        worldImg: {
+            sprite: "loot-melee-katana-sunstar.img",
+            pos: { x: 0, y: -33 },
+            rot: 4.57,
+            scale: { x: 0.55, y: 0.55 },
+        },
+    }),
+    warhammer_will: defineMeleeSkin("stonehammer", {
+        name: "Will Hammer",
+        rarity: Rarity.Epic,
+        lore: "If you can imagine it, you can swing it.",
+        noDropOnDeath: true,
+        damage: 28,
+        lootImg: {
+            sprite: "loot-melee-warhammer-will.img",
+        },
+        worldImg: {
+            sprite: "loot-melee-warhammer-will.img",
+            pos: { x: 0, y: -16 },
+            rot: 2.77,
+            scale: { x: 0.5, y: 0.5 },
+        },
+    }),
+    fist_solar: defineMeleeSkin("fists", {
+        name: "Solar Knuckles",
+        rarity: Rarity.Epic,
+        lore: "Powered by a yellow sun.",
+        noPotatoSwap: true,
+        noDropOnDeath: true,
+        lootImg: {
+            sprite: "loot-melee-knuckles-solar.img",
+            scale: 0.3,
+            rad: 25,
+            tint: 0xffffff,
+        },
+        handSprites: {
+            spriteL: "player-fists-solar.img",
+            spriteR: "player-fists-solar.img",
+        },
+    }),
+    fist_velocity: defineMeleeSkin("fists", {
+        name: "Velocity Knuckles",
+        rarity: Rarity.Epic,
+        lore: "The second punch lands first.",
+        noPotatoSwap: true,
+        noDropOnDeath: true,
+        lootImg: {
+            sprite: "loot-melee-knuckles-velocity.img",
+            scale: 0.3,
+            rad: 25,
+            tint: 0xffffff,
+        },
+        handSprites: {
+            spriteL: "player-fists-velocity.img",
+            spriteR: "player-fists-velocity.img",
+        },
+    }),
     spade_assault: defineMeleeSkin("spade", {
         name: "Trench Spade",
         noPotatoSwap: false,
