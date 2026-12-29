@@ -1156,6 +1156,18 @@ export class Player implements AbstractObject {
         return surface;
     }
 
+    getDeflectArea() {
+        const meleeDef = GameObjectDefs[this.m_netData.m_activeWeapon] as MeleeDef;
+        if (!meleeDef?.deflect) return null;
+        if (this.anim.type !== Anim.Melee) return null;
+        if (this.anim.ticker > meleeDef.deflect.window) return null;
+        const offset = v2.rotate(
+            meleeDef.deflect.offset,
+            Math.atan2(this.m_dir.y, this.m_dir.x),
+        );
+        return collider.createCircle(v2.add(this.m_pos, offset), meleeDef.deflect.rad);
+    }
+
     // Check if player has an active laser sword
     m_hasActiveLasrSwrd() {
         return (

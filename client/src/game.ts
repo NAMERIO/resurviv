@@ -7,6 +7,7 @@ import {
     type AmongUsTaskId,
 } from "../../shared/defs/amongUsTaskDefs";
 import { GameObjectDefs } from "../../shared/defs/gameObjectDefs";
+import { DefaultStreakType } from "../../shared/defs/gameObjects/damageStreakDefs";
 import type { OutfitDef } from "../../shared/defs/gameObjects/outfitDefs";
 import { RoleDefs } from "../../shared/defs/gameObjects/roleDefs";
 import { MapObjectDefs } from "../../shared/defs/mapObjectDefs";
@@ -414,7 +415,7 @@ export class Game {
                               ),
                         streak: battleRoyaleMode
                             ? ""
-                            : playerLoadout.streak || "streak_rapid_fire",
+                            : playerLoadout.streak || DefaultStreakType,
                     };
 
                     this.m_sendMessage(net.MsgType.Join, joinMessage, 8192);

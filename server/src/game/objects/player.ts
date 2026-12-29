@@ -64,6 +64,7 @@ import {
 } from "../../../../shared/net/updateMsg";
 import { type Circle, coldet } from "../../../../shared/utils/coldet";
 import { collider } from "../../../../shared/utils/collider";
+import { collisionHelpers } from "../../../../shared/utils/collisionHelpers";
 import type { Loadout } from "../../../../shared/utils/loadout";
 import { math } from "../../../../shared/utils/math";
 import { assert, util } from "../../../../shared/utils/util";
@@ -2392,6 +2393,7 @@ export class Player extends BaseGameObject {
         if (streakDef.rewardType === "perk") {
             this.addPerk(streakDef.rewardItem, false);
             this.playerStatusDirty = true;
+            this.bloodlustStacks = 1;
             if (streakDef.rewardItem === "streak_vanish_effect") {
                 this.game.smokeBarn.addEmitter(v2.copy(this.pos), this.layer);
             }
@@ -2412,6 +2414,9 @@ export class Player extends BaseGameObject {
         } else if (streakDef.rewardType === "dash") {
             this.dashTimeLeft = streakDef.duration;
             this.dashSpeed = (streakDef.dashDistance ?? 12) / streakDef.duration;
+            this.dashHitIds = new Set();
+            this.dashBoostTicker =
+                streakDef.duration + (streakDef.dashBoostDuration ?? 0);
             this.giveHaste(GameConfig.HasteType.Dash, streakDef.duration);
             const dashMovement =
                 this.touchMoveActive && this.touchMoveLen > 0
@@ -2438,7 +2443,7 @@ export class Player extends BaseGameObject {
     }
 
     stripPlayer(): void {
-        if (!(this.helmet === "helmet03")) {
+        if (this.helmet && this.helmet !== "helmet03") {
             this.dropArmor(this.helmet);
         } else {
             this.helmet = "";
@@ -2473,6 +2478,7 @@ export class Player extends BaseGameObject {
                     this.restoreStreakWeapons();
                 }
 
+                this.weaponManager.loadingBlasterCharge = 0;
                 this.streakGunSlot = -1;
             } else if (streakDef.rewardType === "role") {
                 this.stripPlayer();
@@ -2496,6 +2502,85 @@ export class Player extends BaseGameObject {
         this.streakCooldownTimer = streakDef?.cooldown ?? 0;
         this.streakDirty = true;
         this.setDirty();
+    }
+
+    isStreakGun(weaponDef: GunDef): boolean {
+        if (!this.streakActive || this.streakGunSlot < 0) return false;
+        const streakDef = DamageStreakDefs[this.chosenStreakType];
+        return GameObjectDefs[streakDef.rewardItem] === weaponDef;
+    }
+
+    getBloodlustReloadSpeed(): number {
+        if (!this.hasPerk("streak_bloodlust_effect")) return 1;
+        return (
+            1 +
+            DamageStreakProperties.streak_bloodlust_effect.reloadSpeedPerStack *
+                this.bloodlustStacks
+        );
+    }
+
+    addBloodlustKill(): void {
+        if (!this.hasPerk("streak_bloodlust_effect")) return;
+        const props = DamageStreakProperties.streak_bloodlust_effect;
+        this.bloodlustStacks++;
+        this.streakActiveTimer = math.min(
+            this.streakActiveTimer + props.killDuration,
+            props.maxDuration,
+        );
+        this.streakDirty = true;
+    }
+
+    damageDashHits(): void {
+        if (!this.dashHitIds) return;
+        const damage = DamageStreakDefs.streak_dash.dashDamage ?? 0;
+        for (const player of [...this.game.playerBarn.livingPlayers]) {
+            if (player === this || player.dead || player.teamId === this.teamId) continue;
+            if (this.dashHitIds.has(player.__id)) continue;
+            if (!util.sameLayer(player.layer, this.layer)) continue;
+
+            const rad = this.rad + player.rad;
+            const hit =
+                v2.distance(this.pos, player.pos) <= rad ||
+                coldet.intersectSegmentCircle(this.posOld, this.pos, player.pos, rad);
+            if (!hit) continue;
+
+            const path = v2.sub(this.pos, this.posOld);
+            const pathLenSqr = v2.lengthSqr(path);
+            const t =
+                pathLenSqr > 0
+                    ? math.clamp(
+                          v2.dot(v2.sub(player.pos, this.posOld), path) / pathLenSqr,
+                          0,
+                          1,
+                      )
+                    : 0;
+            const contact = v2.add(this.posOld, v2.mul(path, t));
+            const toPlayer = v2.sub(player.pos, contact);
+            const dist = v2.length(toPlayer);
+            const dir = v2.normalizeSafe(toPlayer, this.dashDir);
+            const obstacles = this.game.grid
+                .intersectLineSegment(contact, player.pos)
+                .filter((obj): obj is Obstacle => obj.__type === ObjectType.Obstacle);
+            const openDist = collisionHelpers.intersectSegmentDist(
+                obstacles,
+                contact,
+                dir,
+                dist,
+                GameConfig.player.meleeHeight,
+                this.layer,
+                false,
+            );
+            if (!math.eqAbs(openDist, dist)) continue;
+
+            this.dashHitIds.add(player.__id);
+            player.damage({
+                amount: damage,
+                gameSourceType: "streak_dash",
+                damageType: GameConfig.DamageType.Player,
+                source: this,
+                dir,
+            });
+        }
     }
 
     breakVanish(): void {
@@ -2538,6 +2623,12 @@ export class Player extends BaseGameObject {
         return !obstacle.isWall && !obstacle.isWindow && !obstacle.isDoor;
     }
 
+    canPhaseThrough(obstacle: Obstacle): boolean {
+        if (this.vehicle) return false;
+        if (this.hasPerk("streak_vanish_effect") && this.layer === 0) return true;
+        return this.hasPerk("streak_specter_effect") && this.specterCanPhase(obstacle);
+    }
+
     isPhasingThroughSolid(objs: GameObject[], rad: number): boolean {
         for (const obj of objs) {
             if (obj.__type !== ObjectType.Obstacle) continue;
@@ -2563,6 +2654,8 @@ export class Player extends BaseGameObject {
             }
         }
 
+        this.dashBoostTicker = math.max(0, this.dashBoostTicker - dt);
+
         if (this.streakActive) {
             this.streakActiveTimer -= dt;
             this.streakDirty = true;
@@ -2575,6 +2668,12 @@ export class Player extends BaseGameObject {
             ) {
                 this.health +=
                     DamageStreakProperties.streak_juggernaut_effect.healthRegen * dt;
+            }
+            if (this.hasPerk("streak_bloodlust_effect")) {
+                this.health +=
+                    DamageStreakProperties.streak_bloodlust_effect.healthRegenPerStack *
+                    this.bloodlustStacks *
+                    dt;
             }
 
             if (this.streakActiveTimer <= 0) {
@@ -2839,6 +2938,8 @@ export class Player extends BaseGameObject {
         this.streakActive = false;
         this.dashSpeed = 0;
         this.dashTimeLeft = 0;
+        this.dashBoostTicker = 0;
+        this.dashHitIds = null;
         this.webAnchor = null;
         this.streakDirty = true;
         this.weaponManager.setCurWeapIndex(GameConfig.WeaponSlot.Melee);
@@ -2921,6 +3022,7 @@ export class Player extends BaseGameObject {
         );
         killCreditSource.killedIds.push(this.matchDataId);
         killCreditSource.kills++;
+        killCreditSource.addBloodlustKill();
         killCreditSource.trackWeaponKill(params.gameSourceType);
         killCreditSource.questManager.trackEvent("kill", {
             weaponType: params.gameSourceType ?? "",
@@ -3477,6 +3579,8 @@ export class Player extends BaseGameObject {
         this.streakActive = false;
         this.dashSpeed = 0;
         this.dashTimeLeft = 0;
+        this.dashBoostTicker = 0;
+        this.dashHitIds = null;
         this.webAnchor = null;
         this.streakDirty = true;
 
@@ -3543,6 +3647,18 @@ export class Player extends BaseGameObject {
             this.wearingPan ||
             (this.activeWeapon == "pan" && this.animType !== GameConfig.Anim.Melee)
         );
+    }
+
+    getDeflectArea(): Circle | null {
+        const meleeDef = GameObjectDefs[this.activeWeapon] as MeleeDef | undefined;
+        if (!meleeDef?.deflect || this.animType !== GameConfig.Anim.Melee) return null;
+        const swingTime = meleeDef.attack.cooldownTime - this._animTicker;
+        if (swingTime > meleeDef.deflect.window) return null;
+        const offset = v2.rotate(
+            meleeDef.deflect.offset,
+            Math.atan2(this.dir.y, this.dir.x),
+        );
+        return collider.createCircle(v2.add(this.pos, offset), meleeDef.deflect.rad);
     }
 
     getLasrSwrdReflectArea() {
@@ -3640,7 +3756,7 @@ export class Player extends BaseGameObject {
         secondary: "mosin",
         boost: "boost_basic",
         death_effect: "death_basic",
-        streak: "streak_rapid_fire",
+        streak: DefaultStreakType,
         perk: "quick_reload",
         gun_skins: ["", ""] as string[],
         emotes: [...GameConfig.defaultEmoteLoadout],
@@ -3668,6 +3784,9 @@ export class Player extends BaseGameObject {
     camperCooldown = 0;
     dashSpeed = 0;
     dashTimeLeft = 0;
+    dashBoostTicker = 0;
+    dashHitIds: Set<number> | null = null;
+    bloodlustStacks = 0;
     dashDir = v2.create(1, 0);
     webAnchor: Vec2 | null = null;
     webAnchorTicker = 0;
@@ -3784,6 +3903,7 @@ export class Player extends BaseGameObject {
         this.webAnchor = anchor;
         if (pullDist > 0.5) {
             this.dashDir = v2.copy(dir);
+            this.dashHitIds = null;
             this.dashSpeed = pullSpeed;
             this.dashTimeLeft = pullDist / pullSpeed;
             this.webAnchorTicker = this.dashTimeLeft;
@@ -4757,7 +4877,7 @@ export class Player extends BaseGameObject {
                     if (!util.sameLayer(obj.layer, this.layer)) continue;
                     if (obj.isTree && hasTreeClimbing) continue;
                     if (obj.isSkin) continue;
-                    if (specterPhasing && this.specterCanPhase(obj)) continue;
+                    if (this.canPhaseThrough(obj)) continue;
 
                     collision = this.vehicle
                         ? collider.intersect(obj.collider, this.vehicle.collider)
@@ -4872,6 +4992,13 @@ export class Player extends BaseGameObject {
             }
         }
 
+        if (isDashing) {
+            this.damageDashHits();
+        }
+        if (this.dashTimeLeft <= 0) {
+            this.dashHitIds = null;
+        }
+
         if (
             specterPhasing &&
             this.actionType !== GameConfig.Action.Revive &&
@@ -4891,7 +5018,7 @@ export class Player extends BaseGameObject {
                     obj.dead ||
                     !obj.collidable ||
                     !util.sameLayer(obj.layer, this.layer) ||
-                    (specterPhasing && this.specterCanPhase(obj))
+                    this.canPhaseThrough(obj)
                 ) {
                     continue;
                 }
@@ -6069,6 +6196,10 @@ export class Player extends BaseGameObject {
         if (this.infectedEffect) {
             finalDamage *= 1.2;
         }
+        if (this.hasPerk("streak_invigorated_effect")) {
+            finalDamage *=
+                DamageStreakProperties.streak_invigorated_effect.damageTakenMult;
+        }
         if (
             params.isExplosion &&
             params.gameSourceType === "mine" &&
@@ -6490,6 +6621,7 @@ export class Player extends BaseGameObject {
             if (killCreditSource !== this && killCreditSource.teamId !== this.teamId) {
                 killCreditSource.killedIds.push(this.matchDataId);
                 killCreditSource.kills++;
+                killCreditSource.addBloodlustKill();
                 if (
                     this.game.botDuel &&
                     killCreditSource.practiceBot &&
@@ -9223,6 +9355,7 @@ export class Player extends BaseGameObject {
             this.debug.noClip ||
             this.hideAndSeekHunterReleaseLocked ||
             this.hasPerk("streak_specter_effect") ||
+            this.hasPerk("streak_vanish_effect") ||
             game.playerBarn.isAmongUsMeetingLocked ||
             (game.arenaPrivate && (game.arenaStartLockTimer > 0 || game.roundFrozen))
         ) {
@@ -9306,8 +9439,9 @@ export class Player extends BaseGameObject {
         if (mode === PredictionFireMode.None) return null;
 
         let fireCooldown = itemDef.fireDelay;
-        if (this.hasPerk("streak_rapid_fire_effect")) {
-            fireCooldown *= DamageStreakProperties.streak_rapid_fire_effect.fireDelayMult;
+        if (this.hasPerk("streak_invigorated_effect")) {
+            fireCooldown *=
+                DamageStreakProperties.streak_invigorated_effect.fireDelayMult;
         }
 
         return {
@@ -9360,11 +9494,15 @@ export class Player extends BaseGameObject {
             | GunDef
             | MeleeDef
             | ThrowableDef;
+        const invigorated =
+            weaponDef.type === "gun" && this.hasPerk("streak_invigorated_effect");
+        if (invigorated) shotSlowdown = false;
         if (this.weaponManager.meleeAttacks.length == 0) {
             let equipSpeed = weaponDef.speed.equip;
             if (this.hasPerk("small_arms") && weaponDef.type == "gun") {
                 equipSpeed = 1;
             }
+            if (invigorated) equipSpeed = math.max(equipSpeed, 1);
 
             speed += equipSpeed;
         }
@@ -9425,6 +9563,17 @@ export class Player extends BaseGameObject {
 
         if (this.hasPerk("streak_specter_effect")) {
             speed *= DamageStreakProperties.streak_specter_effect.speedMult;
+        }
+
+        if (this.hasPerk("streak_bloodlust_effect")) {
+            speed *=
+                1 +
+                DamageStreakProperties.streak_bloodlust_effect.moveSpeedPerStack *
+                    this.bloodlustStacks;
+        }
+
+        if (this.dashBoostTicker > 0) {
+            speed *= DamageStreakProperties.streak_dash_boost.speedMult;
         }
 
         if (this.hasPerk("streak_vanish_effect")) {

@@ -34,14 +34,14 @@ const _allowedDeathEffects = [
     // "death_maple_leaves",
 ];
 const _allowedStreaks = [
-    "streak_rapid_fire",
+    "streak_invigorated",
     "streak_heavy_hitter",
     "streak_juggernaut",
     "streak_dash",
     "streak_samurai",
     "streak_specter",
     "streak_vanish",
-    "streak_shaped_glass",
+    "streak_bloodlust",
 ];
 // const _allowedGunSkins = [
 //     "mosin_gilded",

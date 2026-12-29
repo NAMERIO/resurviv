@@ -303,7 +303,7 @@ class Bot {
             heal: "heal_basic",
             boost: "boost_basic",
             perk: "quick_reload",
-            streak: "streak_rapid_fire",
+            streak: "streak_invigorated",
             emotes: this.emotes,
             primary: "spas12",
             secondary: "mosin",

@@ -393,6 +393,21 @@ export class BulletBarn {
                                 };
                             }
                         }
+                        const deflectArea = player.getDeflectArea();
+                        if (deflectArea) {
+                            const intersection = coldet.intersectSegmentCircle(
+                                posOld,
+                                b.pos,
+                                deflectArea.pos,
+                                deflectArea.rad,
+                            );
+                            if (intersection) {
+                                panCollision = {
+                                    point: intersection.point,
+                                    normal: v2.neg(b.dir),
+                                };
+                            }
+                        }
                         if (player.m_hasActiveLasrSwrd()) {
                             const p = player;
                             const area = p.m_getLasrSwrdReflectArea();

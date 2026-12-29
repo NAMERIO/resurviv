@@ -84,6 +84,11 @@ export interface MeleeDef {
         offset: Vec2;
         rad: number;
     };
+    deflect?: {
+        window: number;
+        offset: Vec2;
+        rad: number;
+    };
     handSprites?: {
         spriteL: string;
         spriteR: string;
@@ -4076,6 +4081,11 @@ const SkinDefs: Record<string, MeleeDef> = {
         lootImg: { sprite: "loot-melee-katana-samurai.img" },
         worldImg: {
             sprite: "loot-melee-katana-samurai.img",
+        },
+        deflect: {
+            window: 0.15,
+            offset: { x: 1.75, y: 0 },
+            rad: 2,
         },
     }),
     scythe_reaper: defineMeleeSkin("naginata", {

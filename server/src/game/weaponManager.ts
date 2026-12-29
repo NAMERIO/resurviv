@@ -199,6 +199,11 @@ export class WeaponManager {
                 );
             }
 
+            if (swappingToGun && this.player.hasPerk("streak_invigorated_effect")) {
+                effectiveSwitchDelay *=
+                    DamageStreakProperties.streak_invigorated_effect.switchDelayMult;
+            }
+
             nextWeapon.cooldown = effectiveSwitchDelay;
         }
 
@@ -699,8 +704,9 @@ export class WeaponManager {
 
     isInfinite(weaponDef: GunDef): boolean {
         return (
-            !weaponDef.ignoreEndlessAmmo &&
-            (weaponDef.ammoInfinite || this.player.hasPerk("endless_ammo"))
+            (!weaponDef.ignoreEndlessAmmo &&
+                (weaponDef.ammoInfinite || this.player.hasPerk("endless_ammo"))) ||
+            this.player.isStreakGun(weaponDef)
         );
     }
 
@@ -783,6 +789,8 @@ export class WeaponManager {
                 duration = duration * mult;
             }
         }
+
+        duration /= this.player.getBloodlustReloadSpeed();
 
         this.player.doAction(this.activeWeapon, action, duration);
         if (weaponDef.fireMode === "blaster") {
@@ -1040,9 +1048,9 @@ export class WeaponManager {
             weapon.cooldown = shootFast ? 0 : itemDef.fireDelay;
             weapon.recoilTime = itemDef.recoilTime;
 
-            if (!shootFast && this.player.hasPerk("streak_rapid_fire_effect")) {
+            if (!shootFast && this.player.hasPerk("streak_invigorated_effect")) {
                 weapon.cooldown *=
-                    DamageStreakProperties.streak_rapid_fire_effect.fireDelayMult;
+                    DamageStreakProperties.streak_invigorated_effect.fireDelayMult;
             }
 
             this.player.shotSlowdownTimer = itemDef.fireDelay;
@@ -1079,9 +1087,9 @@ export class WeaponManager {
         weapon.cooldown = shootFast ? 0 : itemDef.fireDelay;
         weapon.recoilTime = itemDef.recoilTime;
 
-        if (!shootFast && this.player.hasPerk("streak_rapid_fire_effect")) {
+        if (!shootFast && this.player.hasPerk("streak_invigorated_effect")) {
             weapon.cooldown *=
-                DamageStreakProperties.streak_rapid_fire_effect.fireDelayMult;
+                DamageStreakProperties.streak_invigorated_effect.fireDelayMult;
         }
 
         // Check firing location

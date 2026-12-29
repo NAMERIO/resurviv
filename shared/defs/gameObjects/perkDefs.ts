@@ -948,12 +948,12 @@ export const PerkDefs: Record<string, PerkDef> = {
             pickup: "perk_pickup_01",
         },
     },
-    streak_rapid_fire_effect: {
-        name: "Rapid Fire",
+    streak_invigorated_effect: {
+        name: "Invigorated",
         type: "perk",
-        lore: "Greatly increased fire rate for a limited time!",
+        lore: "Shoot and quick switch twice as fast with no gun slowdown, but take 50% more damage.",
         lootImg: {
-            sprite: "loot-perk-firepower.img",
+            sprite: "loot-perk-rapid-bullet.img",
             tint: 0xffffff,
             border: "loot-circle-outer-03.img",
             borderTint: 0xff4400,
@@ -963,10 +963,25 @@ export const PerkDefs: Record<string, PerkDef> = {
             pickup: "perk_pickup_01",
         },
     },
+    streak_bloodlust_effect: {
+        name: "Bloodlust",
+        type: "perk",
+        lore: "Faster movement and reloading with health regen. Kills stack the effects.",
+        lootImg: {
+            sprite: "loot-perk-takedown.img",
+            tint: 0xffffff,
+            border: "loot-circle-outer-03.img",
+            borderTint: 0xcc0022,
+            scale: 0.275,
+        },
+        sound: {
+            pickup: "perk_pickup_01",
+        },
+    },
     streak_juggernaut_effect: {
         name: "Juggernaut",
         type: "perk",
-        lore: "Massive damage reduction and health regen for a limited time!",
+        lore: "Take 30% less damage and regenerate health for a limited time!",
         lootImg: {
             sprite: "loot-perk-steelskin.img",
             tint: 0xffffff,
@@ -1086,7 +1101,7 @@ export const PerkDefs: Record<string, PerkDef> = {
     streak_vanish_effect: {
         name: "Vanish",
         type: "perk",
-        lore: "Invisible and faster until the effect ends or you shoot.",
+        lore: "Invisible, faster and able to move through walls above ground until the effect ends or you shoot.",
         lootImg: {
             sprite: "loot-perk-vanish.img",
             tint: 0xffffff,

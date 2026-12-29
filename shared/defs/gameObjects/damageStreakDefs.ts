@@ -6,6 +6,8 @@ export interface DamageStreakDef {
     readonly rewardItem: string;
     readonly duration: number;
     readonly dashDistance?: number;
+    readonly dashDamage?: number;
+    readonly dashBoostDuration?: number;
     readonly damageRequirement?: number;
     readonly cooldown?: number;
     readonly lootImg: {
@@ -32,12 +34,12 @@ export const StreakThresholds = {
 };
 
 export const DamageStreakDefs: Record<string, DamageStreakDef> = {
-    streak_rapid_fire: {
+    streak_invigorated: {
         type: "streak",
-        name: "Rapid Fire",
-        lore: "Increased fire rate for 10 seconds!",
+        name: "Invigorated",
+        lore: "Shoot and quick switch twice as fast with no gun slowdown for 10 seconds, but take 50% more damage.",
         rewardType: "perk",
-        rewardItem: "streak_rapid_fire_effect",
+        rewardItem: "streak_invigorated_effect",
         duration: 10,
         lootImg: {
             sprite: "loot-perk-rapid-bullet.img",
@@ -51,12 +53,12 @@ export const DamageStreakDefs: Record<string, DamageStreakDef> = {
     streak_heavy_hitter: {
         type: "streak",
         name: "Heavy Hitter",
-        lore: "Obtain an AWM-S for 10 seconds!",
+        lore: "Obtain a Rainbow Blaster for 10 seconds!",
         rewardType: "gun",
-        rewardItem: "awc",
+        rewardItem: "rainbow_blaster",
         duration: 10,
         lootImg: {
-            sprite: "loot-weapon-awc.img",
+            sprite: "loot-weapon-rainbow-blaster.img",
             tint: 0xffffff,
             border: "loot-circle-outer-03.img",
             borderTint: 0xffaa00,
@@ -67,7 +69,7 @@ export const DamageStreakDefs: Record<string, DamageStreakDef> = {
     streak_juggernaut: {
         type: "streak",
         name: "Juggernaut",
-        lore: "Damage reduction + health regen for 10 seconds!",
+        lore: "Take 30% less damage and regenerate 5 health per second for 10 seconds!",
         rewardType: "perk",
         rewardItem: "streak_juggernaut_effect",
         duration: 10,
@@ -83,11 +85,14 @@ export const DamageStreakDefs: Record<string, DamageStreakDef> = {
     streak_dash: {
         type: "streak",
         name: "Dash",
-        lore: "Dash in your movement direction, or forward while standing still!",
+        lore: "Dash in your movement direction, or forward while standing still. Deals 50 damage to players you hit, then gives +15% speed for 3 seconds.",
         rewardType: "dash",
         rewardItem: "",
         duration: 0.3,
         dashDistance: 14,
+        dashDamage: 50,
+        dashBoostDuration: 3,
+        damageRequirement: 225,
         lootImg: {
             sprite: "loot-perk-dash.img",
             tint: 0xffffff,
@@ -117,11 +122,11 @@ export const DamageStreakDefs: Record<string, DamageStreakDef> = {
     streak_vanish: {
         type: "streak",
         name: "Vanish",
-        lore: "Pop smoke and go invisible with +20% speed for 1.5 seconds, or until you shoot.",
+        lore: "Pop smoke, go invisible and move through walls with +20% speed for 1.5 seconds, or until you shoot. Can't pass through walls underground.",
         rewardType: "perk",
         rewardItem: "streak_vanish_effect",
         duration: 1.5,
-        damageRequirement: 200,
+        damageRequirement: 225,
         cooldown: 5,
         lootImg: {
             sprite: "loot-perk-vanish.img",
@@ -135,7 +140,7 @@ export const DamageStreakDefs: Record<string, DamageStreakDef> = {
     streak_samurai: {
         type: "streak",
         name: "Samurai",
-        lore: "Gain windwalk, melee runner, juggernaut, but become confined to a katana. Immune to snow.",
+        lore: "Gain windwalk, melee runner, juggernaut, but become confined to a katana. Swing just before a bullet lands to send it back. Immune to snow.",
         rewardType: "role",
         rewardItem: "samurai",
         duration: 10,
@@ -148,33 +153,46 @@ export const DamageStreakDefs: Record<string, DamageStreakDef> = {
         },
         sound: { activate: "perk_pickup_01" },
     },
-    streak_shaped_glass: {
+    streak_bloodlust: {
         type: "streak",
-        name: "Shaped Glass",
-        lore: "Deal 100% more base damage, but have only 20% of your maximum health.",
+        name: "Bloodlust",
+        lore: "+7.5% movement and reload speed and 4 health per second for 10 seconds. Each kill stacks the effects and adds 3 seconds.",
         rewardType: "perk",
-        rewardItem: "shaped_glass",
+        rewardItem: "streak_bloodlust_effect",
         duration: 10,
+        damageRequirement: 400,
         lootImg: {
-            sprite: "loot-perk-shaped-glass.img",
+            sprite: "loot-perk-takedown.img",
             tint: 0xffffff,
             border: "loot-circle-outer-03.img",
-            borderTint: 0x87ceeb,
+            borderTint: 0xcc0022,
             scale: 0.275,
         },
         sound: { activate: "perk_pickup_01" },
     },
 };
 
-export const DefaultStreakType = "streak_rapid_fire";
+export const DefaultStreakType = "streak_invigorated";
 
 export const DamageStreakProperties = {
-    streak_rapid_fire_effect: {
+    streak_invigorated_effect: {
         fireDelayMult: 0.5,
+        switchDelayMult: 0.5,
+        damageTakenMult: 1.5,
+    },
+    streak_bloodlust_effect: {
+        moveSpeedPerStack: 0.075,
+        reloadSpeedPerStack: 0.075,
+        healthRegenPerStack: 4,
+        killDuration: 3,
+        maxDuration: 60,
+    },
+    streak_dash_boost: {
+        speedMult: 1.15,
     },
     streak_juggernaut_effect: {
-        damageReduction: 0.5,
-        healthRegen: 3,
+        damageReduction: 0.3,
+        healthRegen: 5,
     },
     streak_specter_effect: {
         speedMult: 1.15,

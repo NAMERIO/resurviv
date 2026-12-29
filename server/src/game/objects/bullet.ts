@@ -37,6 +37,7 @@ interface BulletCollision {
     player?: Player;
     layer?: number;
     propSkin?: boolean;
+    deflector?: Player;
 }
 
 export interface BulletParams {
@@ -549,7 +550,11 @@ export class Bullet {
                 }
 
                 const propDisguise = obj.propDisguise;
-                let panCollision = null;
+                let panCollision: {
+                    point: Vec2;
+                    normal: Vec2;
+                    deflector?: Player;
+                } | null = null;
                 let lasrCollision: { point: Vec2; normal: Vec2 } | null = null;
                 if (!propDisguise && obj.hasActivePan()) {
                     const p = obj;
@@ -590,6 +595,22 @@ export class Bullet {
                                 v2.mul(v2.neg(this.dir), 0.2),
                             ),
                             normal: normal,
+                        };
+                    }
+                }
+                const deflectArea = propDisguise ? null : obj.getDeflectArea();
+                if (deflectArea) {
+                    const intersection = coldet.intersectSegmentCircle(
+                        posOld,
+                        this.pos,
+                        deflectArea.pos,
+                        deflectArea.rad,
+                    );
+                    if (intersection) {
+                        panCollision = {
+                            point: intersection.point,
+                            normal: v2.neg(this.dir),
+                            deflector: obj,
                         };
                     }
                 }
@@ -661,6 +682,8 @@ export class Bullet {
                 } else if (panCollision) {
                     collisions.push({
                         type: "pan",
+                        obj: panCollision.deflector,
+                        deflector: panCollision.deflector,
                         point: panCollision.point,
                         normal: panCollision.normal,
                         layer: obj.layer,
@@ -795,7 +818,12 @@ export class Bullet {
                 }
             } else if (col.type == "pan") {
                 hit = col.collidable;
-                this.reflect(col.point, col.normal, col.obj?.__id ?? 0);
+                this.reflect(
+                    col.point,
+                    col.normal,
+                    col.obj?.__id ?? 0,
+                    col.deflector?.__id,
+                );
             } else if (col.type == "lasr_swrd") {
                 hit = col.collidable;
                 this.reflect(col.point, col.normal, col.obj?.__id ?? 0);
@@ -808,7 +836,7 @@ export class Bullet {
         }
     }
 
-    reflect(pos: Vec2, normal: Vec2, objId: number) {
+    reflect(pos: Vec2, normal: Vec2, objId: number, playerId = this.playerId) {
         if (!this.canReflect) return;
         if (this.reflectCount >= GameConfig.bullet.maxReflect) return;
         if (this.reflected) return;
@@ -838,7 +866,7 @@ export class Bullet {
             shotFx: false,
             reflectCount: this.reflectCount + 1,
             reflectObjId: objId,
-            playerId: this.playerId,
+            playerId,
             damageType: this.damageType,
             shotAlt: this.shotAlt,
             splinter: this.splinter,
