@@ -15,6 +15,7 @@ import {
     CaptureTheFlagFlagStatus,
     type CaptureTheFlagMsg,
 } from "../../../shared/net/captureTheFlagMsg";
+import type { ColorTilesMsg } from "../../../shared/net/colorTilesMsg";
 import type { DeathmatchRoundMsg } from "../../../shared/net/deathmatchRoundMsg";
 import type { LeaderboardMsg } from "../../../shared/net/leaderboardMsg";
 import {
@@ -145,6 +146,7 @@ export class UiManager {
     readonly mapScores = createMapScores();
     m_pieTimer = new PieTimer();
     zoneDeathmatchState: ZoneDeathmatchMsg | null = null;
+    colorTilesState: ColorTilesMsg | null = null;
     vehicleHud = new VehicleHud();
     gameElem = $("#ui-game");
     statsMain = $("#ui-stats");
@@ -1003,12 +1005,15 @@ export class UiManager {
         $("#ui-kill-leader-container").css("display", displayLeader ? "block" : "none");
         $("#ui-kill-leaderboard-title").css("display", displayLeaderboard ? "" : "none");
         this.zoneDeathmatchState = null;
+        this.colorTilesState = null;
         $("#ui-kill-leaderboard-title").text(
             this.game.m_privateMiniGame === "gun_game"
                 ? "Gun Game · Weapons completed"
                 : this.game.m_privateMiniGame === "zone_deathmatch"
                   ? "Respawn Deathmatch · Points"
-                  : "Leaderboard",
+                  : this.game.m_privateMiniGame === "color_tiles"
+                    ? "Color Tiles · Points"
+                    : "Leaderboard",
         );
         $("#ui-kill-leaderboard").css("display", displayLeaderboard ? "" : "none");
         if (!displayLeaderboard) {
@@ -2272,6 +2277,58 @@ export class UiManager {
         }
     }
 
+    setColorTilesState(msg: ColorTilesMsg) {
+        const prev = this.colorTilesState;
+        this.colorTilesState = msg;
+        const tiebreak = msg.roundNumber > msg.totalGames;
+        const round = tiebreak
+            ? "Tiebreaker"
+            : `Round ${msg.roundNumber} / ${msg.totalGames}`;
+
+        if (!prev && msg.callNumber === 0) {
+            this.displayAnnouncement(
+                "Stand on the called color! Hold to charge your punch, release to push",
+                3000,
+            );
+        } else if (prev && msg.roundNumber > prev.roundNumber) {
+            this.displayAnnouncement(round, 2000);
+        } else if (msg.matchOver && !prev?.matchOver) {
+            this.displayAnnouncement(
+                msg.matchWinner
+                    ? `${helpers.htmlEscape(msg.matchWinner)} wins the match!`
+                    : "The match is a draw!",
+                3500,
+            );
+        } else if (msg.roundOver && !prev?.roundOver) {
+            this.displayAnnouncement(
+                msg.roundWinner
+                    ? `${helpers.htmlEscape(msg.roundWinner)} wins the round! +1 point`
+                    : "Everyone fell! No point this round",
+                2500,
+            );
+        }
+
+        $("#ui-kill-leaderboard-title").text(`${round} · Points`);
+        const container = $("#ui-kill-leaderboard").empty().removeClass("hide-on-mobile");
+        msg.standings.forEach(({ name, points }, index) => {
+            const row = $("<div>", { class: "leaderboard-item" });
+            $("<div>", { text: `${index + 1}. ${name}` }).appendTo(row);
+            $("<div>", { text: `${points} ${points === 1 ? "pt" : "pts"}` }).appendTo(
+                row,
+            );
+            container.append(row);
+        });
+        let status = `${msg.aliveCount} left`;
+        if (msg.matchOver) {
+            status = msg.matchWinner ? `${msg.matchWinner} wins the match` : "Match draw";
+        } else if (msg.roundOver) {
+            status = `Next round in ${msg.nextRoundIn}s`;
+        }
+        $("<div>", { class: "deathmatch-round-status", text: status }).appendTo(
+            container,
+        );
+    }
+
     setZoneDeathmatchState(msg: ZoneDeathmatchMsg) {
         const prev = this.zoneDeathmatchState;
         this.zoneDeathmatchState = msg;
@@ -2325,7 +2382,11 @@ export class UiManager {
             isBotDuelMiniGame(this.game.m_privateMiniGame)
         )
             return;
-        if (this.game.m_privateMiniGame === "zone_deathmatch") return;
+        if (
+            this.game.m_privateMiniGame === "zone_deathmatch" ||
+            this.game.m_privateMiniGame === "color_tiles"
+        )
+            return;
         if (!players.length) return;
 
         const container = $("#ui-kill-leaderboard");
@@ -2796,7 +2857,8 @@ export class UiManager {
                 plantTheBombMode ||
                 this.game.m_deathmatchFirstTo > 0 ||
                 isBotDuelMiniGame(this.game.m_privateMiniGame) ||
-                this.game.m_privateMiniGame === "zone_deathmatch") &&
+                this.game.m_privateMiniGame === "zone_deathmatch" ||
+                this.game.m_privateMiniGame === "color_tiles") &&
             !gameOver &&
             localStats?.dead
         ) {
@@ -3184,7 +3246,8 @@ export class UiManager {
                 plantTheBombMode ||
                 this.game.m_deathmatchFirstTo > 0 ||
                 isBotDuelMiniGame(this.game.m_privateMiniGame) ||
-                this.game.m_privateMiniGame === "zone_deathmatch") &&
+                this.game.m_privateMiniGame === "zone_deathmatch" ||
+                this.game.m_privateMiniGame === "color_tiles") &&
             !this.game.m_gameOver &&
             playerStats.dead
         ) {

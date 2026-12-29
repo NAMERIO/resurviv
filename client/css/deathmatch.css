@@ -46,3 +46,49 @@
 .deathmatch-team-winner {
   background: rgba(255, 215, 80, 0.25);
 }
+
+#ui-color-tiles {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 240px;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+.color-tiles-name {
+  padding: 8px 12px;
+  border: 3px solid #111;
+  border-radius: 8px;
+  font-size: 30px;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+.color-tiles-timer {
+  height: 10px;
+  margin-top: 6px;
+  overflow: hidden;
+  border: 2px solid #111;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.6);
+}
+.color-tiles-timer-fill {
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 850px), (max-height: 500px) {
+  #ui-color-tiles {
+    width: 150px;
+  }
+  .color-tiles-name {
+    padding: 4px 8px;
+    font-size: 18px;
+  }
+}
+
+.ui-weapon-cooldown.ui-weapon-charging {
+  background-color: rgba(255, 200, 40, 0.7);
+}
+.ui-weapon-cooldown.ui-weapon-charged {
+  background-color: rgba(255, 70, 40, 0.85);
+}

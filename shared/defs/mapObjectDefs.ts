@@ -1,3 +1,4 @@
+import { ColorTilesArenaHalfSize, ColorTilesConfig } from "../deathmatch/colorTiles";
 import { collider } from "../utils/collider";
 import { util } from "../utils/util";
 import { v2 } from "../utils/v2";
@@ -13183,6 +13184,22 @@ export const MapObjectDefs: Record<string, MapObjectDef> = {
             enter: "none",
         },
     },
+    color_tiles_wall_h: createWall({
+        material: "concrete",
+        extents: v2.create(
+            ColorTilesArenaHalfSize + ColorTilesConfig.wallThickness * 2,
+            ColorTilesConfig.wallThickness,
+        ),
+        img: { sprite: "none", scale: 1, alpha: 0, tint: 0xffffff, zIdx: 10 },
+    }),
+    color_tiles_wall_v: createWall({
+        material: "concrete",
+        extents: v2.create(
+            ColorTilesConfig.wallThickness,
+            ColorTilesArenaHalfSize + ColorTilesConfig.wallThickness * 2,
+        ),
+        img: { sprite: "none", scale: 1, alpha: 0, tint: 0xffffff, zIdx: 10 },
+    }),
     ctf_flag_hidden: {
         type: "obstacle",
         obstacleType: "ctf_flag",

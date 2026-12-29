@@ -50,6 +50,7 @@ import { Map } from "./map";
 import { AirdropBarn } from "./objects/airdrop";
 import type { Building } from "./objects/building";
 import { BulletBarn, createBullet } from "./objects/bullet";
+import { ColorTilesRenderer } from "./objects/colorTiles";
 import { DeadBodyBarn } from "./objects/deadBody";
 import { DecalBarn } from "./objects/decal";
 import { ExplosionBarn } from "./objects/explosion";
@@ -234,6 +235,7 @@ export class Game {
     m_lootBarn!: LootBarn;
     m_gas!: Gas;
     m_uiManager!: UiManager;
+    m_colorTiles!: ColorTilesRenderer;
     m_mapQuests?: net.MapQuestsMsg;
     m_ui2Manager!: UiManager2;
     m_emoteBarn!: EmoteBarn;
@@ -567,8 +569,10 @@ export class Game {
             this.m_amongUsPlayerVisionMaskTexture,
         );
         this.m_amongUsVisionGradient = createAmongUsVisionGradient();
+        this.m_colorTiles = new ColorTilesRenderer();
         const pixiContainers = [
             this.m_map.display.ground,
+            this.m_colorTiles.display,
             this.m_uiManager.captureTheFlagZoneOverlay,
             this.m_renderer.layers[0],
             this.m_renderer.ground,
@@ -679,6 +683,7 @@ export class Game {
             this.m_emoteBarn.m_free();
             this.m_ui2Manager.m_free();
             this.m_uiManager.m_free();
+            this.m_colorTiles.m_free();
             this.m_gas.m_free();
             this.m_airdropBarn.m_free();
             this.m_planeBarn.m_free();
@@ -1603,6 +1608,7 @@ export class Game {
         this.m_decalBarn.m_render(this.m_camera, debug, this.m_activePlayer.layer);
         this.m_map.m_render(this.m_camera);
         this.m_gas.m_render(dt, this.m_camera);
+        this.m_colorTiles.m_render(dt, this.m_camera, this.m_map);
         this.renderAmongUsVisionOverlay();
         this.renderAmongUsEmergencyMeetingAnnouncement();
         this.renderAmongUsMeetingUi();
@@ -4332,6 +4338,13 @@ export class Game {
                 this.m_uiManager.setDeathmatchRoundState(msg);
                 break;
             }
+            case net.MsgType.ColorTiles: {
+                const msg = new net.ColorTilesMsg();
+                msg.deserialize(stream);
+                this.m_colorTiles.setState(msg);
+                this.m_uiManager.setColorTilesState(msg);
+                break;
+            }
             case net.MsgType.ZoneDeathmatch: {
                 const msg = new net.ZoneDeathmatchMsg();
                 msg.deserialize(stream);
@@ -4396,7 +4409,9 @@ export class Game {
                 this.m_config.set("serverPerkMode", !!this.m_map.perkMode);
                 const isBattleRoyaleMap = this.m_map.mapName.startsWith("br_");
                 this.m_ui2Manager.setStreakEnabled(
-                    !isBattleRoyaleMap && this.m_privateMiniGame !== "gun_game",
+                    !isBattleRoyaleMap &&
+                        this.m_privateMiniGame !== "gun_game" &&
+                        this.m_privateMiniGame !== "color_tiles",
                 );
                 this.m_ui2Manager.setAmmoInventoryEnabled(isBattleRoyaleMap);
                 this.m_ui2Manager.setPerkDropEnabled(isBattleRoyaleMap);
@@ -4547,13 +4562,18 @@ export class Game {
                 }
 
                 if (!this.m_map.getMapDef().gameMode.amongUsMode && !msg.fakeKill) {
-                    const killText = this.m_ui2Manager.getKillFeedText(
-                        targetName,
-                        killfeedKillerInfo.teamId ? killfeedKillerName : "",
-                        sourceType,
-                        msg.damageType,
-                        msg.downed && !msg.killed,
-                    );
+                    const fellOffTiles =
+                        this.m_privateMiniGame === "color_tiles" &&
+                        msg.damageType === GameConfig.DamageType.Gas;
+                    const killText = fellOffTiles
+                        ? `${targetName} fell off the tiles`
+                        : this.m_ui2Manager.getKillFeedText(
+                              targetName,
+                              killfeedKillerInfo.teamId ? killfeedKillerName : "",
+                              sourceType,
+                              msg.damageType,
+                              msg.downed && !msg.killed,
+                          );
                     const killColor = this.m_ui2Manager.getKillFeedColor(
                         activeTeamId,
                         targetInfo.teamId,
@@ -4757,6 +4777,7 @@ export class Game {
                 if (
                     (this.m_privateMiniGame === "plant_the_bomb" ||
                         this.m_privateMiniGame === "zone_deathmatch" ||
+                        this.m_privateMiniGame === "color_tiles" ||
                         this.m_privateMiniGame === "hide_and_seek" ||
                         this.m_deathmatchFirstTo > 0 ||
                         isBotDuelMiniGame(this.m_privateMiniGame)) &&

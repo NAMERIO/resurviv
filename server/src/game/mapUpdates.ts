@@ -10,6 +10,7 @@ function buildScores(game: Game): net.MapScoresMsg {
     const msg = new net.MapScoresMsg();
     const dm = game.deathmatchRoundManager;
     const zone = game.zoneDeathmatchManager;
+    const colorTiles = game.colorTilesManager;
     const bomb = game.plantTheBombManager;
     if (dm.enabled) {
         msg.round = dm.roundNumber;
@@ -17,6 +18,9 @@ function buildScores(game: Game): net.MapScoresMsg {
     } else if (zone.enabled) {
         msg.round = zone.roundNumber;
         msg.total = zone.totalGames;
+    } else if (colorTiles.enabled) {
+        msg.round = colorTiles.roundNumber;
+        msg.total = colorTiles.totalGames;
     } else if (bomb.enabled) {
         msg.round = bomb.roundNumber;
         msg.total = bomb.settings?.totalRounds ?? 10;

@@ -91,6 +91,7 @@ export const StartingGunIds: readonly string[] = StartingGunCategories.flatMap(
 
 const StartingGunExcludedMiniGames: readonly PrivateLobbyMiniGame[] = [
     "gun_game",
+    "color_tiles",
     "hide_and_seek",
     "infected",
     "among_us",

@@ -398,6 +398,7 @@ export enum MsgType {
     ZoneDeathmatch,
     MapScores,
     MapQuests,
+    ColorTiles,
 }
 
 export enum PickupMsgType {
@@ -434,6 +435,7 @@ export {
     CaptureTheFlagFlagStatus,
     CaptureTheFlagMsg,
 } from "./captureTheFlagMsg";
+export { ColorTilesMsg } from "./colorTilesMsg";
 export { DeathmatchRoundMsg } from "./deathmatchRoundMsg";
 export { DisconnectMsg } from "./disconnectMsg";
 export { DominationMsg, type DominationPointNetState } from "./dominationMsg";

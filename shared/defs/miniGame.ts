@@ -11,6 +11,7 @@ export const PrivateLobbyMiniGameIds = [
     "bed_war",
     "plant_the_bomb",
     "zone_deathmatch",
+    "color_tiles",
     "bot_duel_easy",
     "bot_duel_medium",
     "bot_duel_hard",
@@ -254,6 +255,13 @@ export const PrivateLobbyMiniGameDefs = {
         singleTeam: true,
         teamNames: { A: "Players", B: "", C: "", D: "" },
     },
+    color_tiles: {
+        id: "color_tiles",
+        name: "Color Tiles",
+        icon: "/img/gui/color-tiles.svg",
+        singleTeam: true,
+        teamNames: { A: "Players", B: "", C: "", D: "" },
+    },
 } satisfies Record<PrivateLobbyMiniGame, PrivateLobbyMiniGameDef>;
 
 export function getPrivateLobbyMiniGameDef(miniGame?: string): PrivateLobbyMiniGameDef {
@@ -308,7 +316,11 @@ export function privateLobbyMiniGameUsesZone(miniGame: PrivateLobbyMiniGame | un
 export const FreeForAllLobbyCapacity = 30;
 
 export function isFreeForAllMiniGame(miniGame: PrivateLobbyMiniGame | undefined) {
-    return miniGame === "gun_game" || miniGame === "zone_deathmatch";
+    return (
+        miniGame === "gun_game" ||
+        miniGame === "zone_deathmatch" ||
+        miniGame === "color_tiles"
+    );
 }
 
 export function isZoneDeathmatchTeams(
@@ -355,5 +367,7 @@ export function privateLobbyUsesTeamCount(
 export function privateLobbyMiniGameUsesRounds(
     miniGame: PrivateLobbyMiniGame | undefined,
 ) {
-    return miniGame === "pvp" || miniGame === "zone_deathmatch";
+    return (
+        miniGame === "pvp" || miniGame === "zone_deathmatch" || miniGame === "color_tiles"
+    );
 }

@@ -47,6 +47,7 @@ import {
 import { BedWarManager } from "./bedWarManager";
 import { BotDuelController } from "./botDuelController";
 import { CaptureTheFlagManager } from "./captureTheFlagManager";
+import { ColorTilesManager } from "./colorTilesManager";
 import { DeathmatchRoundManager } from "./deathmatchRoundManager";
 import { DominationManager } from "./dominationManager";
 import { FreeFallTicketDrop } from "./freeFallTicketDrop";
@@ -156,6 +157,7 @@ export class Game {
         return this.arenaPrivate && isBotDuelMiniGame(this.miniGame);
     }
     zoneDeathmatchManager: ZoneDeathmatchManager;
+    colorTilesManager: ColorTilesManager;
     arenaStartLockTimer = 0;
     arenaLastCountdownSecond = -1;
     arenaGoBroadcasted = false;
@@ -254,14 +256,21 @@ export class Game {
             this.miniGame === "among_us"
                 ? normalizeAmongUsImpostorCount(config.amongUsImpostorCount)
                 : DefaultAmongUsImpostorCount;
-        this.disableAirstrikes = this.botDuel || !!config.disableAirstrikes;
+        const colorTiles = this.miniGame === "color_tiles";
+        this.disableAirstrikes = this.botDuel || colorTiles || !!config.disableAirstrikes;
         this.movingZone = !!config.movingZone;
         this.zoneMode = config.zoneMode || "classic";
         this.disablePerks =
-            this.botDuel || this.miniGame === "gun_game" || !!config.disablePerks;
+            this.botDuel ||
+            colorTiles ||
+            this.miniGame === "gun_game" ||
+            !!config.disablePerks;
         this.disableLooting =
-            this.botDuel || this.miniGame === "gun_game" || !!config.disableLooting;
-        this.noLoot = !this.botDuel && !!config.noLoot;
+            this.botDuel ||
+            colorTiles ||
+            this.miniGame === "gun_game" ||
+            !!config.disableLooting;
+        this.noLoot = colorTiles || (!this.botDuel && !!config.noLoot);
         this.showEnemiesOnMap = config.showEnemiesOnMap !== false;
         this.startingGuns = normalizeStartingGuns(config.startingGuns);
         this.startingGunsEnabled =
@@ -318,6 +327,7 @@ export class Game {
         this.deathmatchRoundManager = new DeathmatchRoundManager(this);
         this.botDuelController = new BotDuelController(this);
         this.zoneDeathmatchManager = new ZoneDeathmatchManager(this);
+        this.colorTilesManager = new ColorTilesManager(this);
         this.modeManager = new GameModeManager(this);
 
         if (
@@ -541,6 +551,7 @@ export class Game {
         this.plantTheBombManager.update(dt);
         this.deathmatchRoundManager.update(dt);
         this.zoneDeathmatchManager.update(dt);
+        this.colorTilesManager.update(dt);
         this.profiler.endSample();
 
         this.profiler.addSample("map");
@@ -697,14 +708,20 @@ export class Game {
     }
 
     get roundResetsEnabled(): boolean {
-        return this.deathmatchRoundManager.enabled || this.zoneDeathmatchManager.enabled;
+        return (
+            this.deathmatchRoundManager.enabled ||
+            this.zoneDeathmatchManager.enabled ||
+            this.colorTilesManager.enabled
+        );
     }
 
     get roundFrozen(): boolean {
         return (
             (this.deathmatchRoundManager.enabled &&
                 this.deathmatchRoundManager.roundOver) ||
-            (this.zoneDeathmatchManager.enabled && this.zoneDeathmatchManager.roundOver)
+            (this.zoneDeathmatchManager.enabled &&
+                this.zoneDeathmatchManager.roundOver) ||
+            (this.colorTilesManager.enabled && this.colorTilesManager.roundOver)
         );
     }
 
@@ -975,7 +992,11 @@ export class Game {
     }
 
     broadcastMsg(type: net.MsgType, msg: net.Msg) {
-        if (type === net.MsgType.Leaderboard || type === net.MsgType.ZoneDeathmatch) {
+        if (
+            type === net.MsgType.Leaderboard ||
+            type === net.MsgType.ZoneDeathmatch ||
+            type === net.MsgType.ColorTiles
+        ) {
             this.pendingStateMsgs.set(type, msg);
             return;
         }

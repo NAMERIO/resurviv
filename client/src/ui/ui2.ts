@@ -2086,12 +2086,20 @@ export class UiManager2 {
             ld.m_weapons[GameConfig.WeaponSlot.Melee]?.type
         ] as MeleeDef | undefined;
         const maxCooldown = meleeDef?.webShooter?.cooldown ?? 0;
-        const pct =
-            maxCooldown > 0
-                ? Math.round(
-                      math.clamp(ld.m_webCooldownTime / maxCooldown, 0, 1) * 1000,
-                  ) / 10
+        const charge =
+            ld.m_curWeapIdx === GameConfig.WeaponSlot.Melee
+                ? math.clamp(activePlayer.m_netData.m_loadingBlaster, 0, 1)
                 : 0;
+        overlay.classList.toggle("ui-weapon-charging", charge > 0);
+        overlay.classList.toggle("ui-weapon-charged", charge > 0.99);
+        const pct =
+            charge > 0
+                ? Math.round(charge * 1000) / 10
+                : maxCooldown > 0
+                  ? Math.round(
+                        math.clamp(ld.m_webCooldownTime / maxCooldown, 0, 1) * 1000,
+                    ) / 10
+                  : 0;
         if (pct === this.meleeCooldownPct) return;
         this.meleeCooldownPct = pct;
         overlay.style.width = `${pct}%`;

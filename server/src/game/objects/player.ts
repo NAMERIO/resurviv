@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { generateUsername } from "unique-username-generator";
+import { ColorTilesConfig } from "../../../../shared/deathmatch/colorTiles";
 import { GunGameWeapons } from "../../../../shared/deathmatch/gunGame";
 import { getSelectedPerk, selectablePerks } from "../../../../shared/deathmatch/perks";
 import type { AmongUsRole } from "../../../../shared/defs/amongUsRoleDefs";
@@ -1561,6 +1562,7 @@ export class Player extends BaseGameObject {
     }
 
     get loadingBlaster() {
+        if (this.game.colorTilesManager.enabled) return this.weaponManager.punchCharge;
         const itemDef = GameObjectDefs[this.activeWeapon] as GunDef | undefined;
         if (itemDef?.type !== "gun" || itemDef.fireMode !== "blaster") return 0;
         return this.weaponManager.loadingBlasterCharge;
@@ -2341,7 +2343,8 @@ export class Player extends BaseGameObject {
     }
 
     checkDamageStreaks(): void {
-        if (this.game.gunGameManager.enabled) return;
+        if (this.game.gunGameManager.enabled || this.game.colorTilesManager.enabled)
+            return;
         if (isBattleRoyaleMapName(this.game.mapName)) return;
         if (isHideAndSeekHider(this.game.miniGame, this.arenaTeam)) return;
         // If already ready or active, nothing to check
@@ -2360,7 +2363,8 @@ export class Player extends BaseGameObject {
     }
 
     activateStreak(requestedIdx: number = -1): void {
-        if (this.game.gunGameManager.enabled) return;
+        if (this.game.gunGameManager.enabled || this.game.colorTilesManager.enabled)
+            return;
         if (isBattleRoyaleMapName(this.game.mapName)) return;
         if (!this.streakReady) return;
         if (this.streakActive) return;
@@ -3262,8 +3266,12 @@ export class Player extends BaseGameObject {
         this.helmet = "";
         this.chest = "";
         this.backpack = "backpack00";
-        this.scope = "1xscope";
+        const scope = this.game.colorTilesManager.enabled
+            ? ColorTilesConfig.scope
+            : "1xscope";
+        this.scope = scope;
         this.invManager.set("1xscope", 1);
+        this.invManager.set(scope, 1);
         this.zoom = this.scopeZoomRadius[this.scope];
         this.boost = 0;
         this.streakReady = false;
@@ -3445,7 +3453,8 @@ export class Player extends BaseGameObject {
             !isPlantTheBombMiniGame(this.game.miniGame) &&
             !this.game.gunGameManager.enabled &&
             !this.game.deathmatchRoundManager.enabled &&
-            !this.game.zoneDeathmatchManager.enabled
+            !this.game.zoneDeathmatchManager.enabled &&
+            !this.game.colorTilesManager.enabled
         ) {
             return;
         }
@@ -5564,6 +5573,13 @@ export class Player extends BaseGameObject {
                     game.deathmatchRoundManager.getState(),
                 );
             }
+            if (game.colorTilesManager.enabled) {
+                this.sendMsg(
+                    net.MsgType.ColorTiles,
+                    game.colorTilesManager.getState(),
+                    512,
+                );
+            }
             if (game.zoneDeathmatchManager.enabled) {
                 this.sendMsg(
                     net.MsgType.ZoneDeathmatch,
@@ -6541,7 +6557,8 @@ export class Player extends BaseGameObject {
             isPlantTheBombMiniGame(this.game.miniGame) ||
             this.game.gunGameManager.enabled ||
             this.game.deathmatchRoundManager.enabled ||
-            this.game.zoneDeathmatchManager.enabled;
+            this.game.zoneDeathmatchManager.enabled ||
+            this.game.colorTilesManager.enabled;
         if (isCaptureTheFlagDeath) {
             this.captureTheFlagRespawnPerks = this.perks.map((perk) => ({ ...perk }));
         }
@@ -6832,7 +6849,8 @@ export class Player extends BaseGameObject {
 
         // this.game.pluginManager.emit("playerKill", { ...params, player: this });
         this.game.gunGameManager.onKill(this, params);
-        if (!this.game.gunGameManager.enabled) onPlayerKill({ ...params, player: this });
+        if (!this.game.gunGameManager.enabled && !this.game.colorTilesManager.enabled)
+            onPlayerKill({ ...params, player: this });
 
         //
         // Give spectators someone new to spectate

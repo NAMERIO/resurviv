@@ -1,4 +1,8 @@
 import { styleText } from "util";
+import {
+    ColorTilesArenaHalfSize,
+    ColorTilesConfig,
+} from "../../../shared/deathmatch/colorTiles";
 import { type MapDef, MapDefs } from "../../../shared/defs/mapDefs";
 import { MapObjectDefs } from "../../../shared/defs/mapObjectDefs";
 import type {
@@ -948,8 +952,27 @@ export class GameMap {
         }
     }
 
+    private generateColorTilesArena() {
+        const offset = ColorTilesArenaHalfSize + ColorTilesConfig.wallThickness;
+        for (const side of [-1, 1]) {
+            this.genAuto(
+                "color_tiles_wall_h",
+                v2.add(this.center, v2.create(0, offset * side)),
+                0,
+                0,
+            );
+            this.genAuto(
+                "color_tiles_wall_v",
+                v2.add(this.center, v2.create(offset * side, 0)),
+                0,
+                0,
+            );
+        }
+    }
+
     generateObjects() {
         const mapGen = this.mapDef.mapGen;
+        if (this.game.mapName === "color_tiles") this.generateColorTilesArena();
 
         // generate faction bridges here
         // so we can abort and restart map gen if they fail to spawn
@@ -2380,6 +2403,13 @@ export class GameMap {
                 const searchRadius = Math.min(12 + attempt * 0.1, 32);
                 return v2.add(anchor, util.randomPointInCircle(searchRadius));
             };
+        } else if (this.game.colorTilesManager.enabled) {
+            return this.getRandomSpawnPos(
+                () => this.game.colorTilesManager.getRandomSpawn(),
+                group,
+                team,
+                ColorTilesConfig.minSpawnDistance,
+            );
         } else if (
             this.game.zoneDeathmatchManager.enabled &&
             this.game.gas.mode !== GasMode.Inactive

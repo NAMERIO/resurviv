@@ -1,3 +1,4 @@
+import { ChargedPunchConfig } from "../../../shared/deathmatch/colorTiles";
 import { AmongUsRoleDefs } from "../../../shared/defs/amongUsRoleDefs";
 import { GameObjectDefs } from "../../../shared/defs/gameObjectDefs";
 import { DamageStreakProperties } from "../../../shared/defs/gameObjects/damageStreakDefs";
@@ -60,6 +61,9 @@ export class WeaponManager {
     private wasHolding: boolean = false;
 
     loadingBlasterCharge = 0;
+    punchCharging = false;
+    punchCharge = 0;
+    private punchPower = 0;
     lastWeaponIdx = 0;
     meleeAnimCooldown = 0;
     clawSwingTime = -1;
@@ -478,6 +482,8 @@ export class WeaponManager {
         this.meleeAttacks.length = 0;
         this.scheduledReload = false;
         this.loadingBlasterCharge = 0;
+        this.setPunchCharge(0);
+        this.punchCharging = false;
         this.wasHolding = false;
         this.cookingThrowable = false;
         this.cookTicker = 0;
@@ -601,13 +607,51 @@ export class WeaponManager {
         }
     }
 
+    private setPunchCharge(charge: number) {
+        if (this.punchCharge === charge) return;
+        this.punchCharge = charge;
+        this.player.setDirty();
+    }
+
+    private chargedPunchUpdate(dt: number, attack: MeleeDef["attack"]) {
+        const player = this.player;
+        const weapon = this.weapons[this.curWeapIdx];
+
+        if (
+            !this.punchCharging &&
+            player.animType !== GameConfig.Anim.Melee &&
+            (player.shootStart || player.shootHold) &&
+            weapon.cooldown < 0
+        ) {
+            this.punchCharging = true;
+            player.cancelAction();
+        }
+        if (!this.punchCharging) return;
+
+        if (player.shootHold) {
+            this.setPunchCharge(
+                math.min(this.punchCharge + dt / ChargedPunchConfig.chargeTime, 1),
+            );
+            return;
+        }
+
+        this.punchPower = this.punchCharge;
+        this.punchCharging = false;
+        this.setPunchCharge(0);
+        player.playAnim(GameConfig.Anim.Melee, attack.cooldownTime);
+        weapon.cooldown = ChargedPunchConfig.cooldown;
+        this.meleeAttacks = [...attack.damageTimes];
+    }
+
     meleeUpdate(dt: number) {
         const itemDef = GameObjectDefs[this.activeWeapon] as MeleeDef;
         const player = this.player;
         const attack = itemDef.attack;
         const weapon = this.weapons[this.curWeapIdx];
 
-        if (player.debug.punchFast) {
+        if (player.game.colorTilesManager.enabled) {
+            this.chargedPunchUpdate(dt, attack);
+        } else if (player.debug.punchFast) {
             if (player.shootStart) {
                 this.autoPunchFast = true;
             }
@@ -1729,6 +1773,15 @@ export class WeaponManager {
                     dir: v2.neg(hit.dir),
                     weaponSourceType: this.activeWeapon,
                 });
+            } else if (
+                obj.__type === ObjectType.Player &&
+                this.player.game.colorTilesManager.enabled
+            ) {
+                this.player.game.colorTilesManager.punch(
+                    this.player,
+                    obj,
+                    this.punchPower,
+                );
             } else if (obj.__type === ObjectType.Player) {
                 const meleeDamage =
                     isAmongUsMiniGame(this.player.game.miniGame) &&
