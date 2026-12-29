@@ -20,17 +20,17 @@ export const PinnedFeaturedBundles: Record<FeaturedBundleSize, string[]> = {
         "bundle_superman_wonderwoman",
         "bundle_greenlantern_flash",
     ],
-    small: ["bundle_henchman", "bundle_kakashi", "bundle_christmas1"],
+    small: [],
 };
 
 export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
-    bundle_galaxy: {
-        name: "Living Galaxy Set",
-        size: "small",
-        items: ["outfitLivingGalaxy", "fist_living_galaxy"],
-        price: 5000,
-        durationDays: 7,
-    },
+    // bundle_galaxy: {
+    //     name: "Living Galaxy Set",
+    //     size: "small",
+    //     items: ["outfitLivingGalaxy", "fist_living_galaxy"],
+    //     price: 5000,
+    //     durationDays: 7,
+    // },
 
     bundle_bitplosion: {
         name: "Bitplosion Set",
