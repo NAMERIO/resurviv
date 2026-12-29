@@ -3936,12 +3936,13 @@ const SkinDefs: Record<string, MeleeDef> = {
         noDropOnDeath: true,
         lootImg: {
             sprite: "loot-melee-karambit-moonclaw.img",
+            scale: 0.26,
         },
         worldImg: {
             sprite: "loot-melee-karambit-moonclaw.img",
             pos: { x: 2, y: -6 },
             rot: Math.PI,
-            scale: { x: -0.35, y: 0.35 },
+            scale: { x: -0.27, y: 0.27 },
         },
     }),
     katana_sunstar: defineMeleeSkin("katana", {

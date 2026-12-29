@@ -7418,7 +7418,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         skinImg: {
             baseTint: 0xf9ca9d,
             baseSprite: "player-base-01.img",
-            frontSpritePos: { x: 0, y: 0 },
+            frontSpritePos: { x: -4, y: 0 },
             frontSprite: "player-accessory-wonderwoman.img",
             handTint: 0xf9ca9d,
             handSprite: "player-hands-01.img",
