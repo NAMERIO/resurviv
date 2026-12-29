@@ -25,6 +25,7 @@ export interface GunDef {
     bulletType: string;
     headshotMult: number;
     loadTime?: number;
+    switchCancelsBurst?: boolean;
     speed: {
         equip: number;
         attack: number;
@@ -303,6 +304,7 @@ export const BaseDefs: Record<string, GunDef> = {
         shotSpread: 1.5,
         bulletCount: 1,
         burstCount: 3,
+        switchCancelsBurst: true,
         bulletType: "bullet_ump9",
         headshotMult: 2,
         speed: { equip: 0, attack: 0 },
@@ -541,6 +543,7 @@ export const BaseDefs: Record<string, GunDef> = {
         shotSpread: 1.1,
         bulletCount: 1,
         burstCount: 3,
+        switchCancelsBurst: true,
         bulletType: "bullet_famas",
         headshotMult: 2,
         speed: { equip: 0, attack: 0 },
@@ -1460,11 +1463,11 @@ export const BaseDefs: Record<string, GunDef> = {
         caseTiming: "shoot",
         ammo: "45acp",
         ammoSpawnCount: 64,
-        maxClip: 2,
+        maxClip: 3,
         maxReload: 1,
-        extendedClip: 2,
+        extendedClip: 3,
         extendedReload: 1,
-        reloadTime: 0.8,
+        reloadTime: 1,
         fireDelay: 0.7,
         switchDelay: 1,
         pullDelay: 1,
@@ -1923,7 +1926,7 @@ export const BaseDefs: Record<string, GunDef> = {
         shotSpread: 7,
         bulletCount: 9,
         jitter: 0.5,
-        bulletType: "bullet_buckshot",
+        bulletType: "bullet_m870",
         headshotMult: 1.5,
         lootImg: {
             sprite: "loot-weapon-m870.img",
@@ -1970,7 +1973,7 @@ export const BaseDefs: Record<string, GunDef> = {
         barrelOffset: 0,
         recoilTime: 1e10,
         moveSpread: 2,
-        shotSpread: 14,
+        shotSpread: 24,
         bulletCount: 18,
         jitter: 1,
         bulletType: "bullet_birdshot",
@@ -2012,7 +2015,7 @@ export const BaseDefs: Record<string, GunDef> = {
         extendedClip: 2,
         extendedReload: 2,
         reloadTime: 2.2,
-        fireDelay: 0.2,
+        fireDelay: 0.1,
         switchDelay: 0.3,
         barrelLength: 2.7,
         barrelOffset: 0,
@@ -2021,7 +2024,7 @@ export const BaseDefs: Record<string, GunDef> = {
         shotSpread: 8,
         bulletCount: 9,
         jitter: 1,
-        bulletType: "bullet_buckshot",
+        bulletType: "bullet_mp220",
         headshotMult: 1.5,
         speed: { equip: 0, attack: 0 },
         lootImg: {
@@ -2119,7 +2122,7 @@ export const BaseDefs: Record<string, GunDef> = {
         shotSpread: 4,
         bulletCount: 9,
         jitter: 0.2,
-        bulletType: "bullet_flechette",
+        bulletType: "bullet_spas12",
         headshotMult: 1.5,
         speed: { equip: 0, attack: 0 },
         lootImg: {

@@ -143,6 +143,7 @@ export class WeaponManager {
         if (
             curWeaponDef?.type === "gun" &&
             curWeaponDef.fireMode === "burst" &&
+            !curWeaponDef.switchCancelsBurst &&
             this.bursts.length &&
             !forceSwitch
         )
