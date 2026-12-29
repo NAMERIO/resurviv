@@ -3968,6 +3968,8 @@ const SkinDefs: Record<string, MeleeDef> = {
         lore: "If you can imagine it, you can swing it.",
         noDropOnDeath: true,
         damage: 24,
+        lootImg: { sprite: "loot-melee-saber-lantern.img" },
+        worldImg: { sprite: "loot-melee-saber-lantern.img" },
     }),
     fist_solar: defineMeleeSkin("fists", {
         name: "Solar Knuckles",

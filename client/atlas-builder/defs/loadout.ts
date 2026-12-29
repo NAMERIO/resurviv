@@ -577,6 +577,7 @@ export const LoadoutAtlas: AtlasDef = {
         "loot/loot-melee-lasrswrd-01.svg",
         "loot/loot-melee-lasrswrd-02.svg",
         "loot/loot-melee-lasrswrd-03.svg",
+        "loot/loot-melee-saber-lantern.svg",
         // fist skins
         "loot/loot-weapon-fists-101-spots.svg",
         "loot/loot-weapon-fists-at-net.svg",
