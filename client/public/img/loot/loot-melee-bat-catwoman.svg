@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="196" height="60" viewBox="0 0 196 60">
+<title>Pink and graphite bat</title>
+<defs>
+<linearGradient id="graphite"><stop stop-color="#11111c"/><stop offset=".32" stop-color="#454961"/><stop offset=".66" stop-color="#232538"/><stop offset="1" stop-color="#101220"/></linearGradient>
+<linearGradient id="pink"><stop stop-color="#c00763"/><stop offset=".3" stop-color="#ff56b6"/><stop offset=".65" stop-color="#ff1493"/><stop offset="1" stop-color="#c70070"/></linearGradient>
+</defs>
+<g transform="translate(98 30) rotate(90) scale(1.61) translate(-64 -63.6)" stroke-linejoin="round" stroke-linecap="round">
+<path fill="url(#graphite)" stroke="#0b0b14" stroke-width="3" d="M61 117V79L54.5 48V10Q54.5 5 64 5T73.5 10V48L67 79V117Z"/>
+<path fill="url(#pink)" d="M54.55 45Q63 42 73.45 45V48L67 79Q64 80 61 79L54.55 48Z"/>
+<path fill="#eeeefa" d="M55 12L64 8 73 12 66 12 67 16 64 14 62 12ZM55 17L63 14 62 19 65 17 64 21 55 25 55 21 60 19 55 20ZM55 27L64 23 64 27 60 29 60 31 64 29 64 33 55 37ZM55 39L63 35 61 41 59 42 59 39 55 43ZM66 24L73 20 73 24 68 26ZM66 30L73 27 73 31 68 33Z"/>
+<path fill="#ff269c" d="M68 35L73 33 73 35 68 37Z"/>
+<path fill="#222337" d="M56 46L60 44 56 52ZM72 54L65 57 71 51Z"/>
+<circle cx="64" cy="50" r="4.6" fill="#171422" stroke="#ff96cf" stroke-width=".65"/>
+<path d="M66 47L62 50H66L62 53" fill="none" stroke="#ff42a5" stroke-width="1.4"/>
+<path d="M56.4 11V44L62 76" fill="none" stroke="#fff" opacity=".48" stroke-width="1.2"/>
+<g transform="translate(62.2 75) rotate(-90) scale(.72 .95)" stroke="#171122" stroke-width=".95" fill="none">
+<path d="M2 0H0V1.8H2V3.6H0M3.5 0V3.6H5.5V0M7 3.6V0L9 3.6V0M12.5 0H10.5V3.6H12.5M14 0H16V3.6H14ZM17.5 3.6V0H19.5V3.6M17.5 2H19.5M23 0H21V1.8H23V3.6H21M24.5 0H26.5M25.5 0V3.6"/>
+</g>
+<path d="M61.5 84L66.5 82M61.5 89L66.5 87M61.5 94L66.5 92M61.5 99L66.5 97M61.5 104L66.5 102M61.5 109L66.5 107M61.5 114L66.5 112" stroke="#66687b" stroke-width="1.45"/>
+<path d="M63 81h.1M62 90h.1M65 94h.1M62 100h.1M65 104h.1M62 110h.1M65 114h.1" stroke="#eeeef5" stroke-width="1.2"/>
+<rect x="57" y="116" width="14" height="6.5" rx="3" fill="url(#graphite)" stroke="#090915" stroke-width="2.5"/>
+<path d="M60 118H64" stroke="#9594aa" stroke-width="1.2"/>
+</g></svg>

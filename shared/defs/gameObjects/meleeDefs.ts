@@ -3929,20 +3929,23 @@ const SkinDefs: Record<string, MeleeDef> = {
             scale: { x: 0.3, y: 0.3 },
         },
     }),
-    karambit_moonclaw: defineMeleeSkin("karambit", {
-        name: "Moonclaw",
+    bat_catwoman: defineMeleeSkin("stonehammer", {
+        name: "Suncoast Bat",
         rarity: Rarity.Epic,
-        lore: "A crescent with a taste for diamonds.",
+        damage: 24,
+        lore: "Curiosity never stood a chance.",
         noDropOnDeath: true,
+        noPotatoSwap: false,
+        anim: {
+            idleAnims: ["batTap"],
+            idleAnimTime: 0.9,
+        },
         lootImg: {
-            sprite: "loot-melee-karambit-moonclaw.img",
-            scale: 0.26,
+            sprite: "loot-melee-bat-catwoman.img",
         },
         worldImg: {
-            sprite: "loot-melee-karambit-moonclaw.img",
-            pos: { x: 2, y: -6 },
-            rot: Math.PI,
-            scale: { x: -0.27, y: 0.27 },
+            sprite: "loot-melee-bat-catwoman.img",
+            pos: { x: 36, y: 0 },
         },
     }),
     katana_sunstar: defineMeleeSkin("katana", {

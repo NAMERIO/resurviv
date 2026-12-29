@@ -557,7 +557,7 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
             "outfitBatman",
             "outfitCatwoman",
             "batarang",
-            "karambit_moonclaw",
+            "bat_catwoman",
             "emote_unimpressed",
             "emote_purrfect",
         ],
