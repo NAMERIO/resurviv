@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="128"
+   height="128"
+   viewBox="0 0 128 128"
+   version="1.1"
+   id="svg7"
+   sodipodi:docname="loot-melee-batarang.svg"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview7"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="6.3046875"
+     inkscape:cx="63.920694"
+     inkscape:cy="64"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="1912"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg7" />
+  <title
+     id="title1">Batarang</title>
+  <defs
+     id="defs5">
+    <linearGradient
+       id="metal"
+       x2="0.28"
+       y2="1">
+      <stop
+         stop-color="#fff4bb"
+         id="stop1"
+         offset="0"
+         style="stop-color:#1d1800;stop-opacity:1;" />
+      <stop
+         offset="0.31999999"
+         stop-color="#ca9956"
+         id="stop2"
+         style="stop-color:#20160a;stop-opacity:1;" />
+      <stop
+         offset="0.55000001"
+         stop-color="#8d572d"
+         id="stop3"
+         style="stop-color:#100805;stop-opacity:1;" />
+      <stop
+         offset="0.80000001"
+         stop-color="#e5b76d"
+         id="stop4"
+         style="stop-color:#241908;stop-opacity:1;" />
+      <stop
+         offset="1"
+         stop-color="#754125"
+         id="stop5"
+         style="stop-color:#180c08;stop-opacity:1;" />
+    </linearGradient>
+  </defs>
+  <path
+     fill="url(#metal)"
+     stroke="#17100e"
+     stroke-width="3.3"
+     stroke-linejoin="round"
+     d="M4 41L44 47 51 55 57 55 59 44 62 50H66L69 44 71 55 77 55 84 47 124 41 99 65 98 58 85 64 82 74 73 70 64 87 55 70 46 74 43 64 30 58 29 65Z"
+     id="path5"
+     style="stroke:#000000;stroke-opacity:1" />
+  <path
+     fill="#ffe5a0"
+     d="M10 44L43 49 50 57 43 54ZM118 44L85 49 78 57 85 54ZM60 55L64 81 68 55 64 59Z"
+     id="path6"
+     style="fill:#444444;fill-opacity:1" />
+  <path
+     fill="#5e3925"
+     d="M13 47L28 61 29 55 44 61 47 71 56 67 63 80 56 63 48 66 46 58ZM115 47L100 61 99 55 84 61 81 71 72 67 65 80 72 63 80 66 82 58Z"
+     id="path7"
+     style="fill:#363636;fill-opacity:1" />
+</svg>

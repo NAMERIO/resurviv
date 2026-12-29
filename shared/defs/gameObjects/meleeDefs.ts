@@ -3446,7 +3446,7 @@ const SkinDefs: Record<string, MeleeDef> = {
     bat_harley: defineMeleeSkin("stonehammer", {
         name: "Good Night",
         rarity: Rarity.Epic,
-        damage: 28,
+        damage: 24,
         lore: "Batter up, puddin'.",
         noPotatoSwap: false,
         anim: {
@@ -3464,7 +3464,7 @@ const SkinDefs: Record<string, MeleeDef> = {
     mallet_harley: defineMeleeSkin("stonehammer", {
         name: "Smiley Mallet",
         rarity: Rarity.Epic,
-        damage: 28,
+        damage: 24,
         lore: "One swing, one punchline.",
         noPotatoSwap: false,
         anim: {
@@ -3910,19 +3910,23 @@ const SkinDefs: Record<string, MeleeDef> = {
         rarity: Rarity.Epic,
         lore: "Quiet, quick, and always on time.",
         noDropOnDeath: true,
+        damage: 24,
         lootImg: { sprite: "loot-melee-katana-kakashi.img" },
         worldImg: { sprite: "loot-melee-katana-kakashi.img" },
     }),
-    kunai_bat: defineMeleeSkin("bayonet", {
-        name: "Bat Kunai",
+    batarang: defineMeleeSkin("bayonet", {
+        name: "Batarang",
         rarity: Rarity.Epic,
         lore: "Thrown from the shadows, never seen coming.",
         noDropOnDeath: true,
         lootImg: {
-            sprite: "loot-melee-kunai-nightwing.img",
+            sprite: "loot-melee-batarang.img",
         },
         worldImg: {
-            sprite: "loot-melee-kunai-nightwing.img",
+            sprite: "loot-melee-batarang.img",
+            pos: { x: 0, y: -44 },
+            rot: 0.5 * Math.PI,
+            scale: { x: 0.3, y: 0.3 },
         },
     }),
     karambit_moonclaw: defineMeleeSkin("karambit", {
@@ -3945,6 +3949,7 @@ const SkinDefs: Record<string, MeleeDef> = {
         rarity: Rarity.Epic,
         lore: "Forged for a warrior princess.",
         noDropOnDeath: true,
+        damage: 24,
         lootImg: {
             sprite: "loot-melee-katana-sunstar.img",
         },
@@ -3955,21 +3960,13 @@ const SkinDefs: Record<string, MeleeDef> = {
             scale: { x: 0.55, y: 0.55 },
         },
     }),
-    warhammer_will: defineMeleeSkin("stonehammer", {
-        name: "Will Hammer",
+    // The id must not start with "lasr_swrd", which makes a melee deflect bullets.
+    saber_lantern: defineMeleeSkin("lasr_swrd_01", {
+        name: "Lantern Saber",
         rarity: Rarity.Epic,
         lore: "If you can imagine it, you can swing it.",
         noDropOnDeath: true,
-        damage: 28,
-        lootImg: {
-            sprite: "loot-melee-warhammer-will.img",
-        },
-        worldImg: {
-            sprite: "loot-melee-warhammer-will.img",
-            pos: { x: 0, y: -16 },
-            rot: 2.77,
-            scale: { x: 0.5, y: 0.5 },
-        },
+        damage: 24,
     }),
     fist_solar: defineMeleeSkin("fists", {
         name: "Solar Knuckles",
