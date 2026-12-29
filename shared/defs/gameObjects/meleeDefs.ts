@@ -3948,22 +3948,6 @@ const SkinDefs: Record<string, MeleeDef> = {
             pos: { x: 36, y: 0 },
         },
     }),
-    katana_sunstar: defineMeleeSkin("katana", {
-        name: "Sunstar Sword",
-        rarity: Rarity.Epic,
-        lore: "Forged for a warrior princess.",
-        noDropOnDeath: true,
-        damage: 24,
-        lootImg: {
-            sprite: "loot-melee-katana-sunstar.img",
-        },
-        worldImg: {
-            sprite: "loot-melee-katana-sunstar.img",
-            pos: { x: 0, y: -33 },
-            rot: 4.57,
-            scale: { x: 0.55, y: 0.55 },
-        },
-    }),
     // The id must not start with "lasr_swrd", which makes a melee deflect bullets.
     saber_lantern: defineMeleeSkin("lasr_swrd_01", {
         name: "Lantern Saber",

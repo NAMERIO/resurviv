@@ -572,7 +572,6 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
             "outfitSuperman",
             "outfitWonderWoman",
             "fist_solar",
-            "katana_sunstar",
             "emote_heatvision",
             "emote_starstruck_wonder",
         ],

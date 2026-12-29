@@ -568,7 +568,6 @@ export const LoadoutAtlas: AtlasDef = {
         "loot/loot-melee-mallet-harley.svg",
         "loot/loot-melee-batarang.svg",
         "loot/loot-melee-bat-catwoman.svg",
-        "loot/loot-melee-katana-sunstar.svg",
         "loot/loot-melee-knuckles-solar.svg",
         "loot/loot-melee-knuckles-velocity.svg",
         "loot/loot-melee-warhammer-tank.svg",
