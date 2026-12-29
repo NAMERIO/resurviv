@@ -7611,7 +7611,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     outfitDoppler: defineOutfitSkin("outfitBase", {
         name: "Doppler",
         noDropOnDeath: true,
-        rarity: Rarity.Mythic,
+        rarity: Rarity.Rare,
         lore: "Closer than it sounds.",
         skinImg: {
             baseTint: 0xffffff,
