@@ -7608,6 +7608,26 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
         lootImg: { skinLootImg: true, tint: 0xffffff },
     }),
+    outfitDoppler: defineOutfitSkin("outfitBase", {
+        name: "Doppler",
+        noDropOnDeath: true,
+        rarity: Rarity.Mythic,
+        lore: "Closer than it sounds.",
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-doppler.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-doppler.img",
+            footTint: 0x8f1238,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-doppler.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
 };
 // Ascendant progressive outfit
 const ascendantKillRequirements = [0, 500, 750, 1250, 1500];
