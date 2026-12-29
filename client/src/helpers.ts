@@ -97,7 +97,7 @@ function getOutfitSkinLayers(def: OutfitDef, meleeType = ""): OutfitSkinImageLay
         y: handLPos.y,
     };
     const handR: OutfitSkinImageLayer = {
-        sprite: handSprites?.spriteR ?? img.handSprite,
+        sprite: handSprites?.spriteR ?? img.handSpriteR ?? img.handSprite,
         tint: handTint,
         scale: 0.205,
         x: handRPos.x,

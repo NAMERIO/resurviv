@@ -9,6 +9,7 @@ export interface OutfitDef {
         baseSprite: string;
         handTint: number;
         handSprite: string;
+        handSpriteR?: string;
         footTint: number;
         footSprite: string;
         backpackTint: number;
@@ -7622,6 +7623,28 @@ const SkinDefs: Record<string, OutfitDef> = {
             footSprite: "player-feet-01.img",
             backpackTint: 0xffffff,
             backpackSprite: "player-back-doppler.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+    outfitBlossom: defineOutfitSkin("outfitBase", {
+        name: "Blossom",
+        noDropOnDeath: true,
+        rarity: Rarity.Mythic,
+        lore: "Leaves petals, takes names.",
+        moveEmitter: "blossomTrail",
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-blossom.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-blossom.img",
+            handSpriteR: "player-hands-blossom-alt.img",
+            footTint: 0x784c9f,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-back-blossom.img",
         },
         lootImg: {
             skinLootImg: true,

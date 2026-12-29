@@ -3300,7 +3300,7 @@ export class Game {
         );
         this.drawAmongUsCameraSpriteLocal(
             ctx,
-            outfitImg.handSprite,
+            outfitImg.handSpriteR ?? outfitImg.handSprite,
             handTint,
             handOffsetX,
             handOffsetY,

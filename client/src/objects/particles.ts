@@ -2787,6 +2787,24 @@ const ParticleDefs: Record<string, ParticleDef> = {
         },
         ignoreValueAdjust: true,
     }),
+    blossomTrail: createSkinTrail({
+        image: [
+            "part-blossom-trail-flower-pink.img",
+            "part-blossom-trail-flower-purple.img",
+            "part-blossom-trail-petal.img",
+            "part-blossom-trail-petal.img",
+        ],
+        life: new Range(1.65, 2.15),
+        drag: new Range(0.08, 0.16),
+        rotVel: new Range(-Math.PI * 0.25, Math.PI * 0.25),
+        scale: {
+            start: new Range(0.15, 0.21),
+            end: new Range(0.1, 0.14),
+            lerp: new Range(0, 1),
+        },
+        alpha: { start: 0.95, end: 0, lerp: new Range(0.5, 1) },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.1) },
+    }),
     morphoButterflyParticle: createSkinTrail({
         image: [
             "part-morpho-butterfly-01.img",
@@ -3116,6 +3134,13 @@ const EmitterDefs: Record<string, EmitterDef> = {
     }),
     xp_mythic: createHealEmitter({
         particle: "xp_mythic",
+    }),
+    blossomTrail: createSkinTrailEmitter({
+        particle: "blossomTrail",
+        rate: new Range(0.24, 0.36),
+        radius: 1.5,
+        speed: new Range(0.35, 0.65),
+        angle: Math.PI * 1.25,
     }),
     morphoButterflyParticle: createSkinTrailEmitter({
         particle: "morphoButterflyParticle",

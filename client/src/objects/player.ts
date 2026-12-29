@@ -2422,7 +2422,11 @@ export class Player implements AbstractObject {
             }
         } else {
             setHandSprite(this.handLSprite, outfitImg.handSprite, handTint);
-            setHandSprite(this.handRSprite, outfitImg.handSprite, handTint);
+            setHandSprite(
+                this.handRSprite,
+                outfitImg.handSpriteR ?? outfitImg.handSprite,
+                handTint,
+            );
         }
 
         // Feet
