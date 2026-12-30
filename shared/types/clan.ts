@@ -9,7 +9,7 @@ export const ClanConstants = {
     DiscordInviteMaxLen: 120,
     MessageMaxLen: 300,
     RejoinCooldownMs: 72 * 3600000,
-    CurrentSeason: 4,
+    CurrentSeason: 5,
     CgpPerKill: 0.25,
     CgpPerWin: 5,
     CgpScale: 10000,
