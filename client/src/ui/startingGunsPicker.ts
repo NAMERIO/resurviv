@@ -39,7 +39,7 @@ export function describeStartingGuns(guns: PrivateLobbyStartingGuns | undefined)
     return "Guns: Set";
 }
 
-function el<K extends keyof HTMLElementTagNameMap>(
+export function el<K extends keyof HTMLElementTagNameMap>(
     tag: K,
     className?: string,
     text?: string,

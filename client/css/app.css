@@ -6366,7 +6366,6 @@ a:active {
 #modal-prestige-arena #create-mode-selection,
 #modal-prestige-arena #create-type-selection,
 #modal-prestige-arena #create-team-count-selection,
-#modal-prestige-arena #create-minigame-selection,
 #modal-prestige-arena #create-impostors-selection,
 #modal-prestige-arena .battle-option-selection {
   background: #202020;
@@ -6386,17 +6385,6 @@ a:active {
 
 #modal-prestige-arena #create-mode-selection {
   grid-template-columns: 1fr;
-}
-
-#modal-prestige-arena #create-minigame-selection,
-#modal-prestige-arena #battle-minigame-selection {
-  grid-template-columns: minmax(0, 1fr);
-  width: min(420px, calc(100vw - 24px));
-}
-
-#modal-prestige-arena #create-minigame-selection {
-  left: auto;
-  right: 0;
 }
 
 #modal-prestige-arena #create-impostors-selection {
@@ -6434,7 +6422,6 @@ a:active {
 #modal-prestige-arena .selection-button-mode,
 #modal-prestige-arena .selection-button-type,
 #modal-prestige-arena .selection-button-team-count,
-#modal-prestige-arena .selection-button-minigame,
 #modal-prestige-arena .selection-button-impostors {
   align-items: center;
   background-color: #303030;
@@ -6469,15 +6456,13 @@ a:active {
 
 #modal-prestige-arena .selection-button-mode.selected,
 #modal-prestige-arena .selection-button-type.selected,
-#modal-prestige-arena .selection-button-team-count.selected,
-#modal-prestige-arena .selection-button-minigame.selected {
+#modal-prestige-arena .selection-button-team-count.selected {
   outline: 2px solid #55b8b2;
   outline-offset: -2px;
 }
 
 #modal-prestige-arena .selection-button-type.selected,
-#modal-prestige-arena .selection-button-team-count.selected,
-#modal-prestige-arena .selection-button-minigame.selected {
+#modal-prestige-arena .selection-button-team-count.selected {
   background-color: #55b8b2;
 }
 
@@ -6778,13 +6763,6 @@ a:active {
   left: 12px;
   right: 12px;
   top: 296px;
-  width: auto;
-}
-
-#modal-prestige-arena #battle-minigame-selection {
-  left: 12px;
-  right: 12px;
-  top: 354px;
   width: auto;
 }
 
@@ -7739,12 +7717,6 @@ a:active {
     top: 128px;
   }
 
-  #modal-prestige-arena #battle-minigame-selection {
-    left: 12px;
-    right: calc(50% + 4px);
-    top: 186px;
-  }
-
   #modal-prestige-arena #battle-impostors-selection {
     left: calc(50% + 4px);
     right: 12px;
@@ -7870,13 +7842,6 @@ a:active {
     left: 12px;
     right: 12px;
     top: 238px;
-    width: auto;
-  }
-
-  #modal-prestige-arena #battle-minigame-selection {
-    left: 12px;
-    right: 12px;
-    top: 296px;
     width: auto;
   }
 
@@ -8060,7 +8025,6 @@ a:active {
 
   #modal-prestige-arena #create-mode-selection,
   #modal-prestige-arena #create-type-selection,
-  #modal-prestige-arena #create-minigame-selection,
   #modal-prestige-arena #create-impostors-selection,
   #modal-prestige-arena .battle-option-selection {
     grid-template-columns: minmax(0, 1fr);
@@ -8417,13 +8381,6 @@ a:active {
     width: auto;
   }
 
-  #modal-prestige-arena #battle-minigame-selection {
-    left: 7px;
-    right: 7px;
-    top: 290px;
-    width: auto;
-  }
-
   #modal-prestige-arena #battle-impostors-selection {
     left: 7px;
     right: 7px;
@@ -8433,7 +8390,6 @@ a:active {
 
   #modal-prestige-arena #create-mode-selection,
   #modal-prestige-arena #create-type-selection,
-  #modal-prestige-arena #create-minigame-selection,
   #modal-prestige-arena #create-impostors-selection,
   #modal-prestige-arena .battle-option-selection {
     grid-template-columns: minmax(0, 1fr);
@@ -8726,12 +8682,6 @@ a:active {
   #modal-prestige-arena #battle-team-count-selection {
     left: 8px;
     right: calc(50% + 3px);
-    top: 158px;
-  }
-
-  #modal-prestige-arena #battle-minigame-selection {
-    left: calc(50% + 3px);
-    right: 8px;
     top: 158px;
   }
 
@@ -25126,6 +25076,51 @@ div.roulette {
   }
 }
 
+.mode-picker-grid {
+  align-content: start;
+  background: rgba(255, 255, 255, 0.03);
+  display: grid;
+  gap: 8px;
+  grid-auto-rows: 124px;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  height: 404px;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.mode-picker-tile {
+  justify-content: center;
+}
+
+.mode-picker-tile img {
+  height: 52px;
+  margin-bottom: 4px;
+  object-fit: contain;
+  pointer-events: none;
+  width: 52px;
+}
+
+.mode-picker-tile .map-settings-size-name {
+  line-height: 18px;
+}
+
+@media (max-width: 640px), (max-height: 600px) {
+  .mode-picker-grid {
+    grid-auto-rows: 96px;
+    grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  }
+
+  .mode-picker-tile img {
+    height: 38px;
+    width: 38px;
+  }
+
+  .mode-picker-tile .map-settings-size-name {
+    font-size: 13px;
+    line-height: 15px;
+  }
+}
+
 #modal-prestige-arena #create-map-settings::before,
 #modal-prestige-arena #battle-map-settings::before {
   background-image: url(/img/gui/map-editor.svg);
@@ -26230,12 +26225,6 @@ div.roulette {
   grid-template-rows: 52px 44px 50px 50px 50px 50px auto auto;
   overflow-x: hidden;
   overflow-y: auto;
-}
-
-#modal-prestige-arena
-  #modal-battle-window.arena-joined-layout.arena-bot-duel
-  #battle-minigame-selection {
-  top: 296px;
 }
 
 /* Bot Duel: full-width, two-sided practice roster. */

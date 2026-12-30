@@ -22,8 +22,6 @@ import {
     normalizeAmongUsImpostorCount,
     normalizeArenaTeamCount,
     type PrivateLobbyMiniGame,
-    PrivateLobbyMiniGameDefs,
-    PrivateLobbyMiniGameIds,
     type PrivateLobbyZoneMode,
     PrivateLobbyZoneModes,
     privateLobbyAllowsMmrShuffle,
@@ -90,6 +88,7 @@ import { installMapMissions } from "./ui/mapMissions";
 import { describeMapSettings, MapSettingsPicker } from "./ui/mapSettingsPicker";
 import Menu from "./ui/menu";
 import { MenuModal } from "./ui/menuModal";
+import { MiniGamePicker } from "./ui/miniGamePicker";
 import { LoadoutDisplay } from "./ui/opponentDisplay";
 import { Pass } from "./ui/pass";
 import { ProfileUi } from "./ui/profileUi";
@@ -163,6 +162,8 @@ export class Application {
         "#create-zone-teams, #battle-zone-teams",
     );
     prestigeArenaRefreshMiniGame?: () => void;
+    prestigeArenaSelectMiniGame?: (miniGame: PrivateLobbyMiniGame) => void;
+    miniGamePicker?: MiniGamePicker;
     prestigeArenaBattleHideEnemiesBtn = $<HTMLButtonElement>("#battle-hide-enemies");
     prestigeArenaPlayerCounter = $("#battle-player-counter");
     prestigeArenaPlayerCount = $("#battle-total");
@@ -188,7 +189,6 @@ export class Application {
     prestigeArenaTeamCountDropdown = $("#create-team-count");
     prestigeArenaTeamCountSelection = $("#create-team-count-selection");
     prestigeArenaMiniGameDropdown = $("#create-minigame");
-    prestigeArenaMiniGameSelection = $("#create-minigame-selection");
     prestigeArenaZoneModeBtn = $<HTMLButtonElement>("#create-zone-mode");
     prestigeArenaBattleZoneModeBtn = $<HTMLButtonElement>("#battle-zone-mode");
     prestigeArenaStartingGunsBtn = $<HTMLButtonElement>("#create-starting-guns");
@@ -203,7 +203,6 @@ export class Application {
     prestigeArenaBattleModeSelection = $("#battle-mode-selection");
     prestigeArenaBattleTypeSelection = $("#battle-type-selection");
     prestigeArenaBattleTeamCountSelection = $("#battle-team-count-selection");
-    prestigeArenaBattleMiniGameSelection = $("#battle-minigame-selection");
     prestigeArenaBattleImpostorCountRow = $("#modal-battle-window .battle-impostors");
     prestigeArenaBattleImpostorCountSelection = $("#battle-impostors-selection");
     prestigeArenaRegionSelect = $("#create-region-select");
@@ -794,7 +793,6 @@ export class Application {
                 if (!visible) {
                     this.prestigeArenaTypeSelection.css("display", "none");
                     this.prestigeArenaTeamCountSelection.css("display", "none");
-                    this.prestigeArenaMiniGameSelection.css("display", "none");
                     this.prestigeArenaImpostorCountSelection.css("display", "none");
                     this.hidePrestigeArenaBattleSelections();
                 }
@@ -805,7 +803,6 @@ export class Application {
                 if (!visible) {
                     this.prestigeArenaModeSelection.css("display", "none");
                     this.prestigeArenaTeamCountSelection.css("display", "none");
-                    this.prestigeArenaMiniGameSelection.css("display", "none");
                     this.prestigeArenaImpostorCountSelection.css("display", "none");
                     this.hidePrestigeArenaBattleSelections();
                 }
@@ -833,26 +830,13 @@ export class Application {
                 if (!visible) {
                     this.prestigeArenaModeSelection.css("display", "none");
                     this.prestigeArenaTypeSelection.css("display", "none");
-                    this.prestigeArenaMiniGameSelection.css("display", "none");
                     this.prestigeArenaImpostorCountSelection.css("display", "none");
                     this.hidePrestigeArenaBattleSelections();
                 }
             });
-            this.prestigeArenaMiniGameDropdown.on("click", () => {
-                const visible =
-                    this.prestigeArenaMiniGameSelection.css("display") !== "none";
-                this.prestigeArenaMiniGameSelection.css(
-                    "display",
-                    visible ? "none" : "grid",
-                );
-                if (!visible) {
-                    this.prestigeArenaModeSelection.css("display", "none");
-                    this.prestigeArenaTypeSelection.css("display", "none");
-                    this.prestigeArenaTeamCountSelection.css("display", "none");
-                    this.prestigeArenaImpostorCountSelection.css("display", "none");
-                    this.hidePrestigeArenaBattleSelections();
-                }
-            });
+            this.prestigeArenaMiniGameDropdown.on("click", () =>
+                this.openMiniGamePicker(),
+            );
 
             this.prestigeArenaZoneModeBtn
                 .add(this.prestigeArenaBattleZoneModeBtn)
@@ -903,7 +887,6 @@ export class Application {
                     this.prestigeArenaModeSelection.css("display", "none");
                     this.prestigeArenaTypeSelection.css("display", "none");
                     this.prestigeArenaTeamCountSelection.css("display", "none");
-                    this.prestigeArenaMiniGameSelection.css("display", "none");
                     this.hidePrestigeArenaBattleSelections();
                 }
             });
@@ -930,10 +913,7 @@ export class Application {
             });
             this.prestigeArenaBattleMiniGameRow.on("click", () => {
                 if (!this.canEditPrestigeArenaLiveOptions()) return;
-                this.togglePrestigeArenaBattleSelection(
-                    this.prestigeArenaBattleMiniGameSelection,
-                    this.prestigeArenaBattleMiniGameRow,
-                );
+                this.openMiniGamePicker();
             });
             this.prestigeArenaBattleImpostorCountRow.on("click", () => {
                 if (!this.canEditPrestigeArenaLiveOptions()) return;
@@ -956,7 +936,6 @@ export class Application {
                             "#create-mode-selection",
                             "#create-type-selection",
                             "#create-team-count-selection",
-                            "#create-minigame-selection",
                             "#create-impostors-selection",
                             "#modal-battle-window .battle-mode",
                             "#modal-battle-window .battle-type",
@@ -966,7 +945,6 @@ export class Application {
                             "#battle-mode-selection",
                             "#battle-type-selection",
                             "#battle-team-count-selection",
-                            "#battle-minigame-selection",
                             "#battle-impostors-selection",
                         ].join(","),
                     ).length
@@ -976,7 +954,6 @@ export class Application {
                 this.prestigeArenaModeSelection.css("display", "none");
                 this.prestigeArenaTypeSelection.css("display", "none");
                 this.prestigeArenaTeamCountSelection.css("display", "none");
-                this.prestigeArenaMiniGameSelection.css("display", "none");
                 this.prestigeArenaImpostorCountSelection.css("display", "none");
                 this.hidePrestigeArenaBattleSelections();
             });
@@ -1936,7 +1913,6 @@ export class Application {
             this.prestigeArenaModeSelection.css("display", "none");
             this.prestigeArenaTypeSelection.css("display", "none");
             this.prestigeArenaTeamCountSelection.css("display", "none");
-            this.prestigeArenaMiniGameSelection.css("display", "none");
             this.prestigeArenaImpostorCountSelection.css("display", "none");
             this.hidePrestigeArenaBattleSelections();
         }
@@ -2142,13 +2118,27 @@ export class Application {
         );
     }
 
+    openMiniGamePicker() {
+        this.prestigeArenaModeSelection.css("display", "none");
+        this.prestigeArenaTypeSelection.css("display", "none");
+        this.prestigeArenaTeamCountSelection.css("display", "none");
+        this.prestigeArenaImpostorCountSelection.css("display", "none");
+        this.hidePrestigeArenaBattleSelections();
+        this.miniGamePicker ??= new MiniGamePicker({
+            getSelected: () => this.prestigeArenaSelectedMiniGame,
+            onSelect: (miniGame) => {
+                if (this.teamMenu.joined && !this.canEditPrestigeArenaLiveOptions())
+                    return;
+                this.prestigeArenaSelectMiniGame?.(miniGame);
+            },
+        });
+        this.miniGamePicker.open();
+    }
+
     hidePrestigeArenaBattleSelections() {
         this.prestigeArenaBattleModeSelection.removeClass("is-open").css("display", "");
         this.prestigeArenaBattleTypeSelection.removeClass("is-open").css("display", "");
         this.prestigeArenaBattleTeamCountSelection
-            .removeClass("is-open")
-            .css("display", "");
-        this.prestigeArenaBattleMiniGameSelection
             .removeClass("is-open")
             .css("display", "");
         this.prestigeArenaBattleImpostorCountSelection
@@ -2164,7 +2154,6 @@ export class Application {
         this.prestigeArenaModeSelection.css("display", "none");
         this.prestigeArenaTypeSelection.css("display", "none");
         this.prestigeArenaTeamCountSelection.css("display", "none");
-        this.prestigeArenaMiniGameSelection.css("display", "none");
         this.prestigeArenaImpostorCountSelection.css("display", "none");
         this.hidePrestigeArenaBattleSelections();
         selection.css("display", "");
@@ -2440,12 +2429,10 @@ export class Application {
         this.prestigeArenaModeSelection.empty();
         this.prestigeArenaTypeSelection.empty();
         this.prestigeArenaTeamCountSelection.empty();
-        this.prestigeArenaMiniGameSelection.empty();
         this.prestigeArenaImpostorCountSelection.empty();
         this.prestigeArenaBattleModeSelection.empty();
         this.prestigeArenaBattleTypeSelection.empty();
         this.prestigeArenaBattleTeamCountSelection.empty();
-        this.prestigeArenaBattleMiniGameSelection.empty();
         this.prestigeArenaBattleImpostorCountSelection.empty();
         const modes = this.siteInfo.info.modes || [];
         const allowedPrivateDeathmatchMaps = new Set([
@@ -2662,16 +2649,7 @@ export class Application {
             if (nextMode) {
                 applySelection(nextMode.mapName, nextMode.teamMode, syncRoom);
             }
-            this.prestigeArenaMiniGameSelection
-                .add(this.prestigeArenaBattleMiniGameSelection)
-                .find(".selection-button-minigame")
-                .each((_idx, el) => {
-                    const selected =
-                        $(el).attr("data-minigame") ===
-                        (isBotDuelMiniGame(miniGame) ? "bot_duel_easy" : miniGame);
-                    $(el).toggleClass("selected", selected);
-                    $(el).attr("aria-pressed", String(selected));
-                });
+            this.miniGamePicker?.refresh();
             this.prestigeArenaMiniGameLabel.text(miniGameDef.name);
             this.prestigeArenaMiniGameLabel.css(
                 "background-image",
@@ -2860,36 +2838,7 @@ export class Application {
             }
         };
 
-        for (const miniGame of PrivateLobbyMiniGameIds) {
-            if (isBotDuelMiniGame(miniGame) && miniGame !== "bot_duel_easy") continue;
-            const miniGameDef = PrivateLobbyMiniGameDefs[miniGame];
-            const createButton = () => {
-                const btn = $("<div>", {
-                    class: "selection-button-minigame",
-                    "data-minigame": miniGame,
-                    role: "button",
-                    "aria-pressed": "false",
-                    text: miniGameDef.name,
-                });
-                btn.css("background-image", `url(${miniGameDef.icon})`);
-                btn.on("click", () => {
-                    // Clicking the common mode entry again retains its selected difficulty.
-                    const current = this.prestigeArenaSelectedMiniGame;
-                    applyMiniGameSelection(
-                        isBotDuelMiniGame(miniGame) && isBotDuelMiniGame(current)
-                            ? current
-                            : miniGame,
-                    );
-                    this.prestigeArenaMiniGameSelection.css("display", "none");
-                    this.prestigeArenaTeamCountSelection.css("display", "none");
-                    this.prestigeArenaImpostorCountSelection.css("display", "none");
-                    this.hidePrestigeArenaBattleSelections();
-                });
-                return btn;
-            };
-            this.prestigeArenaMiniGameSelection.append(createButton());
-            this.prestigeArenaBattleMiniGameSelection.append(createButton());
-        }
+        this.prestigeArenaSelectMiniGame = applyMiniGameSelection;
 
         $("#create-bot-duel-difficulty, #battle-bot-duel-difficulty")
             .off("change.botDuel")
@@ -4312,11 +4261,11 @@ export class Application {
 
     hidePrestigeArenaModal() {
         this.prestigeArenaModalRequestedOpen = false;
+        this.miniGamePicker?.close();
         this.setPrestigeArenaMobilePanel("spectators");
         this.prestigeArenaModeSelection.css("display", "none");
         this.prestigeArenaTypeSelection.css("display", "none");
         this.prestigeArenaTeamCountSelection.css("display", "none");
-        this.prestigeArenaMiniGameSelection.css("display", "none");
         this.prestigeArenaImpostorCountSelection.css("display", "none");
         this.hidePrestigeArenaBattleSelections();
         this.setPrestigeArenaModalVisible(false);
