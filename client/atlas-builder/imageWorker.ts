@@ -8,8 +8,9 @@ import {
     imageFolder,
     imagesCacheFolder,
 } from "./atlasBuilder";
-import { rotatedSprites, scaledSprites } from "./atlasDefs";
+import { scaledSprites } from "./atlasDefs";
 import { detectEdges, type Edges } from "./detectEdges";
+import { rotatedSprites } from "./rotatedSprites";
 
 const tmpCanvas = createCanvas(0, 0);
 const tmpCtx = tmpCanvas.getContext("2d");

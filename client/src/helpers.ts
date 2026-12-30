@@ -12,6 +12,7 @@ import {
 import { MapDefs } from "../../shared/defs/mapDefs";
 import { Rarity } from "../../shared/gameConfig";
 import * as net from "../../shared/net/net";
+import { rotatedSprites } from "../atlas-builder/rotatedSprites";
 import { Bones, IdlePoses } from "./animData";
 import { getVersionedImageUrl } from "./assetUrls";
 import { device } from "./device";
@@ -22,6 +23,11 @@ const skinLootImagePromises = new Map<string, Promise<string>>();
 
 function getPlayerSpritePath(sprite: string) {
     return getVersionedImageUrl(`img/player/${sprite.slice(0, -4)}.svg`);
+}
+
+function getPlayerSpriteRotation(sprite: string) {
+    const degrees = rotatedSprites[`player/${sprite.slice(0, -4)}.svg`] ?? 0;
+    return (degrees * Math.PI) / 180;
 }
 
 /**
@@ -89,15 +95,19 @@ function getOutfitSkinLayers(def: OutfitDef, meleeType = ""): OutfitSkinImageLay
           ]
         : [];
     const handTint = handSprites ? 0xffffff : img.handTint;
+    const handLSprite = handSprites?.spriteL ?? img.handSprite;
+    const handRSprite = handSprites?.spriteR ?? img.handSpriteR ?? img.handSprite;
     const handL: OutfitSkinImageLayer = {
-        sprite: handSprites?.spriteL ?? img.handSprite,
+        sprite: handLSprite,
+        rot: getPlayerSpriteRotation(handLSprite),
         tint: handTint,
         scale: 0.205,
         x: handLPos.x,
         y: handLPos.y,
     };
     const handR: OutfitSkinImageLayer = {
-        sprite: handSprites?.spriteR ?? img.handSpriteR ?? img.handSprite,
+        sprite: handRSprite,
+        rot: getPlayerSpriteRotation(handRSprite),
         tint: handTint,
         scale: 0.205,
         x: handRPos.x,
@@ -299,8 +309,11 @@ async function buildOutfitSkinLootImage(def: OutfitDef) {
         const scaledWidth = width * layer.scale;
         const scaledHeight = height * layer.scale;
         const sourceUrl = toSvgDataUrl(source);
+        const transform = layer.rot
+            ? ` transform="rotate(${(layer.rot * 180) / Math.PI} ${layer.x} ${layer.y})"`
+            : "";
         const filter = layer.tint === 0xffffff ? "" : ` filter="url(#${filterId})"`;
-        return `<image href="${sourceUrl}" x="${layer.x - scaledWidth / 2}" y="${layer.y - scaledHeight / 2}" width="${scaledWidth}" height="${scaledHeight}"${filter}/>`;
+        return `<image href="${sourceUrl}" x="${layer.x - scaledWidth / 2}" y="${layer.y - scaledHeight / 2}" width="${scaledWidth}" height="${scaledHeight}"${transform}${filter}/>`;
     });
 
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-44 -44 88 88"><defs>${filters.join("")}</defs><g transform="translate(0 3) rotate(90)">${images.join("")}</g></svg>`;
