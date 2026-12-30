@@ -541,6 +541,7 @@ export interface ConfigType {
          * Account slugs allowed to use the in-game editor in production.
          */
         developerSlugs: string[];
+        mmrHosts: string[];
         /** Account slugs allowed to manage website news. */
         adminSlugs: string[];
         /** Account slugs allowed to manage website news with owner access. */

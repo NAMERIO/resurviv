@@ -28,18 +28,25 @@ const pageRequest = z.object({
     offset: z.number().int().nonnegative().max(2147483647).default(0),
 });
 
+type StaffUser = { slug: string; banned: boolean };
+const canManageSeasons = (user: StaffUser) =>
+    !user.banned && Config.debug.developerSlugs.includes(user.slug);
+const canEditResults = (user: StaffUser) =>
+    canManageSeasons(user) || (!user.banned && Config.debug.mmrHosts.includes(user.slug));
+
 export const competitiveRouter = new Hono<Context>()
     .use(databaseEnabledMiddleware)
     .get("/permissions", authMiddleware, (c) => {
         const user = c.get("user")!;
         return c.json({
-            canEdit: !user.banned && Config.debug.developerSlugs.includes(user.slug),
+            canEdit: canEditResults(user),
+            canManageSeasons: canManageSeasons(user),
         });
     })
     .use("/editor/*", authMiddleware, async (c, next) => {
         const user = c.get("user")!;
-        if (user.banned || !Config.debug.developerSlugs.includes(user.slug))
-            return c.json({ error: "Developer access required." }, 403);
+        if (!canEditResults(user))
+            return c.json({ error: "MMR host access required." }, 403);
         if (!c.req.header("content-type")?.startsWith("application/json"))
             return c.json({ error: "A JSON request is required." }, 415);
         await next();
@@ -57,6 +64,8 @@ export const competitiveRouter = new Hono<Context>()
         return c.json({ players: await searchCompetitivePlayers(parsed.data.query) });
     })
     .post("/editor/season", async (c) => {
+        if (!canManageSeasons(c.get("user")!))
+            return c.json({ error: "Developer access required." }, 403);
         const parsed = zCompetitiveWebSeason.safeParse(
             await c.req.json().catch(() => null),
         );

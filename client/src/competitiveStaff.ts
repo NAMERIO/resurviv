@@ -259,9 +259,10 @@ export function createRankedStaffTools({
 `;
     document.head.append(styles);
     return {
-        update(enabled: boolean) {
+        update(enabled: boolean, canManageSeasons: boolean) {
             const b = board();
             controls.hidden = !enabled;
+            season.hidden = !canManageSeasons;
             season.disabled = !b || b.season.id !== currentSeason() || !!b.season.endedAt;
             review.disabled = rewards.disabled = !b || b.season.id <= 0;
         },

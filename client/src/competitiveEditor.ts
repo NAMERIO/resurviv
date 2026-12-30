@@ -70,6 +70,7 @@ export function createCompetitiveEditor(options: {
     const save = el<HTMLButtonElement>("editor-save");
     const close = el<HTMLButtonElement>("editor-close");
     let canEdit = false;
+    let canManageSeasons = false;
     let enabled = false;
     let match: Match | undefined;
     let voiding = false;
@@ -231,7 +232,7 @@ export function createCompetitiveEditor(options: {
 
     function update() {
         toggle.hidden = !canEdit;
-        toggle.textContent = enabled ? "Dev mode ON" : "Dev mode OFF";
+        toggle.textContent = `${canManageSeasons ? "Dev" : "Host"} mode ${enabled ? "ON" : "OFF"}`;
         toggle.setAttribute("aria-pressed", String(enabled));
         toggle.classList.toggle("enabled", enabled);
         tools.hidden = !canEdit || !enabled;
@@ -240,18 +241,19 @@ export function createCompetitiveEditor(options: {
             !board ||
             board.season.id !== options.currentSeason() ||
             !!board.season.endedAt;
-        staff.update(canEdit && enabled);
+        staff.update(canEdit && enabled, canManageSeasons);
         el("dev-help").textContent = add.disabled
             ? "Select the current season to add results. Existing results can be corrected below."
             : "Add results or open a match's Details to correct or void it.";
     }
     async function refreshAccess() {
         try {
-            canEdit = (
-                await request<{ canEdit: boolean }>("/api/competitive/permissions")
-            ).canEdit;
+            ({ canEdit, canManageSeasons } = await request<{
+                canEdit: boolean;
+                canManageSeasons: boolean;
+            }>("/api/competitive/permissions"));
         } catch {
-            canEdit = false;
+            canEdit = canManageSeasons = false;
         }
         if (!canEdit) enabled = false;
         update();

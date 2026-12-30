@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
     rewards: vi.fn(),
 }));
 vi.mock("../../server/src/config", () => ({
-    Config: { debug: { developerSlugs: ["dev"] } },
+    Config: { debug: { developerSlugs: ["dev"], mmrHosts: ["host"] } },
 }));
 vi.mock("../../server/src/api/auth/middleware", () => ({
     databaseEnabledMiddleware: (_c: any, next: any) => next(),
@@ -109,15 +109,37 @@ describe("competitive website authorization", () => {
     });
     test("permissions use the tournament developer allowlist", async () => {
         expect((await competitiveRouter.request("/permissions")).status).toBe(401);
-        for (const [user, canEdit] of [
-            ["dev", true],
-            ["ordinary-player", false],
+        for (const [user, canEdit, canManageSeasons] of [
+            ["dev", true, true],
+            ["host", true, false],
+            ["ordinary-player", false, false],
         ] as const) {
             const response = await competitiveRouter.request("/permissions", {
                 headers: { "x-test-user": user },
             });
-            expect(await response.json()).toEqual({ canEdit });
+            expect(await response.json()).toEqual({ canEdit, canManageSeasons });
         }
+    });
+    test("MMR hosts can edit results but cannot change seasons, and bans revoke access", async () => {
+        const matchId = "72b52aad-256e-4b56-90c7-1bfd95ba7d2a";
+        const season = {
+            previousId: 1,
+            name: "Ranked 1",
+            mode: "ranked",
+            requestId: body.requestId,
+        };
+        expect((await post("/editor/result", body, "host")).status).toBe(200);
+        expect(
+            (await post("/editor/void", { matchId, reason: "Wrong score" }, "host"))
+                .status,
+        ).toBe(200);
+        expect((await post("/editor/season", season, "host")).status).toBe(403);
+        expect(mocks.season).not.toHaveBeenCalled();
+        expect(
+            (await post("/editor/result", body, "host", { "x-test-banned": "true" }))
+                .status,
+        ).toBe(403);
+        expect(mocks.add).toHaveBeenCalledTimes(1);
     });
     test("saves use the authenticated actor and a namespaced retry key", async () => {
         const response = await post(

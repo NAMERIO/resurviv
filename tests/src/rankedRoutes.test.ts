@@ -16,7 +16,7 @@ vi.mock("../../server/src/api/db", () => ({
     },
 }));
 vi.mock("../../server/src/config", () => ({
-    Config: { debug: { developerSlugs: ["dev"] } },
+    Config: { debug: { developerSlugs: ["dev"], mmrHosts: [] } },
 }));
 vi.mock("../../server/src/api/auth/middleware", () => ({
     databaseEnabledMiddleware: (_: unknown, next: () => Promise<void>) => next(),
