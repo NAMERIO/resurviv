@@ -76,7 +76,7 @@ function defineVehicleNpc(vehicle: VehicleDef): NpcDef {
             scale: vehicle.scale,
             alpha: 1,
             tint: 0xffffff,
-            zIdx: 22,
+            zIdx: vehicle.zIdx ?? 22,
         },
         states: [
             { name: "idle", animation: "vehicle_idle" },
@@ -188,4 +188,5 @@ export const NpcDefs: Record<string, NpcDef> = {
     sportsCar01: defineVehicleNpc(VehicleDefs.sportsCar01),
     sportsCar03: defineVehicleNpc(VehicleDefs.sportsCar03),
     sportsCar04: defineVehicleNpc(VehicleDefs.sportsCar04),
+    motorcycle01: defineVehicleNpc(VehicleDefs.motorcycle01),
 };

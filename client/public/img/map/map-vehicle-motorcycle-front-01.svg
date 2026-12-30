@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="96"
+   height="184"
+   viewBox="0 0 96 184"
+   version="1.1"
+   id="svg21"
+   sodipodi:docname="map-vehicle-motorcycle-front-01.svg"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs21" />
+  <sodipodi:namedview
+     id="namedview21"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="2.1929348"
+     inkscape:cx="-54.26518"
+     inkscape:cy="67.261462"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="-8"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="g21" />
+  <g
+     stroke="#0b0c0e"
+     stroke-linejoin="round"
+     stroke-linecap="round"
+     id="g21">
+    <rect
+       x="40"
+       y="5"
+       width="16"
+       height="44"
+       rx="8"
+       fill="#22252a"
+       stroke-width="3"
+       id="rect1" />
+    <path
+       d="M48 11v32"
+       fill="none"
+       stroke="#4b5058"
+       stroke-width="3"
+       id="path1" />
+    <path
+       d="m 41,30 -3,41.949984 h 4 L 45,30 Z m 14,0 3,41.949984 H 54 L 51,30 Z"
+       fill="#8b929b"
+       stroke-width="2.5"
+       id="path6"
+       sodipodi:nodetypes="cccccccccc" />
+    <path
+       d="M39 30q9-13 18 0l2 18q-11 5-22 0z"
+       fill="#c92f2f"
+       stroke-width="3"
+       id="path7" />
+    <path
+       d="m 43,39.544864 c 3.333333,-3.333333 6.666667,-3.333333 10,0 l 1,6 H 42 Z"
+       fill="#fff3b0"
+       stroke-width="2"
+       id="path8"
+       sodipodi:nodetypes="ccccc" />
+    <path
+       d="M14 72q15-11 34-11t34 11"
+       fill="none"
+       stroke-width="9"
+       id="path9" />
+    <path
+       d="M14 72q15-11 34-11t34 11"
+       fill="none"
+       stroke="#9aa1aa"
+       stroke-width="4"
+       id="path10" />
+    <path
+       d="M13 73l11-6M83 73l-11-6"
+       fill="none"
+       stroke-width="11"
+       id="path11" />
+    <path
+       d="M13 73l11-6M83 73l-11-6"
+       fill="none"
+       stroke="#34383f"
+       stroke-width="7"
+       id="path12" />
+    <path
+       d="M25 62l-6-9M71 62l6-9"
+       fill="none"
+       stroke-width="3"
+       id="path13" />
+    <ellipse
+       cx="18"
+       cy="50"
+       rx="6"
+       ry="4"
+       fill="#aebac4"
+       stroke-width="2.5"
+       id="ellipse13" />
+    <ellipse
+       cx="78"
+       cy="50"
+       rx="6"
+       ry="4"
+       fill="#aebac4"
+       stroke-width="2.5"
+       id="ellipse14" />
+    <circle
+       cx="48"
+       cy="62"
+       r="7"
+       fill="#1b1d21"
+       stroke-width="2.5"
+       id="circle14" />
+    <path
+       d="M48 62l3-4"
+       fill="none"
+       stroke="#ff3b30"
+       stroke-width="2"
+       id="path14" />
+  </g>
+</svg>

@@ -151,6 +151,10 @@ export const IdlePoses: Record<string, Partial<Record<Bones, Pose>>> = {
         [Bones.FootL]: new Pose(v2.create(-15.75, -9)),
         [Bones.FootR]: new Pose(v2.create(-15.75, 9)),
     },
+    motorcycle: {
+        [Bones.HandL]: new Pose(v2.create(21.5, -18.5)),
+        [Bones.HandR]: new Pose(v2.create(21.5, 18.5)),
+    },
     nunchucks: {
         [Bones.HandL]: new Pose(v2.create(17, -12.25)),
         [Bones.HandR]: new Pose(v2.create(17, 12.25)),

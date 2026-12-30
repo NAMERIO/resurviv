@@ -63,6 +63,7 @@ import type { Map } from "../map";
 import type { Renderer } from "../renderer";
 import type { UiManager2 } from "../ui/ui2";
 import type { LootBarn } from "./loot";
+import type { Npc } from "./npc";
 import { Pool } from "./objectPool";
 import type { Obstacle } from "./obstacle";
 import type { Emitter, ParticleBarn } from "./particles";
@@ -467,6 +468,7 @@ export class Player implements AbstractObject {
     wasInWater = false;
     weapTypeOld = "";
     visualsDirty = false;
+    riddenVehicle: Npc | null = null;
     stepDistance = 0;
     zoomFast = false;
     playedDryFire = false;
@@ -820,6 +822,7 @@ export class Player implements AbstractObject {
 
     m_free() {
         this.container.visible = false;
+        this.riddenVehicle = null;
         this.clearAnimImages();
         this.auraContainer.visible = false;
         this.pulseEffectGfx.clear();
@@ -2021,6 +2024,8 @@ export class Player implements AbstractObject {
             this.playAnim(Anim.None, this.anim.seq);
         }
 
+        this.updateRiddenVehicle(map);
+
         // Compute blended bone positions
         const idlePose = this.selectIdlePose();
         const idlePoseData = IdlePoses[idlePose];
@@ -2160,14 +2165,45 @@ export class Player implements AbstractObject {
     }
 
     render(camera: Camera, debug: DebugRenderOpts, visionAlpha = 1) {
-        const screenPos = camera.m_pointToScreen(this.m_visualPos);
+        let renderPos = this.m_visualPos;
+        const vehicleDef = this.riddenVehicle
+            ? NpcDefs[this.riddenVehicle.type]?.vehicle
+            : undefined;
+        const rider = vehicleDef?.rider;
+        if (this.riddenVehicle && rider) {
+            const rot = this.riddenVehicle.vehicleVisualRot;
+            const forward = v2.create(Math.cos(rot), Math.sin(rot));
+            renderPos = v2.add(
+                this.riddenVehicle.visualPos,
+                v2.mul(forward, rider.seatOffset),
+            );
+            this.bodyContainer.rotation = -rot;
+
+            const pivotOffset = vehicleDef?.steeringImg?.pivotOffset;
+            if (pivotOffset !== undefined) {
+                const pivot = v2.create((pivotOffset - rider.seatOffset) * 16, 0);
+                const steerAngle = this.riddenVehicle.getSteerAngle();
+                for (const [hand, bone] of [
+                    [this.handLContainer, Bones.HandL],
+                    [this.handRContainer, Bones.HandR],
+                ] as const) {
+                    const pos = v2.add(
+                        pivot,
+                        v2.rotate(v2.sub(this.bones[bone].pos, pivot), -steerAngle),
+                    );
+                    hand.position.set(pos.x, pos.y);
+                    hand.rotation = this.bones[bone].rot - steerAngle;
+                }
+            }
+        }
+        const screenPos = camera.m_pointToScreen(renderPos);
         const screenScale = camera.m_pixels(1);
         this.container.position.set(screenPos.x, screenPos.y);
         this.container.scale.set(screenScale, screenScale);
         const inVehicle = this.m_netData.m_vehicleId !== 0;
         this.container.visible =
             !this.m_netData.m_dead && !this.m_netData.m_perkSelectionPending;
-        this.bodyContainer.visible = !this.propDisguiseActive && !inVehicle;
+        this.bodyContainer.visible = !this.propDisguiseActive && (!inVehicle || !!rider);
         if (inVehicle) {
             this.auraContainer.visible = false;
         }
@@ -2305,6 +2341,25 @@ export class Player implements AbstractObject {
         this.renderLayer = renderLayer;
         this.renderZOrd = renderZOrd;
         this.renderZIdx = renderZIdx;
+    }
+
+    private updateRiddenVehicle(map: Map) {
+        const vehicleId = this.m_netData.m_vehicleId;
+        const riddenVehicle =
+            vehicleId === 0
+                ? null
+                : (map.m_npcPool
+                      .m_getPool()
+                      .find(
+                          (npc) =>
+                              npc.active &&
+                              npc.__id === vehicleId &&
+                              !!NpcDefs[npc.type]?.vehicle?.rider,
+                      ) ?? null);
+        if (riddenVehicle !== this.riddenVehicle) {
+            this.riddenVehicle = riddenVehicle;
+            this.visualsDirty = true;
+        }
     }
 
     updateVisuals(playerBarn: PlayerBarn, map: Map) {
@@ -2730,7 +2785,7 @@ export class Player implements AbstractObject {
         }
 
         // Hide weapons when reviving or downed
-        if (this.downed || this.currentAnim() == Anim.Revive) {
+        if (this.downed || this.riddenVehicle || this.currentAnim() == Anim.Revive) {
             this.gunLSprites.setVisible(false);
             this.gunRSprites.setVisible(false);
             this.meleeSprite.visible = false;
@@ -3027,7 +3082,12 @@ export class Player implements AbstractObject {
         this.updateMeleeBone();
         this.updateGunMag();
         const t = GameObjectDefs[this.m_netData.m_activeWeapon] as GunDef;
-        if (!this.downed && this.currentAnim() != Anim.Revive && t.type == "gun") {
+        if (
+            !this.downed &&
+            !this.riddenVehicle &&
+            this.currentAnim() != Anim.Revive &&
+            t.type == "gun"
+        ) {
             if (t.worldImg.leftHandOffset) {
                 this.handLContainer.position.x += t.worldImg.leftHandOffset.x;
                 this.handLContainer.position.y += t.worldImg.leftHandOffset.y;
@@ -3248,6 +3308,8 @@ export class Player implements AbstractObject {
 
         if (this.downed) {
             idlePose = "downed";
+        } else if (this.riddenVehicle) {
+            idlePose = "motorcycle";
         } else if ("anim" in curWeapDef && curWeapDef.anim.idlePose) {
             idlePose = curWeapDef.anim.idlePose;
         } else if (curWeapDef.type == "gun") {

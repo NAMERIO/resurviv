@@ -1,4 +1,8 @@
-import { getVehicleGear, VehicleDefs } from "../../../shared/defs/vehicleDefs";
+import {
+    getVehicleGear,
+    type VehicleDef,
+    VehicleDefs,
+} from "../../../shared/defs/vehicleDefs";
 import { math } from "../../../shared/utils/math";
 
 const MAX_DISPLAY_SPEED = 300;
@@ -15,8 +19,13 @@ export class VehicleHud {
     private visible = false;
     private displayedSpeed = 0;
 
-    update(dt: number, vehicleId: number, gameSpeed: number, showHud = true) {
-        const shouldShow = vehicleId !== 0 && showHud;
+    update(
+        dt: number,
+        vehicleId: number,
+        gameSpeed: number,
+        vehicle: VehicleDef = VehicleDefs.sportsCar01,
+    ) {
+        const shouldShow = vehicleId !== 0 && vehicle.showHud !== false;
         if (shouldShow !== this.visible) {
             this.visible = shouldShow;
             this.root.classList.toggle("is-visible", shouldShow);
@@ -32,7 +41,6 @@ export class VehicleHud {
         this.displayedSpeed += (speedKph - this.displayedSpeed) * smoothing;
 
         const speedT = math.clamp(this.displayedSpeed / MAX_DISPLAY_SPEED, 0, 1);
-        const vehicle = VehicleDefs.sportsCar01;
         const gear = getVehicleGear(vehicle, gameSpeed);
         let gearRpmT = speedT;
         if (gear > 0) {

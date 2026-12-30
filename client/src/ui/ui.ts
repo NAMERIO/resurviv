@@ -10,6 +10,7 @@ import type { MapDef } from "../../../shared/defs/mapDefs";
 import { MapObjectDefs } from "../../../shared/defs/mapObjectDefs";
 import type { ObstacleDef } from "../../../shared/defs/mapObjectsTyping";
 import { isBotDuelMiniGame } from "../../../shared/defs/miniGame";
+import { NpcDefs } from "../../../shared/defs/npcDefs";
 import { Action, GameConfig, GasMode, TeamMode } from "../../../shared/gameConfig";
 import {
     CaptureTheFlagFlagStatus,
@@ -1690,7 +1691,7 @@ export class UiManager {
             dt,
             localPlayer.m_localData.m_vehicleId,
             localPlayer.m_localData.m_vehicleSpeed,
-            activeVehicle?.type !== "motherShip",
+            activeVehicle ? NpcDefs[activeVehicle.type]?.vehicle : undefined,
         );
 
         if (this.weapsDirty) {

@@ -1753,6 +1753,34 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             volume: 0.7,
             maxInstances: 6,
         },
+        motorcycle_engine_start: {
+            path: "audio/vehicles/motorcycle_engine_start.mp3",
+            volume: 0.9,
+        },
+        motorcycle_engine_loop: {
+            path: "audio/vehicles/motorcycle_engine_loop.wav",
+            volume: 0.55,
+            maxInstances: 12,
+        },
+        motorcycle_engine_stop: {
+            path: "audio/vehicles/motorcycle_engine_stop.mp3",
+            volume: 0.8,
+        },
+        motorcycle_shift: {
+            path: "audio/vehicles/motorcycle_shift.mp3",
+            volume: 0.9,
+            maxInstances: 8,
+        },
+        motorcycle_burble_01: {
+            path: "audio/vehicles/motorcycle_burble_01.mp3",
+            volume: 0.7,
+            maxInstances: 6,
+        },
+        motorcycle_burble_02: {
+            path: "audio/vehicles/motorcycle_burble_02.mp3",
+            volume: 0.7,
+            maxInstances: 6,
+        },
     },
     ambient: {
         ambient_wind_01: {
@@ -2059,6 +2087,10 @@ const Groups: Record<string, { channel: string; sounds: string[] }> = {
     sports_car_burble: {
         channel: "sfx",
         sounds: ["sports_car_burble_01", "sports_car_burble_02"],
+    },
+    motorcycle_burble: {
+        channel: "sfx",
+        sounds: ["motorcycle_burble_01", "motorcycle_burble_02"],
     },
     footstep_grass: {
         channel: "sfx",

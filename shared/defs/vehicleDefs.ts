@@ -1,10 +1,11 @@
 import type { Collider } from "../utils/coldet";
 import { collider } from "../utils/collider";
-import { v2 } from "../utils/v2";
+import { type Vec2, v2 } from "../utils/v2";
 
 export interface VehicleDef {
     readonly type: "vehicle";
     name: string;
+    displayName: string;
     sprite: string;
     scale: number;
     collision: Collider;
@@ -24,6 +25,23 @@ export interface VehicleDef {
     mountedCannon?: boolean;
     /** Whether to display the car speedometer HUD. */
     showHud?: boolean;
+    zIdx?: number;
+    rider?: {
+        seatOffset: number;
+    };
+    steeringImg?: {
+        sprite: string;
+        anchor: Vec2;
+        pivotOffset: number;
+    };
+    effects: {
+        tireTrackHalfWidth: number;
+        exhaustBack: number;
+        exhaustSides: number[];
+        steeringTires: boolean;
+        engineDetune: number;
+        engineDetuneRange: number;
+    };
     transmission: {
         gearSpeeds: number[];
         highSpeedAccelerationMultiplier: number;
@@ -62,6 +80,7 @@ export interface VehicleDef {
 
 const sportsCarBase: Omit<VehicleDef, "name" | "sprite" | "collision"> = {
     type: "vehicle",
+    displayName: "game-sports-car",
     scale: 0.55,
     maxForwardSpeed: 26,
     maxReverseSpeed: 9,
@@ -93,6 +112,14 @@ const sportsCarBase: Omit<VehicleDef, "name" | "sprite" | "collision"> = {
         handbrakeTraction: 3.2,
         recoveryTraction: 34,
         smokeThreshold: 0.22,
+    },
+    effects: {
+        tireTrackHalfWidth: 1.05,
+        exhaustBack: 3,
+        exhaustSides: [-0.52, 0.52],
+        steeringTires: true,
+        engineDetune: 0,
+        engineDetuneRange: 1,
     },
     sound: {
         start: "sports_car_engine_start",
@@ -126,6 +153,7 @@ export const VehicleDefs: Record<string, VehicleDef> = {
     motherShip: {
         ...sportsCarBase,
         name: "Alien Mothership",
+        displayName: "game-alien-mothership",
         sprite: "map-spaceship-01.img",
         scale: 0.5,
         collision: collider.createCircle(v2.create(0, 0), 12),
@@ -200,4 +228,60 @@ export const VehicleDefs: Record<string, VehicleDef> = {
             v2.create(0.99, 1.78),
         ]),
     ),
+    motorcycle01: {
+        ...sportsCarBase,
+        name: "Motorcycle 01",
+        displayName: "game-motorcycle",
+        sprite: "map-vehicle-motorcycle-01.img",
+        scale: 0.65,
+        collision: collider.createPolygon([
+            v2.create(3.5, -0.4),
+            v2.create(1.2, -1.1),
+            v2.create(-2.9, -0.65),
+            v2.create(-3.5, -0.4),
+            v2.create(-3.5, 0.4),
+            v2.create(-2.9, 0.65),
+            v2.create(1.2, 1.1),
+            v2.create(3.5, 0.4),
+        ]),
+        maxForwardSpeed: 28,
+        maxReverseSpeed: 5,
+        acceleration: 11,
+        interactionRad: 1.25,
+        zIdx: 17,
+        rider: { seatOffset: -0.45 },
+        steeringImg: {
+            sprite: "map-vehicle-motorcycle-front-01.img",
+            anchor: v2.create(0.5, 62 / 184),
+            pivotOffset: 1.22,
+        },
+        transmission: {
+            ...sportsCarBase.transmission,
+            gearSpeeds: [6, 11, 16, 21.5, 28],
+            shiftDuration: 0.09,
+        },
+        impact: { minBreakSpeed: 12 },
+        handling: {
+            ...sportsCarBase.handling,
+            wheelBase: 5,
+            lowSpeedSteerAngle: 0.8,
+            highSpeedSteerAngle: 0.46,
+        },
+        effects: {
+            tireTrackHalfWidth: 0,
+            exhaustBack: 2.5,
+            exhaustSides: [-0.53],
+            steeringTires: false,
+            engineDetune: -200,
+            engineDetuneRange: 1.7,
+        },
+        sound: {
+            ...sportsCarBase.sound,
+            start: "motorcycle_engine_start",
+            loop: "motorcycle_engine_loop",
+            stop: "motorcycle_engine_stop",
+            shift: "motorcycle_shift",
+            burble: "motorcycle_burble",
+        },
+    },
 };

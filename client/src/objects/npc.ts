@@ -87,9 +87,9 @@ const SpriteAnimDefs = {
 const motherShipTravelSpinSpeed = 0.25;
 const motherShipAimTurnSpeed = Math.PI * 2;
 const vehicleSkidLifetime = 3;
+const vehicleSkidZOrd = 9;
 const vehicleSkidSampleInterval = 0.025;
 const vehicleSkidMaxSegmentDistance = 2.5;
-const vehicleSkidTrackHalfWidth = 1.05;
 const vehicleFrontTireTrackHalfWidth = 1.48;
 const vehicleFrontTireAxleOffset = 2.05;
 
@@ -108,6 +108,7 @@ export class Npc implements AbstractObject {
     gunSprite = new PIXI.Sprite();
     targetSprite = new PIXI.Sprite();
     skidGraphics = new PIXI.Graphics();
+    steeringSprite = new PIXI.Sprite();
     frontTireGraphics = [new PIXI.Graphics(), new PIXI.Graphics()];
     soundLoadingInstance: SoundHandle | null = null;
     soundChargeLoading: SoundHandle | null = null;
@@ -160,6 +161,7 @@ export class Npc implements AbstractObject {
         this.gunSprite.anchor.set(0.5, 0.5);
         this.gunSprite.visible = false;
         this.sprite.addChild(this.gunSprite);
+        this.steeringSprite.visible = false;
         this.targetSprite.texture = PIXI.Texture.EMPTY;
         this.targetSprite.anchor.set(0.5, 0.5);
         this.targetSprite.tint = 0xffffff;
@@ -178,6 +180,7 @@ export class Npc implements AbstractObject {
         this.isNew = false;
         this.exploded = false;
         this.sprite.visible = false;
+        this.steeringSprite.visible = false;
         this.gunSprite.visible = false;
         this.targetSprite.visible = false;
         this.targetActive = false;
@@ -208,6 +211,7 @@ export class Npc implements AbstractObject {
 
     m_free() {
         this.sprite.visible = false;
+        this.steeringSprite.visible = false;
         this.gunSprite.visible = false;
         this.targetSprite.visible = false;
         this.skidGraphics.clear();
@@ -372,6 +376,13 @@ export class Npc implements AbstractObject {
             ? PIXI.Texture.from(def.gunImg.sprite)
             : PIXI.Texture.EMPTY;
         this.gunSprite.position.set(500, 0);
+        const steeringImg = def.vehicle?.steeringImg;
+        this.steeringSprite.visible = !this.dead && !!steeringImg;
+        if (steeringImg) {
+            this.steeringSprite.texture = PIXI.Texture.from(steeringImg.sprite);
+            this.steeringSprite.anchor.set(steeringImg.anchor.x, steeringImg.anchor.y);
+            this.steeringSprite.tint = def.img.tint;
+        }
         this.gunSprite.visible = !this.dead && !!def.gunImg;
 
         if (!this.dead && animation.play) {
@@ -387,8 +398,7 @@ export class Npc implements AbstractObject {
         }
         return {
             action: "game-drive",
-            object:
-                this.type === "motherShip" ? "game-alien-mothership" : "game-sports-car",
+            object: NpcDefs[this.type].vehicle!.displayName,
         };
     }
 
@@ -548,9 +558,13 @@ export class Npc implements AbstractObject {
                         0,
                         1,
                     );
-                    this.engineSoundInstance.detune = -260 + rpmT * 760;
+                    this.engineSoundInstance.detune =
+                        vehicle.effects.engineDetune +
+                        (-260 + rpmT * 760) * vehicle.effects.engineDetuneRange;
                 } else {
-                    this.engineSoundInstance.detune = -180 + speedT * 420;
+                    this.engineSoundInstance.detune =
+                        def.vehicle.effects.engineDetune +
+                        (-180 + speedT * 420) * def.vehicle.effects.engineDetuneRange;
                 }
             }
             if (!driving && this.engineSoundInstance) {
@@ -632,6 +646,10 @@ export class Npc implements AbstractObject {
                 Math.floor(this.scale * 1000) * 65535 + this.__id,
             );
 
+            if (this.steeringSprite.visible) {
+                renderer.addPIXIObj(this.steeringSprite, layer, zOrd - 0.1, this.__id);
+            }
+
             if (this.targetSprite.visible) {
                 renderer.addPIXIObj(
                     this.targetSprite,
@@ -674,6 +692,21 @@ export class Npc implements AbstractObject {
                   ? -this.vehicleVisualRot + Math.PI * 0.5
                   : -this.rot;
 
+        const steeringImg = NpcDefs[this.type]?.vehicle?.steeringImg;
+        if (steeringImg && this.steeringSprite.visible) {
+            const forward = v2.create(
+                Math.cos(this.vehicleVisualRot),
+                Math.sin(this.vehicleVisualRot),
+            );
+            const pivotPos = camera.m_pointToScreen(
+                v2.add(renderPos, v2.mul(forward, steeringImg.pivotOffset * this.scale)),
+            );
+            this.steeringSprite.position.set(pivotPos.x, pivotPos.y);
+            this.steeringSprite.scale.set(screenScale, screenScale);
+            this.steeringSprite.rotation = this.sprite.rotation - this.getSteerAngle();
+            this.steeringSprite.alpha = this.sprite.alpha;
+        }
+
         if (this.targetActive) {
             const targetScreenPos = camera.m_pointToScreen(this.targetPos);
             const targetScreenScale = camera.m_pixels(0.5);
@@ -681,6 +714,20 @@ export class Npc implements AbstractObject {
             this.targetSprite.scale.set(targetScreenScale, targetScreenScale);
             this.targetSprite.rotation = 0;
         }
+    }
+
+    getSteerAngle() {
+        const vehicle = NpcDefs[this.type]?.vehicle;
+        if (!vehicle) return 0;
+        const speedT = math.clamp(Math.abs(this.speed) / vehicle.maxForwardSpeed, 0, 1);
+        return (
+            this.visualSteering *
+            math.lerp(
+                speedT,
+                vehicle.handling.lowSpeedSteerAngle,
+                vehicle.handling.highSpeedSteerAngle,
+            )
+        );
     }
 
     private updateDriftSmoke(dt: number, particleBarn: ParticleBarn, def: NpcDef) {
@@ -705,8 +752,12 @@ export class Npc implements AbstractObject {
             Math.sin(this.vehicleVisualRot),
         );
         const side = v2.perp(forward);
-        const rearCenter = v2.add(this.visualPos, v2.mul(forward, -2.45));
-        for (const sideOffset of [-1.15, 1.15]) {
+        const singleTrack = def.vehicle!.effects.tireTrackHalfWidth === 0;
+        const rearCenter = v2.add(
+            this.visualPos,
+            v2.mul(forward, singleTrack ? -def.vehicle!.handling.wheelBase * 0.5 : -2.45),
+        );
+        for (const sideOffset of singleTrack ? [0] : [-1.15, 1.15]) {
             const pos = v2.add(rearCenter, v2.mul(side, sideOffset));
             const velocity = v2.add(
                 v2.mul(forward, -util.random(0.35, 0.9)),
@@ -754,6 +805,9 @@ export class Npc implements AbstractObject {
                 );
                 const side = v2.perp(forward);
                 const halfWheelBase = def.vehicle!.handling.wheelBase * 0.5;
+                const trackHalfWidth = def.vehicle!.effects.tireTrackHalfWidth;
+                const sideOffsets =
+                    trackHalfWidth === 0 ? [0] : [-trackHalfWidth, trackHalfWidth];
                 const tirePositions: Vec2[] = [];
 
                 for (const forwardOffset of [halfWheelBase, -halfWheelBase]) {
@@ -761,10 +815,7 @@ export class Npc implements AbstractObject {
                         this.visualPos,
                         v2.mul(forward, forwardOffset),
                     );
-                    for (const sideOffset of [
-                        -vehicleSkidTrackHalfWidth,
-                        vehicleSkidTrackHalfWidth,
-                    ]) {
+                    for (const sideOffset of sideOffsets) {
                         tirePositions.push(v2.add(axleCenter, v2.mul(side, sideOffset)));
                     }
                 }
@@ -809,13 +860,13 @@ export class Npc implements AbstractObject {
             this.skidGraphics.moveTo(start.x, start.y);
             this.skidGraphics.lineTo(end.x, end.y);
         }
-        renderer.addPIXIObj(this.skidGraphics, this.layer, 20, this.__id);
+        renderer.addPIXIObj(this.skidGraphics, this.layer, vehicleSkidZOrd, this.__id);
     }
 
     private updateFrontTires(camera: Camera, renderer: Renderer, def: NpcDef) {
         const vehicle = def.vehicle;
         const visible =
-            !!vehicle &&
+            !!vehicle?.effects.steeringTires &&
             !this.dead &&
             this.state === "drive" &&
             Math.abs(this.visualSteering) > 0.02;
@@ -833,16 +884,7 @@ export class Npc implements AbstractObject {
             this.visualPos,
             v2.mul(forward, vehicleFrontTireAxleOffset),
         );
-        const speedT = math.clamp(Math.abs(this.speed) / vehicle.maxForwardSpeed, 0, 1);
-        const maxSteerAngle = math.lerp(
-            speedT,
-            vehicle.handling.lowSpeedSteerAngle,
-            vehicle.handling.highSpeedSteerAngle,
-        );
-        const tireRotation = -(
-            this.vehicleVisualRot +
-            this.visualSteering * maxSteerAngle
-        );
+        const tireRotation = -(this.vehicleVisualRot + this.getSteerAngle());
         const tireScale = camera.m_scaleToScreen(1);
 
         for (let i = 0; i < this.frontTireGraphics.length; i++) {
@@ -867,10 +909,14 @@ export class Npc implements AbstractObject {
 
         const forward = v2.create(Math.cos(this.rot), Math.sin(this.rot));
         const side = v2.perp(forward);
-        const rearCenter = v2.add(this.pos, v2.mul(forward, -3));
+        const rearCenter = v2.add(
+            this.pos,
+            v2.mul(forward, -vehicle.effects.exhaustBack),
+        );
+        const exhaustSides = vehicle.effects.exhaustSides;
         const exhaustOffsets = shifting
-            ? [-0.52, 0.52]
-            : [Math.random() < 0.5 ? -0.52 : 0.52];
+            ? exhaustSides
+            : [util.randomItem(exhaustSides) ?? 0];
 
         for (const sideOffset of exhaustOffsets) {
             const pos = v2.add(rearCenter, v2.mul(side, sideOffset));

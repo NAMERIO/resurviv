@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="96"
+   height="184"
+   viewBox="0 0 96 184"
+   version="1.1"
+   id="svg21"
+   sodipodi:docname="map-vehicle-motorcycle-01.svg"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs21" />
+  <sodipodi:namedview
+     id="namedview21"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="2.1929348"
+     inkscape:cx="-54.26518"
+     inkscape:cy="67.261462"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="-8"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="g21" />
+  <g
+     stroke="#0b0c0e"
+     stroke-linejoin="round"
+     stroke-linecap="round"
+     id="g21">
+    <rect
+       x="38"
+       y="132"
+       width="20"
+       height="47"
+       rx="9"
+       fill="#22252a"
+       stroke-width="3"
+       id="rect2" />
+    <path
+       d="M48 139v34"
+       fill="none"
+       stroke="#4b5058"
+       stroke-width="4"
+       id="path2" />
+    <path
+       d="M61 100l5 8v44a4 4 0 0 1-8 0v-44z"
+       fill="#a9b0b8"
+       stroke-width="3"
+       id="path3" />
+    <path
+       d="M36 100l-6 5v9h7zM60 100l6 5v9h-7z"
+       fill="#3a3e45"
+       stroke-width="2.5"
+       id="path5" />
+    <path
+       d="M48 71q15 0 16 14 0 12-7 20H39q-7-8-7-20 1-14 16-14z"
+       fill="#d93636"
+       stroke-width="3"
+       id="path15" />
+    <path
+       d="M39 78q-3 4-2 12"
+       fill="none"
+       stroke="#ff8a80"
+       stroke-width="3"
+       id="path16" />
+    <path
+       d="M45 73h6v30h-6z"
+       fill="#f4f4f4"
+       stroke="none"
+       id="path17" />
+    <path
+       d="M38 104h20q4 14 0 32-10 6-20 0-4-18 0-32z"
+       fill="#2a2d33"
+       stroke-width="3"
+       id="path18" />
+    <path
+       d="M40 116h16M40 126h16"
+       fill="none"
+       stroke="#454a52"
+       stroke-width="2"
+       id="path19" />
+    <path
+       d="M38 136q10 6 20 0l-3 24q-7 5-14 0z"
+       fill="#c92f2f"
+       stroke-width="3"
+       id="path20" />
+    <path
+       d="M43 158q5 3 10 0l-1 5q-4 2-8 0z"
+       fill="#ff5a4d"
+       stroke-width="2"
+       id="path21" />
+  </g>
+</svg>

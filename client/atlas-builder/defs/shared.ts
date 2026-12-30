@@ -50,6 +50,8 @@ export const SharedAtlas: AtlasDef = {
         "map/map-vehicle-sports-car-01.png",
         "map/map-vehicle-sports-car-03.png",
         "map/map-vehicle-sports-car-04.png",
+        "map/map-vehicle-motorcycle-01.svg",
+        "map/map-vehicle-motorcycle-front-01.svg",
 
         "map/map-barrel-01.svg",
         "map/map-barrel-02.svg",
