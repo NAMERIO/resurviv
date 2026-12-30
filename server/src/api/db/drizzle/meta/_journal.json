@@ -122,6 +122,7 @@
                         "breakpoints":  true
                     },
                     {"idx":49,"version":"7","when":1798100000003,"tag":"0049_clan_activity","breakpoints":true},
-                    {"idx":50,"version":"7","when":1798343391570,"tag":"0050_ranked_mmr","breakpoints":true}
+                    {"idx":50,"version":"7","when":1798343391570,"tag":"0050_ranked_mmr","breakpoints":true},
+                    {"idx":51,"version":"7","when":1798343391571,"tag":"0051_clan_archive","breakpoints":true}
                 ]
 }

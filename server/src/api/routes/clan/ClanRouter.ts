@@ -1,4 +1,16 @@
-import { and, asc, count, desc, eq, gt, lt, notInArray, or, sql } from "drizzle-orm";
+import {
+    and,
+    asc,
+    count,
+    desc,
+    eq,
+    gt,
+    isNull,
+    lt,
+    notInArray,
+    or,
+    sql,
+} from "drizzle-orm";
 import { Hono } from "hono";
 import slugify from "slugify";
 import {
@@ -69,7 +81,14 @@ import {
     rateLimitMiddleware,
     validateParams,
 } from "../../auth/middleware";
-import { activityDetails, games, gate, pay, seasonId } from "../../clanActivity";
+import {
+    activityDetails,
+    archiveClan,
+    games,
+    gate,
+    pay,
+    seasonId,
+} from "../../clanActivity";
 import { spots } from "../../clanRules";
 import { db } from "../../db";
 import {
@@ -142,8 +161,14 @@ function clanRankOrder(scoreSql: ReturnType<typeof cgpScoreSql>) {
     return [desc(scoreSql), asc(clansTable.createdAt), asc(clansTable.id)] as const;
 }
 
+const activeClan = isNull(clansTable.archivedSeason);
+
+function visibleInSeason(season: number) {
+    return sql`(clans.archived_season is null or clans.archived_season>${season})`;
+}
+
 function eligible(season: number, comp: boolean) {
-    return sql`not exists(select from clan_activity a where a.clan_id=clans.id and a.season=${season} and a.suspended)
+    return sql`${visibleInSeason(season)} and not exists(select from clan_activity a where a.clan_id=clans.id and a.season=${season} and a.suspended)
  and (${!comp} or (exists(select from clan_entries e where e.clan_id=clans.id and e.season=${season}) and
  (${season !== seasonId} or (select count(*) from clan_members m where m.clan_id=clans.id)>=5)))`;
 }
@@ -922,9 +947,14 @@ async function trackClanSeasonMember(clanId: string, userId: string) {
 }
 
 async function addClanMember(clanId: string, userId: string, username: string) {
-    await db.insert(clanMembersTable).values({
-        clanId,
-        userId,
+    await db.transaction(async (tx) => {
+        const [clan] = await tx
+            .select({ id: clansTable.id })
+            .from(clansTable)
+            .where(and(eq(clansTable.id, clanId), activeClan))
+            .for("share");
+        if (!clan) throw new Error("Clan unavailable");
+        await tx.insert(clanMembersTable).values({ clanId, userId });
     });
 
     await trackClanSeasonMember(clanId, userId);
@@ -976,7 +1006,7 @@ async function getClanInfo(
         where: eq(clansTable.id, clanId),
     });
 
-    if (!clan) return null;
+    if (!clan || (clan.archivedSeason && clan.archivedSeason <= season)) return null;
 
     const isCurrentSeason = season === ClanConstants.CurrentSeason;
     const memberCountResult = isCurrentSeason
@@ -1311,7 +1341,7 @@ ClanRouter.post("/create", validateParams(zCreateClanRequest), async (c) => {
 
     const slug = sanitizeClanSlug(validName);
     const existingClan = await db.query.clansTable.findFirst({
-        where: eq(clansTable.slug, slug),
+        where: and(eq(clansTable.slug, slug), activeClan),
     });
 
     if (existingClan) {
@@ -1422,7 +1452,7 @@ ClanRouter.post("/join", validateParams(zJoinClanRequest), async (c) => {
     }
 
     const clan = await db.query.clansTable.findFirst({
-        where: eq(clansTable.id, clanId),
+        where: and(eq(clansTable.id, clanId), activeClan),
     });
 
     if (!clan) {
@@ -1494,7 +1524,7 @@ ClanRouter.post("/request_join", validateParams(zRequestJoinClanRequest), async 
     }
 
     const clan = await db.query.clansTable.findFirst({
-        where: eq(clansTable.id, clanId),
+        where: and(eq(clansTable.id, clanId), activeClan),
     });
 
     if (!clan) {
@@ -1973,7 +2003,11 @@ ClanRouter.post("/update", validateParams(zUpdateClanRequest), async (c) => {
         const slug = sanitizeClanSlug(validName);
 
         const existingClan = await db.query.clansTable.findFirst({
-            where: and(eq(clansTable.slug, slug), sql`${clansTable.id} != ${clan.id}`),
+            where: and(
+                eq(clansTable.slug, slug),
+                sql`${clansTable.id} != ${clan.id}`,
+                activeClan,
+            ),
         });
 
         if (existingClan) {
@@ -2068,7 +2102,7 @@ ClanRouter.post("/delete", async (c) => {
         return c.json<DeleteClanResponse>({ success: false, error: "not_owner" }, 403);
     }
 
-    await db.delete(clansTable).where(eq(clansTable.id, clan.id));
+    await db.transaction((tx) => archiveClan(tx, clan.id));
     return c.json<DeleteClanResponse>({ success: true });
 });
 
@@ -2521,6 +2555,7 @@ ClanRouter.post("/list", validateParams(zListClansRequest), async (c) => {
             : eq(clansTable.region, region)
         : undefined;
     const listFilter = and(
+        activeClan,
         normalizedSearch
             ? sql`regexp_replace(trim(${clansTable.name}), '[[:space:]]+', ' ', 'g') ILIKE ${`%${normalizedSearch}%`}`
             : undefined,

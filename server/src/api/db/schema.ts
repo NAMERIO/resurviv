@@ -1127,25 +1127,37 @@ export const bannedIpsTable = pgTable("banned_ips", {
 //
 // CLANS
 //
-export const clansTable = pgTable("clans", {
-    id: uuid("id").notNull().primaryKey().defaultRandom(),
-    name: text("name").notNull().unique(),
-    slug: text("slug").notNull().unique(),
-    icon: text("icon").notNull(), // Emote type for clan icon
-    tagColor: text("tag_color").notNull().default(""),
-    region: text("region").$type<ClanRegion>().notNull().default(""),
-    font: text("font").$type<ClanFont>().notNull().default("default"),
-    bold: boolean("bold").notNull().default(true),
-    discordInviteUrl: text("discord_invite_url").notNull().default(""),
-    isLocked: boolean("is_locked").notNull().default(false),
-    ownerId: text("owner_id")
-        .notNull()
-        .references(() => usersTable.id, {
-            onDelete: "cascade",
-            onUpdate: "cascade",
-        }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const clansTable = pgTable(
+    "clans",
+    {
+        id: uuid("id").notNull().primaryKey().defaultRandom(),
+        name: text("name").notNull(),
+        slug: text("slug").notNull(),
+        icon: text("icon").notNull(), // Emote type for clan icon
+        tagColor: text("tag_color").notNull().default(""),
+        region: text("region").$type<ClanRegion>().notNull().default(""),
+        font: text("font").$type<ClanFont>().notNull().default("default"),
+        bold: boolean("bold").notNull().default(true),
+        discordInviteUrl: text("discord_invite_url").notNull().default(""),
+        isLocked: boolean("is_locked").notNull().default(false),
+        ownerId: text("owner_id")
+            .notNull()
+            .references(() => usersTable.id, {
+                onDelete: "cascade",
+                onUpdate: "cascade",
+            }),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+        archivedSeason: integer("archived_season"),
+    },
+    (table) => [
+        uniqueIndex("clans_active_name")
+            .on(table.name)
+            .where(sql`${table.archivedSeason} IS NULL`),
+        uniqueIndex("clans_active_slug")
+            .on(table.slug)
+            .where(sql`${table.archivedSeason} IS NULL`),
+    ],
+);
 
 export type ClansTableInsert = typeof clansTable.$inferInsert;
 export type ClansTableSelect = typeof clansTable.$inferSelect;

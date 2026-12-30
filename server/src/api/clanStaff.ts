@@ -84,7 +84,7 @@ export function staffClan(q: z.infer<typeof staffRequest>) {
             String(
                 (
                     await tx.execute(
-                        sql`select id from clans where slug=${name ?? ""} or id::text=${name ?? ""} order by id limit 1`,
+                        sql`select id from clans where archived_season is null and (slug=${name ?? ""} or id::text=${name ?? ""}) order by id limit 1`,
                     )
                 ).rows[0]?.id ?? "",
             );

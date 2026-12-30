@@ -36,11 +36,29 @@ export async function gate(user: string, clan?: string) {
     if (row.locked) return "clan_joins_locked";
     if ((await games(user)) < (clan ? 50 : 100)) return "games_required";
 }
+export async function archiveClan(tx: Tx, id: string) {
+    await tx.execute(sql`select id from clans where id=${id} for update`);
+    await tx.execute(
+        sql`update clan_season_members set left_at=now() where clan_id=${id} and season=${seasonId} and left_at is null`,
+    );
+    await tx.execute(sql`delete from clan_members where clan_id=${id}`);
+    await tx.execute(sql`delete from clan_join_requests where clan_id=${id}`);
+    await tx.execute(sql`delete from clan_messages where clan_id=${id}`);
+    await tx.execute(
+        sql`delete from clan_entries where clan_id=${id} and season=${seasonId}`,
+    );
+    await tx.execute(
+        sql`delete from clan_activity where clan_id=${id} and season=${seasonId}`,
+    );
+    await tx.execute(
+        sql`update clans set archived_season=${seasonId} where id=${id} and archived_season is null`,
+    );
+}
 async function refresh(tx: Tx, id: string) {
     const row = (
         await tx.execute(sql`select c.created_at,p.launch,extract(epoch from p.frozen)*1000 as shift_ms,p.paused_at,clan_clock(p.season) as clock,a.state
  from clans c join clan_policy p on p.season=${seasonId} left join clan_activity a on a.clan_id=c.id and a.season=p.season
- where c.id=${id} for update of c`)
+ where c.id=${id} and c.archived_season is null for update of c`)
     ).rows[0];
     if (!row) return;
     // Read the state again after acquiring the clan lock.
@@ -74,7 +92,7 @@ async function refresh(tx: Tx, id: string) {
         await tx.execute(
             sql`insert into clan_log(clan_id,season,label) values(${id},${seasonId},'Deleted due to inactivity')`,
         );
-        await tx.execute(sql`delete from clans where id=${id}`);
+        await archiveClan(tx, id);
         return;
     }
     for (const event of info.events) {
@@ -101,7 +119,7 @@ async function save(tx: Tx, id: string, state: ActivityState) {
  on conflict(clan_id,season) do update set state=excluded.state,suspended=excluded.suspended`);
 }
 export async function sweep() {
-    const ids = await db.execute(sql`select id from clans`);
+    const ids = await db.execute(sql`select id from clans where archived_season is null`);
     for (const r of ids.rows) await db.transaction((tx) => refresh(tx, String(r.id)));
 }
 export function startActivity() {

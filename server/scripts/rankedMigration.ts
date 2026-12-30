@@ -26,8 +26,9 @@ const ddl = source("0050_ranked_mmr.sql");
 const journal = JSON.parse(source("meta/_journal.json")) as {
     entries: { tag: string; when: number }[];
 };
-const step = journal.entries.at(-1)!;
-const previous = journal.entries.at(-2)!;
+const stepIndex = journal.entries.findIndex((e) => e.tag === "0050_ranked_mmr");
+const step = journal.entries[stepIndex];
+const previous = journal.entries[stepIndex - 1];
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 const dir = process.env.RANKED_BACKUP_DIR || join(homedir(), "Resurviv-Backups");
 const planSchema = z
@@ -187,10 +188,7 @@ async function rehearse(tx: Tx, backup: string) {
 
 async function main() {
     if (!["plan", "apply"].includes(args[0])) throw new Error("Choose plan or apply.");
-    if (
-        step.tag !== "0050_ranked_mmr" ||
-        !["0048_petite_sir_ram", "0049_clan_activity"].includes(previous.tag)
-    )
+    if (!step || !["0048_petite_sir_ram", "0049_clan_activity"].includes(previous.tag))
         throw new Error("Unexpected schema version. Check the journal first.");
     const mode = z.enum(["clan", "ranked"]).parse(param("mode") ?? "clan");
     const name = z

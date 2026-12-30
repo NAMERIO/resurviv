@@ -612,9 +612,9 @@ async function changeClanWarCgp(c: any, operation: "add" | "remove") {
         })
         .from(clansTable)
         .where(
-            sql`${clansTable.id}::text = ${clanSearch}
+            sql`${clansTable.archivedSeason} IS NULL AND (${clansTable.id}::text = ${clanSearch}
                 OR ${clansTable.slug} ILIKE ${clanSearch}
-                OR ${clansTable.name} ILIKE ${clanSearch}`,
+                OR ${clansTable.name} ILIKE ${clanSearch})`,
         )
         .limit(1);
 
