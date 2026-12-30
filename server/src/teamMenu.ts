@@ -23,6 +23,7 @@ import {
     normalizeAmongUsImpostorCount,
     normalizeArenaTeamCount,
     privateLobbyAllowsMmrShuffle,
+    privateLobbyMiniGameUsesKnockdowns,
     privateLobbyShowsMmr,
     privateLobbyUsesTeamCount,
 } from "../../shared/defs/miniGame";
@@ -281,6 +282,7 @@ class Room {
         disablePerks: false,
         disableLooting: false,
         noLoot: false,
+        knockdowns: false,
         zoneDeathmatchTeams: false,
         showEnemiesOnMap: true,
         startingGuns: emptyStartingGuns(),
@@ -699,6 +701,10 @@ class Room {
         this.data.disablePerks = this.data.arena ? !!props.disablePerks : false;
         this.data.disableLooting = this.data.arena ? !!props.disableLooting : false;
         this.data.noLoot = this.data.arena ? !!props.noLoot : false;
+        this.data.knockdowns =
+            this.data.arena &&
+            privateLobbyMiniGameUsesKnockdowns(this.data.miniGame) &&
+            !!props.knockdowns;
         this.data.showEnemiesOnMap = this.data.arena
             ? props.showEnemiesOnMap !== false
             : true;
@@ -767,7 +773,7 @@ class Room {
         if (!mode) return;
         const mapName =
             getPrivateLobbyMiniGameMapName(this.data.miniGame) ?? mode.mapName;
-        const warmupKey = `${this.data.region}:${mapName}:${mode.teamMode}:${this.data.miniGame}:${this.data.amongUsImpostorCount}:${this.data.disableAirstrikes}:${this.data.movingZone}:${this.data.zoneMode}:${this.data.disablePerks}:${this.data.disableLooting}:${this.data.noLoot}:${this.data.zoneDeathmatchTeams}:${this.data.showEnemiesOnMap}:${this.data.deathmatchFirstTo}:${startingGunsKey(this.data.startingGuns)}:${mapSettingsKey(this.data.mapSettings)}`;
+        const warmupKey = `${this.data.region}:${mapName}:${mode.teamMode}:${this.data.miniGame}:${this.data.amongUsImpostorCount}:${this.data.disableAirstrikes}:${this.data.movingZone}:${this.data.zoneMode}:${this.data.disablePerks}:${this.data.disableLooting}:${this.data.noLoot}:${this.data.knockdowns}:${this.data.zoneDeathmatchTeams}:${this.data.showEnemiesOnMap}:${this.data.deathmatchFirstTo}:${startingGunsKey(this.data.startingGuns)}:${mapSettingsKey(this.data.mapSettings)}`;
         if (this.arenaWarmupKey === warmupKey) return;
         this.arenaWarmupKey = warmupKey;
         void this.teamMenu.server
@@ -789,6 +795,7 @@ class Room {
                 disablePerks: this.data.disablePerks,
                 disableLooting: this.data.disableLooting,
                 noLoot: this.data.noLoot,
+                knockdowns: this.data.knockdowns,
                 showEnemiesOnMap: this.data.showEnemiesOnMap,
                 deathmatchFirstTo: this.data.deathmatchFirstTo,
                 startingGuns: this.data.startingGuns,
@@ -1522,6 +1529,7 @@ class Room {
             disablePerks: this.data.arena ? this.data.disablePerks : false,
             disableLooting: this.data.arena ? this.data.disableLooting : false,
             noLoot: this.data.arena ? this.data.noLoot : false,
+            knockdowns: this.data.knockdowns,
             showEnemiesOnMap: this.data.arena ? this.data.showEnemiesOnMap : true,
             deathmatchFirstTo: this.data.deathmatchFirstTo,
             startingGuns: this.data.startingGuns,
@@ -1642,6 +1650,7 @@ class Room {
             disablePerks: this.data.disablePerks,
             disableLooting: this.data.disableLooting,
             noLoot: this.data.noLoot,
+            knockdowns: this.data.knockdowns,
             showEnemiesOnMap: this.data.showEnemiesOnMap,
             deathmatchFirstTo: this.data.deathmatchFirstTo,
             startingGuns: this.data.startingGuns,

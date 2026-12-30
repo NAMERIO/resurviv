@@ -27,6 +27,7 @@ import {
     type PrivateLobbyZoneMode,
     PrivateLobbyZoneModes,
     privateLobbyAllowsMmrShuffle,
+    privateLobbyMiniGameUsesKnockdowns,
     privateLobbyMiniGameUsesRounds,
     privateLobbyMiniGameUsesZone,
     privateLobbyShowsMmr,
@@ -155,6 +156,9 @@ export class Application {
         "#battle-disable-looting",
     );
     prestigeArenaNoLootBtns = $<HTMLButtonElement>("#create-no-loot, #battle-no-loot");
+    prestigeArenaKnockdownsBtns = $<HTMLButtonElement>(
+        "#create-knockdowns, #battle-knockdowns",
+    );
     prestigeArenaZoneTeamsBtns = $<HTMLButtonElement>(
         "#create-zone-teams, #battle-zone-teams",
     );
@@ -1057,6 +1061,12 @@ export class Application {
                 this.setPrestigeArenaCreateOption(
                     "noLoot",
                     !this.teamMenu.roomData.noLoot,
+                );
+            });
+            this.prestigeArenaKnockdownsBtns.on("click", () => {
+                this.setPrestigeArenaCreateOption(
+                    "knockdowns",
+                    !this.teamMenu.roomData.knockdowns,
                 );
             });
             this.prestigeArenaZoneTeamsBtns.on("click", () => {
@@ -2283,6 +2293,14 @@ export class Application {
             .attr("aria-pressed", String(noLoot))
             .prop("disabled", !canEdit || isBattleRoyale);
 
+        const knockdowns = !!this.teamMenu.roomData.knockdowns;
+        this.prestigeArenaKnockdownsBtns
+            .toggleClass("hide", !privateLobbyMiniGameUsesKnockdowns(selectedMiniGame))
+            .toggleClass("active", knockdowns)
+            .attr("aria-pressed", String(knockdowns))
+            .text(knockdowns ? "Knocked: On" : "Knocked: Off")
+            .prop("disabled", !canEdit);
+
         const zoneTeams = isZoneDeathmatchTeams(
             selectedMiniGame,
             this.teamMenu.roomData.zoneDeathmatchTeams,
@@ -2396,6 +2414,7 @@ export class Application {
             | "disablePerks"
             | "disableLooting"
             | "noLoot"
+            | "knockdowns"
             | "zoneDeathmatchTeams"
             | "showEnemiesOnMap",
         value: boolean,

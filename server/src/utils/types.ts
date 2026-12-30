@@ -139,6 +139,7 @@ export interface ServerGameConfig {
     readonly disablePerks?: boolean;
     readonly disableLooting?: boolean;
     readonly noLoot?: boolean;
+    readonly knockdowns?: boolean;
     readonly showEnemiesOnMap?: boolean;
     readonly deathmatchFirstTo?: number;
     readonly startingGuns?: PrivateLobbyStartingGuns;
@@ -158,6 +159,7 @@ export interface GameData {
     disablePerks?: boolean;
     disableLooting?: boolean;
     noLoot?: boolean;
+    knockdowns?: boolean;
     showEnemiesOnMap?: boolean;
     deathmatchFirstTo?: number;
     startingGuns?: PrivateLobbyStartingGuns;
@@ -183,6 +185,7 @@ export const zFindGamePrivateBody = z.object({
     disablePerks: z.boolean().optional(),
     disableLooting: z.boolean().optional(),
     noLoot: z.boolean().optional(),
+    knockdowns: z.boolean().optional(),
     showEnemiesOnMap: z.boolean().optional(),
     deathmatchFirstTo: z.union([z.literal(1), z.literal(3), z.literal(5)]).optional(),
     startingGuns: zStartingGuns.optional(),

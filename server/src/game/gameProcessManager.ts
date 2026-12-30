@@ -72,6 +72,7 @@ class GameProcess implements GameData {
     disablePerks = false;
     disableLooting = false;
     noLoot = false;
+    knockdowns = false;
     showEnemiesOnMap = true;
     deathmatchFirstTo = 1;
     startingGuns: PrivateLobbyStartingGuns = emptyStartingGuns();
@@ -134,6 +135,7 @@ class GameProcess implements GameData {
                     this.disablePerks = !!msg.disablePerks;
                     this.disableLooting = !!msg.disableLooting;
                     this.noLoot = !!msg.noLoot;
+                    this.knockdowns = !!msg.knockdowns;
                     this.showEnemiesOnMap = msg.showEnemiesOnMap !== false;
                     this.deathmatchFirstTo = normalizeDeathmatchFirstTo(
                         msg.deathmatchFirstTo,
@@ -200,6 +202,7 @@ class GameProcess implements GameData {
         this.disablePerks = !!config.disablePerks;
         this.disableLooting = !!config.disableLooting;
         this.noLoot = !!config.noLoot;
+        this.knockdowns = !!config.knockdowns;
         this.showEnemiesOnMap = config.showEnemiesOnMap !== false;
         this.deathmatchFirstTo = normalizeDeathmatchFirstTo(config.deathmatchFirstTo);
         this.startingGuns = normalizeStartingGuns(config.startingGuns);
@@ -507,6 +510,7 @@ export class GameProcessManager implements GameManager {
                 proc.disablePerks === !!body.disablePerks &&
                 proc.disableLooting === !!body.disableLooting &&
                 proc.noLoot === !!body.noLoot &&
+                proc.knockdowns === !!body.knockdowns &&
                 proc.showEnemiesOnMap === (body.showEnemiesOnMap !== false) &&
                 proc.deathmatchFirstTo ===
                     normalizeDeathmatchFirstTo(body.deathmatchFirstTo) &&
@@ -580,6 +584,7 @@ export class GameProcessManager implements GameManager {
                 disablePerks: !!body.disablePerks,
                 disableLooting: !!body.disableLooting,
                 noLoot: !!body.noLoot,
+                knockdowns: !!body.knockdowns,
                 showEnemiesOnMap: body.showEnemiesOnMap !== false,
                 deathmatchFirstTo: normalizeDeathmatchFirstTo(body.deathmatchFirstTo),
                 startingGuns: normalizeStartingGuns(body.startingGuns),

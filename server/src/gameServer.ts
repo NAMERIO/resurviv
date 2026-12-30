@@ -101,6 +101,7 @@ class GameServer {
             disablePerks: !!data.disablePerks,
             disableLooting: !!data.disableLooting,
             noLoot: !!data.noLoot,
+            knockdowns: !!data.knockdowns,
             showEnemiesOnMap: data.showEnemiesOnMap !== false,
             deathmatchFirstTo: data.deathmatchFirstTo,
             startingGuns: normalizeStartingGuns(data.startingGuns),

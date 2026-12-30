@@ -80,6 +80,7 @@ export interface RoomData {
     disablePerks: boolean;
     disableLooting: boolean;
     noLoot: boolean;
+    knockdowns: boolean;
     zoneDeathmatchTeams: boolean;
     showEnemiesOnMap: boolean;
     startingGuns: PrivateLobbyStartingGuns;
@@ -189,6 +190,7 @@ export const zClientRoomData = z.object({
     disablePerks: z.boolean().optional(),
     disableLooting: z.boolean().optional(),
     noLoot: z.boolean().optional(),
+    knockdowns: z.boolean().optional(),
     zoneDeathmatchTeams: z.boolean().optional(),
     showEnemiesOnMap: z.boolean().optional(),
     startingGuns: zStartingGuns.optional(),

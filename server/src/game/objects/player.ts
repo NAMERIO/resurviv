@@ -3538,6 +3538,10 @@ export class Player extends BaseGameObject {
         this.poisonSource = undefined;
         this.poisonSourceTeamId = undefined;
         this.downedBy = undefined;
+        this.downedCount = 0;
+        this.downedDamageTicker = 0;
+        this.playerBeingRevived = undefined;
+        this.revivedBy = undefined;
         if (!this.dead) {
             this.dead = true;
             util.removeFrom(this.game.playerBarn.livingPlayers, this);
@@ -6371,7 +6375,7 @@ export class Player extends BaseGameObject {
                 return;
             }
 
-            if (false || (!this.downed && this.hasPerk("self_revive"))) {
+            if (!this.game.knockdowns && !this.downed && this.hasPerk("self_revive")) {
                 this.kill(params);
             } else {
                 this.game.modeManager.handlePlayerDeath(this, params);

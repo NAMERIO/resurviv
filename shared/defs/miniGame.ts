@@ -364,6 +364,12 @@ export function privateLobbyUsesTeamCount(
     return miniGame === "pvp" || isZoneDeathmatchTeams(miniGame, zoneDeathmatchTeams);
 }
 
+export function privateLobbyMiniGameUsesKnockdowns(
+    miniGame: PrivateLobbyMiniGame | undefined,
+) {
+    return miniGame === "pvp";
+}
+
 export function privateLobbyMiniGameUsesRounds(
     miniGame: PrivateLobbyMiniGame | undefined,
 ) {

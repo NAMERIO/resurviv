@@ -67,6 +67,7 @@ export class DeathmatchRoundManager {
                 this.nextRoundIn = Math.max(0, this.nextRoundIn - dt);
                 if (!this.isMatchOver() && this.nextRoundIn === 0) this.beginNextRound();
             } else {
+                if (this.game.knockdowns) this.eliminateDownedGroups();
                 const livingTeams = new Set(
                     this.game.playerBarn.livingPlayers
                         .filter((p) => !p.dead && !p.disconnected && !p.spectatorOnly)
@@ -101,6 +102,19 @@ export class DeathmatchRoundManager {
         if (this.broadcastTicker <= 0) {
             this.broadcastTicker = 0.5;
             this.broadcast();
+        }
+    }
+
+    private eliminateDownedGroups(): void {
+        for (const group of this.game.playerBarn.groups) {
+            const alive = group.getAlivePlayers();
+            if (
+                alive.length > 0 &&
+                alive.every((player) => player.downed) &&
+                !group.checkSelfRevive()
+            ) {
+                group.killAllTeammates();
+            }
         }
     }
 

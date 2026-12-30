@@ -46,7 +46,8 @@ export class GameModeManager {
 
         this.isSolo = this.mode === GameMode.Solo;
         this.revivesEnabled =
-            game.teamMode != TeamMode.Solo && isBattleRoyaleMapName(game.mapName);
+            game.teamMode != TeamMode.Solo &&
+            (isBattleRoyaleMapName(game.mapName) || game.knockdowns);
     }
 
     aliveCount(): number {
@@ -729,7 +730,7 @@ export class GameModeManager {
             return;
         }
         if (
-            this.game.deathmatchRoundManager.enabled ||
+            (this.game.deathmatchRoundManager.enabled && !this.game.knockdowns) ||
             this.game.colorTilesManager.enabled
         ) {
             player.kill(params);

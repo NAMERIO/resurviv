@@ -6574,6 +6574,11 @@ a:active {
   background-size: 20px;
 }
 
+#modal-prestige-arena #create-knockdowns::before,
+#modal-prestige-arena #battle-knockdowns::before {
+  background-image: url(/img/gui/player-map-downed.svg);
+}
+
 #modal-prestige-arena #create-zone-teams::before,
 #modal-prestige-arena #battle-zone-teams::before {
   background-image: url(/img/ui/squad-player.svg);

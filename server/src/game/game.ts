@@ -11,6 +11,7 @@ import {
     isBotDuelMiniGame,
     isFreeForAllMiniGame,
     normalizeAmongUsImpostorCount,
+    privateLobbyMiniGameUsesKnockdowns,
 } from "../../../shared/defs/miniGame";
 import {
     defaultMapSettings,
@@ -134,6 +135,7 @@ export class Game {
     disablePerks: boolean;
     disableLooting: boolean;
     noLoot: boolean;
+    knockdowns: boolean;
     showEnemiesOnMap: boolean;
     startingGuns: PrivateLobbyStartingGuns;
     startingGunsEnabled: boolean;
@@ -271,6 +273,10 @@ export class Game {
             this.miniGame === "gun_game" ||
             !!config.disableLooting;
         this.noLoot = colorTiles || (!this.botDuel && !!config.noLoot);
+        this.knockdowns =
+            this.arenaPrivate &&
+            privateLobbyMiniGameUsesKnockdowns(this.miniGame) &&
+            !!config.knockdowns;
         this.showEnemiesOnMap = config.showEnemiesOnMap !== false;
         this.startingGuns = normalizeStartingGuns(config.startingGuns);
         this.startingGunsEnabled =
@@ -1137,6 +1143,7 @@ export class Game {
             disablePerks: this.disablePerks,
             disableLooting: this.disableLooting,
             noLoot: this.noLoot,
+            knockdowns: this.knockdowns,
             showEnemiesOnMap: this.showEnemiesOnMap,
             deathmatchFirstTo: this.deathmatchRoundManager.firstTo,
             startingGuns: this.startingGuns,
