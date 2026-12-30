@@ -3152,7 +3152,10 @@ export class Application {
             "hide",
             !canSelectFirstTo,
         );
-        const gameCount = miniGame === "zone_deathmatch" || miniGame === "color_tiles";
+        const gameCount =
+            miniGame === "zone_deathmatch" ||
+            miniGame === "color_tiles" ||
+            miniGame === "deadly_trails";
         $(".create-game-first-to, .battle-game-first-to").text(
             gameCount ? "Games" : "First to",
         );

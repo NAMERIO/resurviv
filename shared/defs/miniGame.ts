@@ -12,6 +12,7 @@ export const PrivateLobbyMiniGameIds = [
     "plant_the_bomb",
     "zone_deathmatch",
     "color_tiles",
+    "deadly_trails",
     "bot_duel_easy",
     "bot_duel_medium",
     "bot_duel_hard",
@@ -262,6 +263,13 @@ export const PrivateLobbyMiniGameDefs = {
         singleTeam: true,
         teamNames: { A: "Players", B: "", C: "", D: "" },
     },
+    deadly_trails: {
+        id: "deadly_trails",
+        name: "Deadly Trails",
+        icon: "/img/gui/deadly-trails.svg",
+        singleTeam: true,
+        teamNames: { A: "Players", B: "", C: "", D: "" },
+    },
 } satisfies Record<PrivateLobbyMiniGame, PrivateLobbyMiniGameDef>;
 
 export function getPrivateLobbyMiniGameDef(miniGame?: string): PrivateLobbyMiniGameDef {
@@ -319,7 +327,8 @@ export function isFreeForAllMiniGame(miniGame: PrivateLobbyMiniGame | undefined)
     return (
         miniGame === "gun_game" ||
         miniGame === "zone_deathmatch" ||
-        miniGame === "color_tiles"
+        miniGame === "color_tiles" ||
+        miniGame === "deadly_trails"
     );
 }
 
@@ -374,6 +383,9 @@ export function privateLobbyMiniGameUsesRounds(
     miniGame: PrivateLobbyMiniGame | undefined,
 ) {
     return (
-        miniGame === "pvp" || miniGame === "zone_deathmatch" || miniGame === "color_tiles"
+        miniGame === "pvp" ||
+        miniGame === "zone_deathmatch" ||
+        miniGame === "color_tiles" ||
+        miniGame === "deadly_trails"
     );
 }

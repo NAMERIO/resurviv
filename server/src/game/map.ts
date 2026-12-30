@@ -3,6 +3,7 @@ import {
     ColorTilesArenaHalfSize,
     ColorTilesConfig,
 } from "../../../shared/deathmatch/colorTiles";
+import { DeadlyTrailsConfig } from "../../../shared/deathmatch/deadlyTrails";
 import { type MapDef, MapDefs } from "../../../shared/defs/mapDefs";
 import { MapObjectDefs } from "../../../shared/defs/mapObjectDefs";
 import type {
@@ -952,17 +953,17 @@ export class GameMap {
         }
     }
 
-    private generateColorTilesArena() {
-        const offset = ColorTilesArenaHalfSize + ColorTilesConfig.wallThickness;
+    private generateSquareArena(walls: string, halfSize: number, thickness: number) {
+        const offset = halfSize + thickness;
         for (const side of [-1, 1]) {
             this.genAuto(
-                "color_tiles_wall_h",
+                `${walls}_h`,
                 v2.add(this.center, v2.create(0, offset * side)),
                 0,
                 0,
             );
             this.genAuto(
-                "color_tiles_wall_v",
+                `${walls}_v`,
                 v2.add(this.center, v2.create(offset * side, 0)),
                 0,
                 0,
@@ -972,7 +973,19 @@ export class GameMap {
 
     generateObjects() {
         const mapGen = this.mapDef.mapGen;
-        if (this.game.mapName === "color_tiles") this.generateColorTilesArena();
+        if (this.game.mapName === "color_tiles") {
+            this.generateSquareArena(
+                "color_tiles_wall",
+                ColorTilesArenaHalfSize,
+                ColorTilesConfig.wallThickness,
+            );
+        } else if (this.game.mapName === "deadly_trails") {
+            this.generateSquareArena(
+                "deadly_trails_wall",
+                DeadlyTrailsConfig.arenaHalfSize,
+                DeadlyTrailsConfig.wallThickness,
+            );
+        }
 
         // generate faction bridges here
         // so we can abort and restart map gen if they fail to spawn
@@ -2403,12 +2416,13 @@ export class GameMap {
                 const searchRadius = Math.min(12 + attempt * 0.1, 32);
                 return v2.add(anchor, util.randomPointInCircle(searchRadius));
             };
-        } else if (this.game.colorTilesManager.enabled) {
+        } else if (this.game.roundPoints) {
+            const manager = this.game.roundPoints;
             return this.getRandomSpawnPos(
-                () => this.game.colorTilesManager.getRandomSpawn(),
+                () => manager.getRandomSpawn(),
                 group,
                 team,
-                ColorTilesConfig.minSpawnDistance,
+                manager.config.minSpawnDistance,
             );
         } else if (
             this.game.zoneDeathmatchManager.enabled &&

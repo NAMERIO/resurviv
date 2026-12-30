@@ -34,6 +34,11 @@ export interface VehicleDef {
         anchor: Vec2;
         pivotOffset: number;
     };
+    paint?: {
+        tint: number;
+        sprite: string;
+        steeringSprite: string;
+    };
     effects: {
         tireTrackHalfWidth: number;
         exhaustBack: number;
@@ -254,6 +259,11 @@ export const VehicleDefs: Record<string, VehicleDef> = {
             sprite: "map-vehicle-motorcycle-front-01.img",
             anchor: v2.create(0.5, 62 / 184),
             pivotOffset: 1.22,
+        },
+        paint: {
+            tint: 0xd93636,
+            sprite: "map-vehicle-motorcycle-paint-01.img",
+            steeringSprite: "map-vehicle-motorcycle-front-paint-01.img",
         },
         transmission: {
             ...sportsCarBase.transmission,

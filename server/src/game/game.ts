@@ -49,6 +49,7 @@ import { BedWarManager } from "./bedWarManager";
 import { BotDuelController } from "./botDuelController";
 import { CaptureTheFlagManager } from "./captureTheFlagManager";
 import { ColorTilesManager } from "./colorTilesManager";
+import { DeadlyTrailsManager } from "./deadlyTrailsManager";
 import { DeathmatchRoundManager } from "./deathmatchRoundManager";
 import { DominationManager } from "./dominationManager";
 import { FreeFallTicketDrop } from "./freeFallTicketDrop";
@@ -76,6 +77,7 @@ import { PlantTheBombManager } from "./plantTheBombManager";
 import { PluginManager } from "./pluginManager";
 import { Profiler } from "./profiler";
 import { Recorder } from "./replay";
+import type { RoundPointsManager } from "./roundPointsManager";
 import { ZoneDeathmatchManager } from "./zoneDeathmatchManager";
 
 const mergeWeaponStats = (
@@ -160,6 +162,7 @@ export class Game {
     }
     zoneDeathmatchManager: ZoneDeathmatchManager;
     colorTilesManager: ColorTilesManager;
+    deadlyTrailsManager: DeadlyTrailsManager;
     arenaStartLockTimer = 0;
     arenaLastCountdownSecond = -1;
     arenaGoBroadcasted = false;
@@ -258,21 +261,22 @@ export class Game {
             this.miniGame === "among_us"
                 ? normalizeAmongUsImpostorCount(config.amongUsImpostorCount)
                 : DefaultAmongUsImpostorCount;
-        const colorTiles = this.miniGame === "color_tiles";
-        this.disableAirstrikes = this.botDuel || colorTiles || !!config.disableAirstrikes;
+        const bareArena =
+            this.miniGame === "color_tiles" || this.miniGame === "deadly_trails";
+        this.disableAirstrikes = this.botDuel || bareArena || !!config.disableAirstrikes;
         this.movingZone = !!config.movingZone;
         this.zoneMode = config.zoneMode || "classic";
         this.disablePerks =
             this.botDuel ||
-            colorTiles ||
+            bareArena ||
             this.miniGame === "gun_game" ||
             !!config.disablePerks;
         this.disableLooting =
             this.botDuel ||
-            colorTiles ||
+            bareArena ||
             this.miniGame === "gun_game" ||
             !!config.disableLooting;
-        this.noLoot = colorTiles || (!this.botDuel && !!config.noLoot);
+        this.noLoot = bareArena || (!this.botDuel && !!config.noLoot);
         this.knockdowns =
             this.arenaPrivate &&
             privateLobbyMiniGameUsesKnockdowns(this.miniGame) &&
@@ -334,6 +338,7 @@ export class Game {
         this.botDuelController = new BotDuelController(this);
         this.zoneDeathmatchManager = new ZoneDeathmatchManager(this);
         this.colorTilesManager = new ColorTilesManager(this);
+        this.deadlyTrailsManager = new DeadlyTrailsManager(this);
         this.modeManager = new GameModeManager(this);
 
         if (
@@ -558,6 +563,7 @@ export class Game {
         this.deathmatchRoundManager.update(dt);
         this.zoneDeathmatchManager.update(dt);
         this.colorTilesManager.update(dt);
+        this.deadlyTrailsManager.update(dt);
         this.profiler.endSample();
 
         this.profiler.addSample("map");
@@ -713,11 +719,17 @@ export class Game {
         );
     }
 
+    get roundPoints(): RoundPointsManager | undefined {
+        if (this.colorTilesManager.enabled) return this.colorTilesManager;
+        if (this.deadlyTrailsManager.enabled) return this.deadlyTrailsManager;
+        return undefined;
+    }
+
     get roundResetsEnabled(): boolean {
         return (
             this.deathmatchRoundManager.enabled ||
             this.zoneDeathmatchManager.enabled ||
-            this.colorTilesManager.enabled
+            !!this.roundPoints
         );
     }
 
@@ -727,7 +739,7 @@ export class Game {
                 this.deathmatchRoundManager.roundOver) ||
             (this.zoneDeathmatchManager.enabled &&
                 this.zoneDeathmatchManager.roundOver) ||
-            (this.colorTilesManager.enabled && this.colorTilesManager.roundOver)
+            !!this.roundPoints?.frozen
         );
     }
 
@@ -1001,7 +1013,8 @@ export class Game {
         if (
             type === net.MsgType.Leaderboard ||
             type === net.MsgType.ZoneDeathmatch ||
-            type === net.MsgType.ColorTiles
+            type === net.MsgType.ColorTiles ||
+            type === net.MsgType.DeadlyTrails
         ) {
             this.pendingStateMsgs.set(type, msg);
             return;

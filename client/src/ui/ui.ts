@@ -1,5 +1,10 @@
 import $ from "jquery";
 import * as PIXI from "pixi.js-legacy";
+import {
+    DeadlyTrailsColors,
+    DeadlyTrailsConfig,
+    DeadlyTrailsPhase,
+} from "../../../shared/deathmatch/deadlyTrails";
 import { GunGameWeapons } from "../../../shared/deathmatch/gunGame";
 import { getSelectedPerk, selectablePerks } from "../../../shared/deathmatch/perks";
 import type { AmongUsTaskId } from "../../../shared/defs/amongUsTaskDefs";
@@ -17,6 +22,7 @@ import {
     type CaptureTheFlagMsg,
 } from "../../../shared/net/captureTheFlagMsg";
 import type { ColorTilesMsg } from "../../../shared/net/colorTilesMsg";
+import type { DeadlyTrailsMsg } from "../../../shared/net/deadlyTrailsMsg";
 import type { DeathmatchRoundMsg } from "../../../shared/net/deathmatchRoundMsg";
 import type { LeaderboardMsg } from "../../../shared/net/leaderboardMsg";
 import {
@@ -43,6 +49,7 @@ import { helpers } from "../helpers";
 import type { InputBinds, InputBindUi } from "./../inputBinds";
 import type { SoundHandle } from "../lib/createJS";
 import type { Map } from "../map";
+import type { DeadlyTrailsRenderer } from "../objects/deadlyTrails";
 import { MapIndicatorBarn } from "../objects/mapIndicator";
 import { type MapSprite, MapSpriteBarn } from "../objects/mapSprite";
 import { setCaptureTheFlagTimerState } from "../objects/obstacle";
@@ -143,11 +150,24 @@ type CaptureTheFlagScoreState = {
     bombCarrierId?: number;
     activeSite?: 0 | 1 | 2;
 };
+interface RoundPointsState {
+    totalGames: number;
+    roundNumber: number;
+    aliveCount: number;
+    roundOver: boolean;
+    matchOver: boolean;
+    nextRoundIn: number;
+    roundWinner: string;
+    matchWinner: string;
+    standings: { name: string; points: number; color?: number }[];
+}
+
 export class UiManager {
     readonly mapScores = createMapScores();
     m_pieTimer = new PieTimer();
     zoneDeathmatchState: ZoneDeathmatchMsg | null = null;
     colorTilesState: ColorTilesMsg | null = null;
+    deadlyTrailsState: DeadlyTrailsMsg | null = null;
     vehicleHud = new VehicleHud();
     gameElem = $("#ui-game");
     statsMain = $("#ui-stats");
@@ -372,6 +392,7 @@ export class UiManager {
         gasSafeZone: PIXI.Container;
         airstrikeZones: PIXI.Container;
         captureTheFlagMapZones: PIXI.Graphics;
+        deadlyTrailsZone: PIXI.Graphics;
         mapSprites: PIXI.Container;
         teammates: PIXI.Container;
         player: PIXI.Container;
@@ -652,6 +673,7 @@ export class UiManager {
             gasSafeZone: this.gasSafeZoneRenderer.display,
             airstrikeZones: planeBarn.airstrikeZoneContainer,
             captureTheFlagMapZones: new PIXI.Graphics(),
+            deadlyTrailsZone: new PIXI.Graphics(),
             mapSprites: this.mapSpriteBarn.container,
             teammates: new PIXI.Container(),
             player: new PIXI.Container(),
@@ -661,6 +683,7 @@ export class UiManager {
         this.mapSprite.anchor = new PIXI.Point(0.5, 0.5) as PIXI.ObservablePoint;
         this.container.addChild(this.mapSprite);
         this.container.addChild(this.display.captureTheFlagMapZones);
+        this.container.addChild(this.display.deadlyTrailsZone);
         this.container.addChild(this.display.gas);
         this.container.addChild(this.display.gasSafeZone);
         this.container.addChild(this.display.airstrikeZones);
@@ -1007,6 +1030,11 @@ export class UiManager {
         $("#ui-kill-leaderboard-title").css("display", displayLeaderboard ? "" : "none");
         this.zoneDeathmatchState = null;
         this.colorTilesState = null;
+        this.deadlyTrailsState = null;
+        this.mapInfo.css(
+            "visibility",
+            this.game.m_privateMiniGame === "deadly_trails" ? "hidden" : "",
+        );
         $("#ui-kill-leaderboard-title").text(
             this.game.m_privateMiniGame === "gun_game"
                 ? "Gun Game · Weapons completed"
@@ -1014,7 +1042,9 @@ export class UiManager {
                   ? "Respawn Deathmatch · Points"
                   : this.game.m_privateMiniGame === "color_tiles"
                     ? "Color Tiles · Points"
-                    : "Leaderboard",
+                    : this.game.m_privateMiniGame === "deadly_trails"
+                      ? "Deadly Trails · Points"
+                      : "Leaderboard",
         );
         $("#ui-kill-leaderboard").css("display", displayLeaderboard ? "" : "none");
         if (!displayLeaderboard) {
@@ -2281,16 +2311,77 @@ export class UiManager {
     setColorTilesState(msg: ColorTilesMsg) {
         const prev = this.colorTilesState;
         this.colorTilesState = msg;
+        this.renderRoundPoints(
+            msg,
+            prev,
+            msg.callNumber === 0
+                ? "Stand on the called color! Hold to charge your punch, release to push"
+                : "",
+            "Everyone fell! No point this round",
+        );
+    }
+
+    setDeadlyTrailsState(msg: DeadlyTrailsMsg) {
+        const prev = this.deadlyTrailsState;
+        this.deadlyTrailsState = msg;
+        this.renderRoundPoints(
+            msg,
+            prev,
+            msg.phase === DeadlyTrailsPhase.Ready
+                ? "Every trail is deadly, even yours! Last rider alive wins"
+                : "",
+            "Everyone crashed! No point this round",
+        );
+        if (msg.roundOver || !prev || prev.phase === msg.phase) return;
+        if (msg.phase === DeadlyTrailsPhase.Shrink) {
+            this.displayAnnouncement("The zone is closing!", 2000);
+        }
+    }
+
+    renderDeadlyTrailsMap(trails: DeadlyTrailsRenderer, map: Map) {
+        const overlay = this.display.deadlyTrailsZone;
+        overlay.clear();
+        if (!trails.visible || !map.mapLoaded) return;
+        const center = v2.create(map.width / 2, map.height / 2);
+        const drawSquare = (halfSize: number) => {
+            const min = this.getMapPosFromWorldPos(
+                v2.add(center, v2.create(-halfSize, halfSize)),
+                map,
+            );
+            const max = this.getMapPosFromWorldPos(
+                v2.add(center, v2.create(halfSize, -halfSize)),
+                map,
+            );
+            overlay.drawRect(min.x, min.y, max.x - min.x, max.y - min.y);
+        };
+        const zone = trails.getZoneHalfSize();
+        overlay.beginFill(0x7a1a26);
+        drawSquare(DeadlyTrailsConfig.arenaHalfSize);
+        overlay.endFill();
+        if (zone <= 0) return;
+        overlay.lineStyle(2, 0xff2436).beginFill(0x14171f);
+        drawSquare(zone);
+        overlay.endFill();
+        if (trails.zoneTarget > 0 && trails.zoneTarget < zone) {
+            overlay.lineStyle(1, 0xffffff, 0.8);
+            drawSquare(trails.zoneTarget);
+        }
+        overlay.lineStyle(0);
+    }
+
+    private renderRoundPoints(
+        msg: RoundPointsState,
+        prev: RoundPointsState | null,
+        intro: string,
+        drawText: string,
+    ) {
         const tiebreak = msg.roundNumber > msg.totalGames;
         const round = tiebreak
             ? "Tiebreaker"
             : `Round ${msg.roundNumber} / ${msg.totalGames}`;
 
-        if (!prev && msg.callNumber === 0) {
-            this.displayAnnouncement(
-                "Stand on the called color! Hold to charge your punch, release to push",
-                3000,
-            );
+        if (!prev && intro) {
+            this.displayAnnouncement(intro, 3000);
         } else if (prev && msg.roundNumber > prev.roundNumber) {
             this.displayAnnouncement(round, 2000);
         } else if (msg.matchOver && !prev?.matchOver) {
@@ -2304,15 +2395,21 @@ export class UiManager {
             this.displayAnnouncement(
                 msg.roundWinner
                     ? `${helpers.htmlEscape(msg.roundWinner)} wins the round! +1 point`
-                    : "Everyone fell! No point this round",
+                    : drawText,
                 2500,
             );
         }
 
         $("#ui-kill-leaderboard-title").text(`${round} · Points`);
         const container = $("#ui-kill-leaderboard").empty().removeClass("hide-on-mobile");
-        msg.standings.forEach(({ name, points }, index) => {
+        msg.standings.forEach(({ name, points, color }, index) => {
             const row = $("<div>", { class: "leaderboard-item" });
+            if (color !== undefined) {
+                row.addClass("deathmatch-team-score").css(
+                    "border-left-color",
+                    helpers.colorToHexString(DeadlyTrailsColors[color].color),
+                );
+            }
             $("<div>", { text: `${index + 1}. ${name}` }).appendTo(row);
             $("<div>", { text: `${points} ${points === 1 ? "pt" : "pts"}` }).appendTo(
                 row,
@@ -2385,7 +2482,8 @@ export class UiManager {
             return;
         if (
             this.game.m_privateMiniGame === "zone_deathmatch" ||
-            this.game.m_privateMiniGame === "color_tiles"
+            this.game.m_privateMiniGame === "color_tiles" ||
+            this.game.m_privateMiniGame === "deadly_trails"
         )
             return;
         if (!players.length) return;
@@ -2859,7 +2957,8 @@ export class UiManager {
                 this.game.m_deathmatchFirstTo > 0 ||
                 isBotDuelMiniGame(this.game.m_privateMiniGame) ||
                 this.game.m_privateMiniGame === "zone_deathmatch" ||
-                this.game.m_privateMiniGame === "color_tiles") &&
+                this.game.m_privateMiniGame === "color_tiles" ||
+                this.game.m_privateMiniGame === "deadly_trails") &&
             !gameOver &&
             localStats?.dead
         ) {
@@ -3248,7 +3347,8 @@ export class UiManager {
                 this.game.m_deathmatchFirstTo > 0 ||
                 isBotDuelMiniGame(this.game.m_privateMiniGame) ||
                 this.game.m_privateMiniGame === "zone_deathmatch" ||
-                this.game.m_privateMiniGame === "color_tiles") &&
+                this.game.m_privateMiniGame === "color_tiles" ||
+                this.game.m_privateMiniGame === "deadly_trails") &&
             !this.game.m_gameOver &&
             playerStats.dead
         ) {

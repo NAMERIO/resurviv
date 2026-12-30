@@ -296,6 +296,7 @@ export const PrivateLobbyMiniGameServerSettings: Record<
     },
     zone_deathmatch: {},
     color_tiles: {},
+    deadly_trails: {},
 };
 
 export function getPrivateLobbyMiniGameMapName(
@@ -304,6 +305,7 @@ export function getPrivateLobbyMiniGameMapName(
     if (isBotDuelMiniGame(miniGame)) return "main";
     if (miniGame === "gun_game") return "gun_game";
     if (miniGame === "color_tiles") return "color_tiles";
+    if (miniGame === "deadly_trails") return "deadly_trails";
     if (miniGame === "among_us") return "among_us";
     if (miniGame === "capture_the_flag") return "capture_the_flag";
     if (miniGame === "king_of_the_hill") return "capture_the_flag";

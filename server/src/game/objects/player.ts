@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { generateUsername } from "unique-username-generator";
-import { ColorTilesConfig } from "../../../../shared/deathmatch/colorTiles";
 import { GunGameWeapons } from "../../../../shared/deathmatch/gunGame";
 import { getSelectedPerk, selectablePerks } from "../../../../shared/deathmatch/perks";
 import type { AmongUsRole } from "../../../../shared/defs/amongUsRoleDefs";
@@ -2343,8 +2342,7 @@ export class Player extends BaseGameObject {
     }
 
     checkDamageStreaks(): void {
-        if (this.game.gunGameManager.enabled || this.game.colorTilesManager.enabled)
-            return;
+        if (this.game.gunGameManager.enabled || this.game.roundPoints) return;
         if (isBattleRoyaleMapName(this.game.mapName)) return;
         if (isHideAndSeekHider(this.game.miniGame, this.arenaTeam)) return;
         // If already ready or active, nothing to check
@@ -2363,8 +2361,7 @@ export class Player extends BaseGameObject {
     }
 
     activateStreak(requestedIdx: number = -1): void {
-        if (this.game.gunGameManager.enabled || this.game.colorTilesManager.enabled)
-            return;
+        if (this.game.gunGameManager.enabled || this.game.roundPoints) return;
         if (isBattleRoyaleMapName(this.game.mapName)) return;
         if (!this.streakReady) return;
         if (this.streakActive) return;
@@ -3266,9 +3263,7 @@ export class Player extends BaseGameObject {
         this.helmet = "";
         this.chest = "";
         this.backpack = "backpack00";
-        const scope = this.game.colorTilesManager.enabled
-            ? ColorTilesConfig.scope
-            : "1xscope";
+        const scope = this.game.roundPoints?.config.scope ?? "1xscope";
         this.scope = scope;
         this.invManager.set("1xscope", 1);
         this.invManager.set(scope, 1);
@@ -3454,7 +3449,7 @@ export class Player extends BaseGameObject {
             !this.game.gunGameManager.enabled &&
             !this.game.deathmatchRoundManager.enabled &&
             !this.game.zoneDeathmatchManager.enabled &&
-            !this.game.colorTilesManager.enabled
+            !this.game.roundPoints
         ) {
             return;
         }
@@ -4784,14 +4779,20 @@ export class Player extends BaseGameObject {
         if (this.vehicle) {
             v2.set(
                 movement,
-                this.vehicle.drive(dt, {
-                    accelerate:
-                        this.moveUp || (this.touchMoveActive && this.touchMoveLen > 24),
-                    brake: this.moveDown,
-                    steerLeft: this.moveLeft,
-                    steerRight: this.moveRight,
-                    handbrake: this.vehicleBrake,
-                }),
+                this.vehicle.drive(
+                    dt,
+                    this.game.deadlyTrailsManager.enabled
+                        ? this.game.deadlyTrailsManager.getDriveInput(this)
+                        : {
+                              accelerate:
+                                  this.moveUp ||
+                                  (this.touchMoveActive && this.touchMoveLen > 24),
+                              brake: this.moveDown,
+                              steerLeft: this.moveLeft,
+                              steerRight: this.moveRight,
+                              handbrake: this.vehicleBrake,
+                          },
+                ),
             );
         }
 
@@ -5582,6 +5583,13 @@ export class Player extends BaseGameObject {
                     net.MsgType.ColorTiles,
                     game.colorTilesManager.getState(),
                     512,
+                );
+            }
+            if (game.deadlyTrailsManager.enabled) {
+                this.sendMsg(
+                    net.MsgType.DeadlyTrails,
+                    game.deadlyTrailsManager.getState(),
+                    1024,
                 );
             }
             if (game.zoneDeathmatchManager.enabled) {
@@ -6562,7 +6570,7 @@ export class Player extends BaseGameObject {
             this.game.gunGameManager.enabled ||
             this.game.deathmatchRoundManager.enabled ||
             this.game.zoneDeathmatchManager.enabled ||
-            this.game.colorTilesManager.enabled;
+            !!this.game.roundPoints;
         if (isCaptureTheFlagDeath) {
             this.captureTheFlagRespawnPerks = this.perks.map((perk) => ({ ...perk }));
         }
@@ -6853,7 +6861,7 @@ export class Player extends BaseGameObject {
 
         // this.game.pluginManager.emit("playerKill", { ...params, player: this });
         this.game.gunGameManager.onKill(this, params);
-        if (!this.game.gunGameManager.enabled && !this.game.colorTilesManager.enabled)
+        if (!this.game.gunGameManager.enabled && !this.game.roundPoints)
             onPlayerKill({ ...params, player: this });
 
         //
@@ -7822,6 +7830,7 @@ export class Player extends BaseGameObject {
     }
 
     getInteractableVehicle(): Npc | undefined {
+        if (this.game.deadlyTrailsManager.enabled) return undefined;
         if (this.vehicle) return this.vehicle;
 
         const objects = this.game.grid.intersectCollider(

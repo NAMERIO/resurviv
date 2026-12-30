@@ -39,6 +39,7 @@ import { DeathmatchBedWar } from "./maps/bedWarDefs";
 import { Birthday } from "./maps/birthdayDefs";
 import { DeathmatchCaptureTheFlag } from "./maps/captureTheFlagDefs";
 import { DeathmatchColorTiles } from "./maps/colorTilesDefs";
+import { DeathmatchDeadlyTrails } from "./maps/deadlyTrailsDefs";
 import { MainSpring } from "./maps/mainSpringDefs";
 import { MainSummer } from "./maps/mainSummerDefs";
 import { Potato } from "./maps/potatoDefs";
@@ -79,6 +80,7 @@ export const MapDefs = {
     bed_war: DeathmatchBedWar,
     capture_the_flag: DeathmatchCaptureTheFlag,
     color_tiles: DeathmatchColorTiles,
+    deadly_trails: DeathmatchDeadlyTrails,
     br_main: BattleRoyaleMain,
     main_spring: MainSpring,
     br_main_spring: BattleRoyaleMainSpring,

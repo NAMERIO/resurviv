@@ -109,6 +109,8 @@ export class Npc implements AbstractObject {
     targetSprite = new PIXI.Sprite();
     skidGraphics = new PIXI.Graphics();
     steeringSprite = new PIXI.Sprite();
+    paintSprite = new PIXI.Sprite();
+    steeringPaintSprite = new PIXI.Sprite();
     frontTireGraphics = [new PIXI.Graphics(), new PIXI.Graphics()];
     soundLoadingInstance: SoundHandle | null = null;
     soundChargeLoading: SoundHandle | null = null;
@@ -117,6 +119,7 @@ export class Npc implements AbstractObject {
     brakeSoundCooldown = 0;
     burbleSoundCooldown = 0;
 
+    paintTint: number | null = null;
     isNew = false;
     exploded = false;
     type = "";
@@ -162,6 +165,9 @@ export class Npc implements AbstractObject {
         this.gunSprite.visible = false;
         this.sprite.addChild(this.gunSprite);
         this.steeringSprite.visible = false;
+        this.paintSprite.anchor.set(0.5, 0.5);
+        this.sprite.addChild(this.paintSprite);
+        this.steeringSprite.addChild(this.steeringPaintSprite);
         this.targetSprite.texture = PIXI.Texture.EMPTY;
         this.targetSprite.anchor.set(0.5, 0.5);
         this.targetSprite.tint = 0xffffff;
@@ -177,6 +183,7 @@ export class Npc implements AbstractObject {
     }
 
     m_init() {
+        this.paintTint = null;
         this.isNew = false;
         this.exploded = false;
         this.sprite.visible = false;
@@ -383,6 +390,15 @@ export class Npc implements AbstractObject {
             this.steeringSprite.anchor.set(steeringImg.anchor.x, steeringImg.anchor.y);
             this.steeringSprite.tint = def.img.tint;
         }
+        const paint = def.vehicle?.paint;
+        this.paintSprite.visible = !!paint;
+        this.steeringPaintSprite.visible = !!paint;
+        if (paint) {
+            this.paintSprite.texture = PIXI.Texture.from(paint.sprite);
+            this.steeringPaintSprite.texture = PIXI.Texture.from(paint.steeringSprite);
+            this.steeringPaintSprite.anchor.copyFrom(this.steeringSprite.anchor);
+            this.setPaintTint(this.paintTint ?? paint.tint);
+        }
         this.gunSprite.visible = !this.dead && !!def.gunImg;
 
         if (!this.dead && animation.play) {
@@ -390,6 +406,12 @@ export class Npc implements AbstractObject {
             this.sprite.animationSpeed = animation.speed / 100;
             this.sprite.play();
         }
+    }
+
+    setPaintTint(tint: number) {
+        this.paintTint = tint;
+        this.paintSprite.tint = tint;
+        this.steeringPaintSprite.tint = tint;
     }
 
     getInteraction() {

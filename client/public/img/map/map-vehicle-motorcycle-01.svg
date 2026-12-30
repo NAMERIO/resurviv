@@ -63,13 +63,13 @@
        id="path5" />
     <path
        d="M48 71q15 0 16 14 0 12-7 20H39q-7-8-7-20 1-14 16-14z"
-       fill="#d93636"
+       fill="#ffffff"
        stroke-width="3"
        id="path15" />
     <path
        d="M39 78q-3 4-2 12"
        fill="none"
-       stroke="#ff8a80"
+       stroke="#ffffff"
        stroke-width="3"
        id="path16" />
     <path
@@ -90,12 +90,12 @@
        id="path19" />
     <path
        d="M38 136q10 6 20 0l-3 24q-7 5-14 0z"
-       fill="#c92f2f"
+       fill="#ececec"
        stroke-width="3"
        id="path20" />
     <path
        d="M43 158q5 3 10 0l-1 5q-4 2-8 0z"
-       fill="#ff5a4d"
+       fill="#ffffff"
        stroke-width="2"
        id="path21" />
   </g>

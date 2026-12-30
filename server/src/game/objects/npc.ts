@@ -32,6 +32,15 @@ const motherShipPatrolMaxRadius = 32;
 const motherShipPatrolMinRadius = 6;
 const vehicleReverseEngageDelay = 0.15;
 
+export interface VehicleInput {
+    accelerate: boolean;
+    brake: boolean;
+    steerLeft: boolean;
+    steerRight: boolean;
+    handbrake: boolean;
+    minSpeed?: number;
+}
+
 interface AddNpcOptions {
     bypassSkitterCap?: boolean;
 }
@@ -228,16 +237,7 @@ export class Npc extends BaseGameObject {
         }
     }
 
-    drive(
-        dt: number,
-        input: {
-            accelerate: boolean;
-            brake: boolean;
-            steerLeft: boolean;
-            steerRight: boolean;
-            handbrake: boolean;
-        },
-    ) {
+    drive(dt: number, input: VehicleInput) {
         const vehicle = NpcDefs[this.type].vehicle;
         if (!vehicle || !this.driver) return v2.create(0, 0);
 
@@ -263,6 +263,7 @@ export class Npc extends BaseGameObject {
             return this.travelDir;
         }
 
+        const previousSpeed = this.speed;
         this.shiftTicker = math.max(0, this.shiftTicker - dt);
         const currentGear = getVehicleGear(vehicle, math.max(this.speed, 0));
         if (currentGear > this.gear && this.gear > 0) {
@@ -324,6 +325,12 @@ export class Npc extends BaseGameObject {
                     : this.speed - math.sign(this.speed) * handbrakeSpeedLoss;
         }
         this.handbrakeEngaged = input.handbrake;
+        if (input.minSpeed !== undefined) {
+            this.speed = math.max(
+                this.speed,
+                math.min(input.minSpeed, previousSpeed + vehicle.acceleration * dt),
+            );
+        }
 
         const steerInput = Number(input.steerLeft) - Number(input.steerRight);
         const steeringRate =

@@ -52,6 +52,7 @@ import type { Building } from "./objects/building";
 import { BulletBarn, createBullet } from "./objects/bullet";
 import { ColorTilesRenderer } from "./objects/colorTiles";
 import { DeadBodyBarn } from "./objects/deadBody";
+import { DeadlyTrailsRenderer } from "./objects/deadlyTrails";
 import { DecalBarn } from "./objects/decal";
 import { ExplosionBarn } from "./objects/explosion";
 import { FlareBarn } from "./objects/flare";
@@ -236,6 +237,7 @@ export class Game {
     m_gas!: Gas;
     m_uiManager!: UiManager;
     m_colorTiles!: ColorTilesRenderer;
+    m_deadlyTrails!: DeadlyTrailsRenderer;
     m_mapQuests?: net.MapQuestsMsg;
     m_ui2Manager!: UiManager2;
     m_emoteBarn!: EmoteBarn;
@@ -570,9 +572,11 @@ export class Game {
         );
         this.m_amongUsVisionGradient = createAmongUsVisionGradient();
         this.m_colorTiles = new ColorTilesRenderer();
+        this.m_deadlyTrails = new DeadlyTrailsRenderer();
         const pixiContainers = [
             this.m_map.display.ground,
             this.m_colorTiles.display,
+            this.m_deadlyTrails.display,
             this.m_uiManager.captureTheFlagZoneOverlay,
             this.m_renderer.layers[0],
             this.m_renderer.ground,
@@ -684,6 +688,7 @@ export class Game {
             this.m_ui2Manager.m_free();
             this.m_uiManager.m_free();
             this.m_colorTiles.m_free();
+            this.m_deadlyTrails.m_free();
             this.m_gas.m_free();
             this.m_airdropBarn.m_free();
             this.m_planeBarn.m_free();
@@ -1590,6 +1595,16 @@ export class Game {
         this.m_render(dt, debug);
     }
 
+    getDeadlyTrailsKillText(targetName: string, killerName: string, msg: net.KillMsg) {
+        if (msg.damageType === GameConfig.DamageType.Gas) {
+            return `${targetName} was caught outside the zone`;
+        }
+        if (msg.killerId === msg.targetId) return `${targetName} hit their own trail`;
+        return killerName
+            ? `${targetName} hit ${killerName}'s trail`
+            : `${targetName} crashed`;
+    }
+
     m_render(dt: number, debug: DebugRenderOpts) {
         const grassColor = this.m_map.mapLoaded
             ? this.m_map.getMapDef().biome.colors.grass
@@ -1609,6 +1624,16 @@ export class Game {
         this.m_map.m_render(this.m_camera);
         this.m_gas.m_render(dt, this.m_camera);
         this.m_colorTiles.m_render(dt, this.m_camera, this.m_map);
+        this.m_deadlyTrails.m_update(dt, this.m_playerBarn);
+        this.m_deadlyTrails.m_render(
+            this.m_camera,
+            this.m_map,
+            this.m_playerBarn,
+            this.m_localId,
+            this.m_activePlayer.m_pos,
+            this.m_activePlayer.m_netData.m_dead,
+        );
+        this.m_uiManager.renderDeadlyTrailsMap(this.m_deadlyTrails, this.m_map);
         this.renderAmongUsVisionOverlay();
         this.renderAmongUsEmergencyMeetingAnnouncement();
         this.renderAmongUsMeetingUi();
@@ -4345,6 +4370,19 @@ export class Game {
                 this.m_uiManager.setColorTilesState(msg);
                 break;
             }
+            case net.MsgType.DeadlyTrails: {
+                const msg = new net.DeadlyTrailsMsg();
+                msg.deserialize(stream);
+                this.m_deadlyTrails.setState(msg);
+                this.m_uiManager.setDeadlyTrailsState(msg);
+                break;
+            }
+            case net.MsgType.DeadlyTrailsPoints: {
+                const msg = new net.DeadlyTrailsPointsMsg();
+                msg.deserialize(stream);
+                this.m_deadlyTrails.addPoints(msg);
+                break;
+            }
             case net.MsgType.ZoneDeathmatch: {
                 const msg = new net.ZoneDeathmatchMsg();
                 msg.deserialize(stream);
@@ -4411,7 +4449,8 @@ export class Game {
                 this.m_ui2Manager.setStreakEnabled(
                     !isBattleRoyaleMap &&
                         this.m_privateMiniGame !== "gun_game" &&
-                        this.m_privateMiniGame !== "color_tiles",
+                        this.m_privateMiniGame !== "color_tiles" &&
+                        this.m_privateMiniGame !== "deadly_trails",
                 );
                 this.m_ui2Manager.setAmmoInventoryEnabled(isBattleRoyaleMap);
                 this.m_ui2Manager.setPerkDropEnabled(isBattleRoyaleMap);
@@ -4528,7 +4567,11 @@ export class Game {
                     const completeKill = msg.killerId == this.m_activeId;
                     const suicide =
                         msg.killerId == msg.targetId || msg.killCreditId == msg.targetId;
-                    const killText = this.m_ui2Manager.getKillText(
+                    const deadlyTrailKill =
+                        this.m_privateMiniGame === "deadly_trails" &&
+                        msg.killed &&
+                        !suicide;
+                    const defaultKillText = this.m_ui2Manager.getKillText(
                         killerName,
                         targetName,
                         completeKill,
@@ -4543,6 +4586,11 @@ export class Game {
                         msg.killed && !suicide
                             ? this.m_ui2Manager.getKillCountText(msg.killerKills)
                             : "";
+                    const killText = deadlyTrailKill
+                        ? `${targetName} hit ${
+                              this.m_spectating ? `${killerName}'s` : "YOUR"
+                          } trail`
+                        : defaultKillText;
                     this.m_ui2Manager.displayKillMessage(killText, killCountText);
                 } else if (msg.targetId == this.m_activeId && msg.downed && !msg.killed) {
                     const downedText = this.m_ui2Manager.getDownedText(
@@ -4567,13 +4615,19 @@ export class Game {
                         msg.damageType === GameConfig.DamageType.Gas;
                     const killText = fellOffTiles
                         ? `${targetName} fell off the tiles`
-                        : this.m_ui2Manager.getKillFeedText(
-                              targetName,
-                              killfeedKillerInfo.teamId ? killfeedKillerName : "",
-                              sourceType,
-                              msg.damageType,
-                              msg.downed && !msg.killed,
-                          );
+                        : this.m_privateMiniGame === "deadly_trails"
+                          ? this.getDeadlyTrailsKillText(
+                                targetName,
+                                killfeedKillerInfo.teamId ? killfeedKillerName : "",
+                                msg,
+                            )
+                          : this.m_ui2Manager.getKillFeedText(
+                                targetName,
+                                killfeedKillerInfo.teamId ? killfeedKillerName : "",
+                                sourceType,
+                                msg.damageType,
+                                msg.downed && !msg.killed,
+                            );
                     const killColor = this.m_ui2Manager.getKillFeedColor(
                         activeTeamId,
                         targetInfo.teamId,
@@ -4778,6 +4832,7 @@ export class Game {
                     (this.m_privateMiniGame === "plant_the_bomb" ||
                         this.m_privateMiniGame === "zone_deathmatch" ||
                         this.m_privateMiniGame === "color_tiles" ||
+                        this.m_privateMiniGame === "deadly_trails" ||
                         this.m_privateMiniGame === "hide_and_seek" ||
                         this.m_deathmatchFirstTo > 0 ||
                         isBotDuelMiniGame(this.m_privateMiniGame)) &&

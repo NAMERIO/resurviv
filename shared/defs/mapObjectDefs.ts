@@ -1,4 +1,5 @@
 import { ColorTilesArenaHalfSize, ColorTilesConfig } from "../deathmatch/colorTiles";
+import { DeadlyTrailsConfig } from "../deathmatch/deadlyTrails";
 import { collider } from "../utils/collider";
 import { util } from "../utils/util";
 import { v2 } from "../utils/v2";
@@ -13197,6 +13198,22 @@ export const MapObjectDefs: Record<string, MapObjectDef> = {
         extents: v2.create(
             ColorTilesConfig.wallThickness,
             ColorTilesArenaHalfSize + ColorTilesConfig.wallThickness * 2,
+        ),
+        img: { sprite: "none", scale: 1, alpha: 0, tint: 0xffffff, zIdx: 10 },
+    }),
+    deadly_trails_wall_h: createWall({
+        material: "concrete",
+        extents: v2.create(
+            DeadlyTrailsConfig.arenaHalfSize + DeadlyTrailsConfig.wallThickness * 2,
+            DeadlyTrailsConfig.wallThickness,
+        ),
+        img: { sprite: "none", scale: 1, alpha: 0, tint: 0xffffff, zIdx: 10 },
+    }),
+    deadly_trails_wall_v: createWall({
+        material: "concrete",
+        extents: v2.create(
+            DeadlyTrailsConfig.wallThickness,
+            DeadlyTrailsConfig.arenaHalfSize + DeadlyTrailsConfig.wallThickness * 2,
         ),
         img: { sprite: "none", scale: 1, alpha: 0, tint: 0xffffff, zIdx: 10 },
     }),

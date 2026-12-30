@@ -136,8 +136,8 @@ export class GameModeManager {
                 )
                 .map((player, idx) => ({ player, rank: idx + 1 }));
         }
-        if (this.game.colorTilesManager.enabled) {
-            const manager = this.game.colorTilesManager;
+        if (this.game.roundPoints) {
+            const manager = this.game.roundPoints;
             return players
                 .sort(
                     (a, b) =>
@@ -251,8 +251,7 @@ export class GameModeManager {
             return this.game.deathmatchRoundManager.handleGameEnd();
         if (this.game.zoneDeathmatchManager.enabled)
             return this.game.zoneDeathmatchManager.handleGameEnd();
-        if (this.game.colorTilesManager.enabled)
-            return this.game.colorTilesManager.handleGameEnd();
+        if (this.game.roundPoints) return this.game.roundPoints.handleGameEnd();
         if (this.game.gunGameManager.enabled)
             return this.game.gunGameManager.handleGameEnd();
         if (this.game.plantTheBombManager.enabled) {
@@ -731,7 +730,7 @@ export class GameModeManager {
         }
         if (
             (this.game.deathmatchRoundManager.enabled && !this.game.knockdowns) ||
-            this.game.colorTilesManager.enabled
+            this.game.roundPoints
         ) {
             player.kill(params);
             return;

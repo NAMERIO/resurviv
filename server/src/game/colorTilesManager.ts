@@ -9,7 +9,6 @@ import {
     getColorTilesCallTime,
     getColorTilesSafeTileCount,
 } from "../../../shared/deathmatch/colorTiles";
-import { normalizeDeathmatchFirstTo } from "../../../shared/deathmatch/rounds";
 import { GameConfig } from "../../../shared/gameConfig";
 import { ColorTilesMsg, MsgType } from "../../../shared/net/net";
 import { math } from "../../../shared/utils/math";
@@ -17,56 +16,19 @@ import { util } from "../../../shared/utils/util";
 import { type Vec2, v2 } from "../../../shared/utils/v2";
 import type { Game } from "./game";
 import type { Player } from "./objects/player";
+import { RoundPointsManager } from "./roundPointsManager";
 
-export class ColorTilesManager {
-    readonly enabled: boolean;
-    readonly totalGames: number;
-    readonly points = new Map<string, { name: string; points: number }>();
-    roundNumber = 1;
+export class ColorTilesManager extends RoundPointsManager {
     callNumber = 0;
     phase = ColorTilesPhase.Ready;
     phaseTime = ColorTilesConfig.readyTime;
     timeLeft = ColorTilesConfig.readyTime;
     tiles: number[] = [];
     targetColor = 0;
-    roundOver = false;
-    matchOver = false;
-    nextRoundIn = 0;
-    roundWinnerName = "";
-    matchWinner?: Player;
-    matchWinnerKey = "";
-    matchWinnerName = "";
-    private readonly active = new Set<string>();
-    private broadcastTicker = 0;
 
-    constructor(readonly game: Game) {
-        this.enabled = game.arenaPrivate && game.miniGame === "color_tiles";
-        this.totalGames = normalizeDeathmatchFirstTo(game.config.deathmatchFirstTo);
+    constructor(game: Game) {
+        super(game, "color_tiles", ColorTilesConfig);
         if (this.enabled) this.rollTiles();
-    }
-
-    private getKey(player: Player): string {
-        return player.userId || player.practiceBot
-            ? player.getMatchParticipantKey()
-            : `guest:${player.matchDataId}`;
-    }
-
-    private getContenders(): Player[] {
-        return this.game.playerBarn.players.filter(
-            (p) => !p.disconnected && !p.spectatorOnly,
-        );
-    }
-
-    private getAlive(): Player[] {
-        return this.getContenders().filter((p) => !p.dead);
-    }
-
-    getPoints(player: Player): number {
-        return this.points.get(this.getKey(player))?.points ?? 0;
-    }
-
-    isMatchWinner(player: Player): boolean {
-        return !!this.matchWinnerKey && this.getKey(player) === this.matchWinnerKey;
     }
 
     getRandomSpawn(): Vec2 {
@@ -181,23 +143,7 @@ export class ColorTilesManager {
         this.broadcast();
     }
 
-    update(dt: number): void {
-        if (!this.enabled || this.game.over) return;
-
-        if (this.game.started) {
-            if (this.roundOver) {
-                this.nextRoundIn = Math.max(0, this.nextRoundIn - dt);
-                if (!this.matchOver && this.nextRoundIn === 0) this.beginNextRound();
-            } else {
-                this.updateRound(dt);
-            }
-        }
-
-        this.broadcastTicker -= dt;
-        if (this.broadcastTicker <= 0) this.broadcast();
-    }
-
-    private updateRound(dt: number): void {
+    protected updateRound(dt: number): void {
         for (const player of this.getAlive()) {
             const key = this.getKey(player);
             if (this.phase === ColorTilesPhase.Ready) this.active.add(key);
@@ -227,106 +173,14 @@ export class ColorTilesManager {
         this.checkRoundEnd();
     }
 
-    private checkRoundEnd(): void {
-        const alive = this.getAlive();
-        if (alive.length > 1) return;
-
-        this.roundOver = true;
-        this.nextRoundIn = ColorTilesConfig.roundEndDelay;
-        const winner = alive[0];
-        this.roundWinnerName = winner?.name ?? "";
-        if (winner) {
-            this.points.set(this.getKey(winner), {
-                name: winner.name,
-                points: this.getPoints(winner) + 1,
-            });
-            winner.cancelAction();
-            winner.weaponManager.cancelCombat();
-            winner.pushBackTime = 0;
-            winner.moveLeft = winner.moveRight = winner.moveUp = winner.moveDown = false;
-            winner.touchMoveActive = false;
-        }
-        if (this.isScheduleComplete()) this.finishMatch();
-
-        this.broadcast();
-        this.game.checkGameOver();
-    }
-
-    private getStandings(): { key: string; name: string; points: number }[] {
-        const standings = new Map<string, { name: string; points: number }>();
-        for (const player of this.getContenders()) {
-            standings.set(this.getKey(player), { name: player.name, points: 0 });
-        }
-        for (const [key, entry] of this.points) standings.set(key, { ...entry });
-        return [...standings]
-            .map(([key, entry]) => ({ key, ...entry }))
-            .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
-    }
-
-    private getLeaders(): { key: string; name: string; points: number }[] {
-        const standings = this.getStandings();
-        return standings.filter((entry) => entry.points === standings[0].points);
-    }
-
-    private isScheduleComplete(): boolean {
-        if (this.roundNumber < this.totalGames) return false;
-        return (
-            this.getLeaders().length === 1 ||
-            this.roundNumber >= this.totalGames + ColorTilesConfig.maxTiebreakRounds
-        );
-    }
-
-    private finishMatch(): void {
-        this.matchOver = true;
-        const leaders = this.getLeaders();
-        const contenders = this.getContenders();
-        const winner =
-            leaders.length === 1
-                ? leaders[0]
-                : contenders.length === 1
-                  ? leaders.find((entry) => entry.key === this.getKey(contenders[0]))
-                  : undefined;
-        if (!winner) return;
-        this.matchWinnerKey = winner.key;
-        this.matchWinnerName = winner.name;
-        this.matchWinner =
-            contenders.find((p) => this.getKey(p) === winner.key) ??
-            this.game.playerBarn.matchPlayers.find((p) => this.getKey(p) === winner.key);
-    }
-
-    private beginNextRound(): void {
-        const contenders = this.getContenders();
-        if (contenders.length <= 1) {
-            this.finishMatch();
-            this.broadcast();
-            this.game.checkGameOver();
-            return;
-        }
-
-        this.game.deadBodyBarn.clear();
-        this.roundNumber++;
+    protected resetRound(contenders: Player[]): void {
         this.callNumber = 0;
-        this.roundOver = false;
-        this.roundWinnerName = "";
-        this.active.clear();
         this.rollTiles();
         this.setPhase(ColorTilesPhase.Ready, ColorTilesConfig.readyTime);
         for (const player of contenders) {
             player.pushBackTime = 0;
             player.resetEliminationRound();
         }
-        this.broadcast();
-    }
-
-    handleGameEnd(): boolean {
-        if (!this.game.started) return false;
-        if (this.getContenders().length > 0 && !this.matchOver) return false;
-
-        const winnerTeamId = this.matchWinner?.teamId ?? 0;
-        for (const player of this.game.playerBarn.players) {
-            player.addGameOverMsg(winnerTeamId, { gameOver: true });
-        }
-        return true;
     }
 
     getState(): ColorTilesMsg {
@@ -351,7 +205,7 @@ export class ColorTilesManager {
         return msg;
     }
 
-    private broadcast(): void {
+    protected broadcast(): void {
         this.broadcastTicker = 1;
         this.game.broadcastMsg(MsgType.ColorTiles, this.getState());
     }

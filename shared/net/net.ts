@@ -399,6 +399,8 @@ export enum MsgType {
     MapScores,
     MapQuests,
     ColorTiles,
+    DeadlyTrails,
+    DeadlyTrailsPoints,
 }
 
 export enum PickupMsgType {
@@ -436,6 +438,7 @@ export {
     CaptureTheFlagMsg,
 } from "./captureTheFlagMsg";
 export { ColorTilesMsg } from "./colorTilesMsg";
+export { DeadlyTrailsMsg, DeadlyTrailsPointsMsg } from "./deadlyTrailsMsg";
 export { DeathmatchRoundMsg } from "./deathmatchRoundMsg";
 export { DisconnectMsg } from "./disconnectMsg";
 export { DominationMsg, type DominationPointNetState } from "./dominationMsg";
