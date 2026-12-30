@@ -494,12 +494,11 @@ PassRouter.post(
                     };
                 }
 
-                const buyer = await tx.query.usersTable.findFirst({
-                    where: eq(usersTable.id, user.id),
-                    columns: {
-                        gpBalance: true,
-                    },
-                });
+                const [buyer] = await tx
+                    .select({ gpBalance: usersTable.gpBalance })
+                    .from(usersTable)
+                    .where(eq(usersTable.id, user.id))
+                    .for("update");
 
                 if (!buyer || buyer.gpBalance < price) {
                     return {
@@ -565,7 +564,7 @@ PassRouter.post(
                 await tx
                     .update(usersTable)
                     .set({
-                        gpBalance: buyer.gpBalance - price + rewardGp,
+                        gpBalance: sql`${usersTable.gpBalance} - ${price} + ${rewardGp}`,
                     })
                     .where(eq(usersTable.id, user.id));
 
@@ -638,12 +637,11 @@ PassRouter.post("/buy_full_pass", validateParams(zBuyFullPassRequest), async (c)
                 };
             }
 
-            const buyer = await tx.query.usersTable.findFirst({
-                where: eq(usersTable.id, user.id),
-                columns: {
-                    gpBalance: true,
-                },
-            });
+            const [buyer] = await tx
+                .select({ gpBalance: usersTable.gpBalance })
+                .from(usersTable)
+                .where(eq(usersTable.id, user.id))
+                .for("update");
 
             if (!buyer || buyer.gpBalance < price) {
                 return {
@@ -717,7 +715,7 @@ PassRouter.post("/buy_full_pass", validateParams(zBuyFullPassRequest), async (c)
             await tx
                 .update(usersTable)
                 .set({
-                    gpBalance: buyer.gpBalance - price + rewardGp,
+                    gpBalance: sql`${usersTable.gpBalance} - ${price} + ${rewardGp}`,
                 })
                 .where(eq(usersTable.id, user.id));
 

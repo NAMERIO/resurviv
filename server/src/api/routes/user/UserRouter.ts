@@ -2813,9 +2813,11 @@ UserRouter.post(
                 }
 
                 const bundleSource = getFeaturedBundleSource(offer.id);
-                const buyer = await tx.query.usersTable.findFirst({
-                    where: eq(usersTable.id, user.id),
-                });
+                const [buyer] = await tx
+                    .select({ gpBalance: usersTable.gpBalance })
+                    .from(usersTable)
+                    .where(eq(usersTable.id, user.id))
+                    .for("update");
 
                 if (!buyer) {
                     return { ok: false as const, error: "server_error" as const };
@@ -2854,7 +2856,7 @@ UserRouter.post(
                 await tx
                     .update(usersTable)
                     .set({
-                        gpBalance: buyer.gpBalance - bundleCost,
+                        gpBalance: sql`${usersTable.gpBalance} - ${bundleCost}`,
                     })
                     .where(eq(usersTable.id, user.id));
 
@@ -2905,9 +2907,11 @@ UserRouter.post("/open_loot_box", validateParams(zOpenLootBoxRequest), async (c)
                 return { ok: false as const, error: "box_not_found" as const };
             }
 
-            const buyer = await tx.query.usersTable.findFirst({
-                where: eq(usersTable.id, user.id),
-            });
+            const [buyer] = await tx
+                .select({ gpBalance: usersTable.gpBalance })
+                .from(usersTable)
+                .where(eq(usersTable.id, user.id))
+                .for("update");
 
             if (!buyer) {
                 return { ok: false as const, error: "server_error" as const };
@@ -2994,7 +2998,7 @@ UserRouter.post("/open_loot_box", validateParams(zOpenLootBoxRequest), async (c)
                 await tx
                     .update(usersTable)
                     .set({
-                        gpBalance,
+                        gpBalance: sql`${usersTable.gpBalance} - ${box.price}`,
                     })
                     .where(eq(usersTable.id, user.id));
             }

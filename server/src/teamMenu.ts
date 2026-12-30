@@ -1,9 +1,11 @@
 import { randomUUID } from "crypto";
+import { and, eq, inArray } from "drizzle-orm";
 import type { Hono } from "hono";
 import { getCookie } from "hono/cookie";
 import type { UpgradeWebSocket, WSContext } from "hono/ws";
 import { normalizeDeathmatchFirstTo } from "../../shared/deathmatch/rounds";
 import { GameObjectDefs } from "../../shared/defs/gameObjectDefs";
+import { UnlockDefs } from "../../shared/defs/gameObjects/unlockDefs";
 import { MapDefs } from "../../shared/defs/mapDefs";
 import {
     type ArenaTeam,
@@ -60,6 +62,7 @@ import {
 } from "./api/competitive/lobbyMmr";
 import { readSnapshot } from "./api/competitive/store";
 import { db } from "./api/db";
+import { itemsTable } from "./api/db/schema";
 import { hashIp, isBanned } from "./api/routes/private/ModerationRouter";
 import { Config } from "./config";
 import {
@@ -87,6 +90,8 @@ interface SocketData {
     ipCounted?: boolean;
 }
 
+const DefaultUnlocks = new Set<string>(UnlockDefs.unlock_default.unlocks);
+
 const LobbyRejoinGraceMs = 60 * 1000;
 const InGameRejoinGraceMs = 30 * 60 * 1000;
 const FindGameTimeoutMs = 75 * 1000;
@@ -112,6 +117,7 @@ class Player {
     playerIcon = "emote_surviv";
     clanName = "";
     clanTagColor = "";
+    private cosmeticsRequestId = 0;
 
     inGame = false;
     inactive = false;
@@ -168,6 +174,46 @@ class Player {
 
     setName(name: string) {
         this.name = validateUserName(name).validName;
+    }
+
+    async setCosmetics(cosmetics: {
+        outfit?: string;
+        melee?: string;
+        playerIcon?: string;
+    }) {
+        const requestId = ++this.cosmeticsRequestId;
+        const { outfit, melee, playerIcon } = cosmetics;
+        const lockedTypes = [outfit, melee, playerIcon].filter(
+            (type): type is string =>
+                !!type && !!GameObjectDefs[type] && !DefaultUnlocks.has(type),
+        );
+        const ownedTypes = new Set<string>();
+
+        if (this.userId && lockedTypes.length > 0) {
+            try {
+                const items = await db
+                    .select({ type: itemsTable.type })
+                    .from(itemsTable)
+                    .where(
+                        and(
+                            eq(itemsTable.userId, this.userId),
+                            inArray(itemsTable.type, lockedTypes),
+                        ),
+                    );
+                for (const item of items) ownedTypes.add(item.type);
+            } catch (err) {
+                this.teamMenu.logger.warn("Failed to verify lobby cosmetics:", err);
+            }
+            if (requestId !== this.cosmeticsRequestId) return;
+        }
+
+        const ifUnlocked = (type?: string) =>
+            type && (DefaultUnlocks.has(type) || ownedTypes.has(type)) ? type : undefined;
+
+        this.setOutfit(ifUnlocked(outfit));
+        this.setMelee(ifUnlocked(melee));
+        this.setPlayerIcon(ifUnlocked(playerIcon));
+        this.room?.sendState();
     }
 
     setOutfit(outfit?: string) {
@@ -362,10 +408,7 @@ class Room {
                 break;
             }
             case "changeOutfit": {
-                player.setOutfit(msg.data.outfit);
-                player.setMelee(msg.data.melee);
-                player.setPlayerIcon(msg.data.playerIcon);
-                this.sendState();
+                void player.setCosmetics(msg.data);
                 break;
             }
             case "lobbyChat": {
@@ -2180,9 +2223,7 @@ export class TeamMenu {
                     }
 
                     player.setName(msg.data.playerData.name);
-                    player.setOutfit(msg.data.playerData.outfit);
-                    player.setMelee(msg.data.playerData.melee);
-                    player.setPlayerIcon(msg.data.playerData.playerIcon);
+                    void player.setCosmetics(msg.data.playerData);
 
                     const room = this.createRoom({
                         ...msg.data.roomData,
@@ -2262,9 +2303,7 @@ export class TeamMenu {
                         : !!msg.data.spectator || (room.data.arena && gameInProgress);
 
                     player.setName(msg.data.playerData.name);
-                    player.setOutfit(msg.data.playerData.outfit);
-                    player.setMelee(msg.data.playerData.melee);
-                    player.setPlayerIcon(msg.data.playerData.playerIcon);
+                    void player.setCosmetics(msg.data.playerData);
                     const joinRes = room.addPlayer(player, {
                         preferredTeam: wantsSpectator
                             ? undefined
