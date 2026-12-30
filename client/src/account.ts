@@ -326,7 +326,6 @@ export class Account {
             this.pendingGpGifts = [];
             this.pendingSkinGifts = [];
             this.items = [];
-            this.featuredBundles = getFeaturedBundleOffers().offers;
             if (err) {
                 errorLogManager.storeGeneric("account", "load_profile_error");
             } else if (data.banned) {
@@ -355,6 +354,7 @@ export class Account {
             if (!this.loggedIn) {
                 this.config.set("sessionCookie", null);
                 this.freeFallTicket = null;
+                this.featuredBundles = getFeaturedBundleOffers().offers;
             }
             if (a && this.loggedIn) {
                 this.emit("login", this);
@@ -1022,6 +1022,10 @@ export class Account {
                     this.gpBalance = res.gpBalance;
                     this.emit("gpBalance", this.gpBalance);
                 }
+                this.featuredBundles = this.featuredBundles.map((bundle) =>
+                    bundle.id === bundleId ? { ...bundle, purchased: true } : bundle,
+                );
+                this.emit("market", this.marketListings, this.userMarketListings);
                 this.emit("newItemsAwarded");
                 this.loadProfile();
                 this.loadMarket();
