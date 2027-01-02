@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { OutfitDefs } from "../../../shared/defs/gameObjects/outfitDefs";
 import { CurrentPassType } from "../../../shared/defs/gameObjects/passDefs";
+import { VerdigrisOutfit } from "../../../shared/verdigrisQuestRules";
 import { Config } from "../config";
 import type { db } from "./db";
 import {
@@ -43,12 +44,17 @@ export function isProgressiveMarketSeasonOver(passType: string) {
     return Number.isFinite(endDate) && Date.now() >= endDate;
 }
 
-export function canListProgressiveOutfit(itemType: string, kills: number) {
+export function canListProgressiveOutfit(
+    itemType: string,
+    kills: number,
+    complete = false,
+) {
     const family = getProgressiveMarketFamily(itemType);
 
     if (!family) return true;
 
     if (family.stage !== 1) return false;
+    if (family.baseOutfit === VerdigrisOutfit) return complete;
 
     if (!Number.isInteger(kills) || kills < 0) return false;
 
@@ -187,8 +193,6 @@ export async function reserveMarketItem(
         .where(whereProgress)
         .for("update");
     const kills = progress?.kills ?? 0;
-    if (!canListProgressiveOutfit(itemType, kills) || kills > family.maxKills)
-        return null;
 
     const rows = await tx
         .select()
@@ -206,6 +210,12 @@ export async function reserveMarketItem(
     const expected = family.styles.filter(
         ([, def]) => def.progressive!.requiredKills <= kills,
     );
+    // Every style must be present and transferable in the locked inventory.
+    const complete =
+        family.styles.length === 6 &&
+        family.styles.every(([type]) => rows.some((row) => row.type === type));
+    if (!canListProgressiveOutfit(itemType, kills, complete) || kills > family.maxKills)
+        return null;
     if (
         rows.length !== expected.length ||
         rows.some((row) => row.ticketLocked) ||

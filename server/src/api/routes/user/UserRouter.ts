@@ -1,3 +1,4 @@
+import { activeVerdigrisQuest, ownedQuestState, VerdigrisOutfit } from "../../../../../shared/verdigrisQuestRules";
 import { createHash, randomInt } from "node:crypto";
 import { and, eq, gte, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
@@ -647,6 +648,15 @@ async function getUserItems(userId: string) {
                 row.passType === progressive.passType,
         );
 
+        if (progressive.baseOutfit === VerdigrisOutfit) {
+            const state = ownedQuestState(new Set(items.map(i=>i.type)),progress?.questState);
+            return {
+                ...result,
+                progressiveSellable: canListProgressiveOutfit(item.type,0,state?.stage===6),
+                progressiveActive: !!state && state.stage<6,
+                verdigrisQuest: state && progressive.stage===1 ? activeVerdigrisQuest(state) : undefined,
+            };
+        }
         return {
             ...result,
             progressiveKills: progress?.kills ?? 0,

@@ -1,3 +1,4 @@
+import { bindVerdigrisTooltip, type VerdigrisTooltipData } from "./verdigrisTooltip";
 import "@taufik-nurrohman/color-picker";
 import $ from "jquery";
 import { loadoutGunSections } from "../../../shared/deathmatch/loadoutItems";
@@ -179,6 +180,7 @@ function getLoadoutTileVisuals(itemType: string, rarity: number) {
 }
 
 export interface Item {
+    verdigrisQuest?: VerdigrisTooltipData;
     progressiveKills?: number;
     progressiveActive?: boolean;
     id?: string;
@@ -337,11 +339,11 @@ export class LoadoutMenu {
         wins?: number;
         holders?: number;
     } = {
-        selectedElem: null,
-        prevSlot: null,
-        img: "",
-        type: "",
-    };
+            selectedElem: null,
+            prevSlot: null,
+            img: "",
+            type: "",
+        };
 
     emotesLoaded = false;
     selectedCatIdx = 0;
@@ -716,9 +718,9 @@ export class LoadoutMenu {
                             $("#custom-crosshair-error")
                                 .text(
                                     "Failed to process image: " +
-                                        (e instanceof Error
-                                            ? e.message
-                                            : "Unknown error"),
+                                    (e instanceof Error
+                                        ? e.message
+                                        : "Unknown error"),
                                 )
                                 .css("display", "block");
                         }
@@ -1360,9 +1362,8 @@ export class LoadoutMenu {
         };
         const localizedLore =
             selectedItem.loadoutType == "emote"
-                ? `${this.localization.translate("loadout-category")}: ${
-                      emoteSubcatNames[selectedItem.subcat]
-                  }`
+                ? `${this.localization.translate("loadout-category")}: ${emoteSubcatNames[selectedItem.subcat]
+                }`
                 : this.selectedItem.displayLore;
         this.modalCustomizeItemLore.html(localizedLore!);
         const rarityNames = [
@@ -1520,6 +1521,10 @@ export class LoadoutMenu {
         options.empty();
 
         const progressive = OutfitDefs[outfitType]?.progressive;
+        panel.toggleClass(
+            "verdigris-styles",
+            progressive?.baseOutfit === "outfitVerdigrisMecha",
+        );
 
         if (!progressive) {
             panel.hide();
@@ -1539,7 +1544,7 @@ export class LoadoutMenu {
             const option = $("<button/>", {
                 type: "button",
                 class: "outfit-style-option",
-                title: owned
+                title: !owned && progressive.baseOutfit === "outfitVerdigrisMecha" ? undefined : owned
                     ? `Style ${def.progressive!.stage}`
                     : progressionActive === false
                       ? "Style no longer obtainable"
@@ -1547,6 +1552,16 @@ export class LoadoutMenu {
             });
 
             option.toggleClass("locked", !owned);
+            if (!owned && progressive.baseOutfit === "outfitVerdigrisMecha") {
+                option
+                    .removeAttr("title")
+                    .attr("aria-label", "Locked style")
+                    .attr("aria-disabled", "true");
+                const quest = baseItem?.verdigrisQuest;
+                if (quest?.unlocksStage === def.progressive!.stage && quest) {
+                    bindVerdigrisTooltip(option[0] as HTMLButtonElement, quest);
+                }
+            }
             option.toggleClass("selected", this.loadout.outfit === styleType);
 
             if (owned) {
@@ -1679,8 +1694,8 @@ export class LoadoutMenu {
                 item.type,
                 skinDef.worldImg.sprite,
                 this.localization.translate(`game-${item.type}`) ||
-                    skinDef.name ||
-                    "Gun skin",
+                skinDef.name ||
+                "Gun skin",
                 skinDef.worldImg.tint ?? 0xffffff,
                 skinDef.rarity,
             );
@@ -1973,12 +1988,12 @@ export class LoadoutMenu {
         let itemContainer = listItems;
         const displayLoadoutItems = isWeaponCat
             ? loadoutGunSections.flatMap((section) =>
-                  loadoutItems.filter(
-                      (item) =>
-                          (loadoutGunSectionByType.get(item.type) || "Other") ==
-                          section.name,
-                  ),
-              )
+                loadoutItems.filter(
+                    (item) =>
+                        (loadoutGunSectionByType.get(item.type) || "Other") ==
+                        section.name,
+                ),
+            )
             : loadoutItems;
         for (let i = 0; i < displayLoadoutItems.length; i++) {
             const item = displayLoadoutItems[i];
@@ -2097,14 +2112,14 @@ export class LoadoutMenu {
                 } else if (
                     category.loadoutType === "outfit" &&
                     itemInfo.type ===
-                        (OutfitDefs[this.loadout.outfit]?.progressive?.baseOutfit ||
-                            this.loadout.outfit)
+                    (OutfitDefs[this.loadout.outfit]?.progressive?.baseOutfit ||
+                        this.loadout.outfit)
                 ) {
                     loadoutItemDiv = itemInfo.outerDiv;
                 } else if (
                     category.loadoutType != "emote" &&
                     itemInfo.type ==
-                        this.loadout[category.loadoutType as keyof typeof this.loadout]
+                    this.loadout[category.loadoutType as keyof typeof this.loadout]
                 ) {
                     loadoutItemDiv = itemInfo.outerDiv;
                 }
@@ -2272,9 +2287,9 @@ export class LoadoutMenu {
                 const imgDiv = document.createElement("img");
                 imgDiv.src = that.selectedItem.img
                     ? that.selectedItem.img
-                          .replace("url(", "")
-                          .replace(")", "")
-                          .replace(/\'/gi, "")
+                        .replace("url(", "")
+                        .replace(")", "")
+                        .replace(/\'/gi, "")
                     : "";
                 e.originalEvent?.dataTransfer?.setDragImage(imgDiv, 64, 64);
             }

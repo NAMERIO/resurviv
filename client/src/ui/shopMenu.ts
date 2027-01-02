@@ -1637,7 +1637,7 @@ export class ShopMenu {
 
     addStyleCount(image: JQuery, item: Listing | AuctionViewListing) {
         if (!item.styleCount) return;
-        image.attr("title", `${item.progressiveKills ?? 0} eliminations`);
+        image.attr("title", item.type === "outfitVerdigrisMecha" ? "All six styles unlocked" : `${item.progressiveKills ?? 0} eliminations`);
         image.append(
             $("<span/>", {
                 text: `${item.styleCount} style${item.styleCount === 1 ? "" : "s"}`,

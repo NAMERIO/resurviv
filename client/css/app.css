@@ -26627,3 +26627,139 @@ div.roulette {
     flex-wrap: wrap;
   }
 }
+
+.outfit-style-option.locked.verdigris-next {
+  border-color: #9adfbb;
+  cursor: help;
+}
+#verdigris-quest-tip {
+  position: fixed;
+  z-index: 2147483646;
+  pointer-events: none;
+  width: 225px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: #17231f;
+  border: 1px solid #92c8ad;
+  box-shadow: 0 4px 14px #0007;
+  color: white;
+  font: 500 14px/1.35 "Roboto", sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#verdigris-quest-tip::before {
+  content: "";
+  position: absolute;
+  top: var(--pointer-y);
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  border-left: inherit;
+  border-bottom: inherit;
+  transform: translateY(-50%) rotate(45deg);
+}
+#verdigris-quest-tip.on-left::before {
+  left: auto;
+  right: -7px;
+  transform: translateY(-50%) rotate(225deg);
+}
+#verdigris-quest-tip strong {
+  display: block;
+  color: #f8d073;
+  font-size: 16px;
+  margin-bottom: 3px;
+}
+#verdigris-quest-tip small { color: #b0ebcf; font-size: 13px; }
+#verdigris-quest-tip .verdigris-bar {
+  background: #41514b;
+  height: 6px;
+  margin: 9px 0 4px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+#verdigris-quest-tip .verdigris-bar div { height: 100%; background: #6cd6ab; }
+
+/* Verdigris Mecha has six styles. Fit the buttons inside the available height. */
+#modal-content-right-outfit-style.verdigris-styles {
+  --style-side: min(68px, calc((100vh - 104px) / 6));
+  --preview-scale: 1;
+  transform: none;
+}
+
+.verdigris-styles #outfit-style-picker {
+  padding: 6px;
+}
+
+.verdigris-styles #outfit-style-picker-label {
+  margin-bottom: 6px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.verdigris-styles #outfit-style-options {
+  display: grid;
+  grid-template-columns: var(--style-side);
+  grid-auto-rows: var(--style-side);
+  justify-content: center;
+  gap: 4px;
+  max-height: none;
+  overflow: visible;
+}
+
+.verdigris-styles .outfit-style-option {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.verdigris-styles .outfit-style-option-image {
+  inset: 50% auto auto 50%;
+  width: 64px !important;
+  height: 64px !important;
+  transform: translate(-50%, -50%) rotate(90deg) scale(var(--preview-scale)) !important;
+}
+
+@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+  #modal-content-right-outfit-style.verdigris-styles {
+    --style-side: min(62px, calc((100vh - 104px) / 6));
+    --preview-scale: 0.9;
+  }
+
+  .verdigris-styles #outfit-style-picker-label {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 850px) and (orientation: landscape) and (min-height: 521px) {
+  #modal-customize-wrapper > #modal-content-right-outfit-style.verdigris-styles {
+    right: max(0px, calc(478px - 66vw));
+  }
+}
+
+@media (max-height: 511px) {
+  #modal-content-right-outfit-style.verdigris-styles {
+    --preview-scale: 0.77;
+  }
+}
+
+@media (max-height: 425px) {
+  #modal-content-right-outfit-style.verdigris-styles {
+    --preview-scale: 0.64;
+  }
+}
+
+@media (max-height: 375px) {
+  #modal-content-right-outfit-style.verdigris-styles {
+    --preview-scale: 0.49;
+  }
+}
+
+/* Scale all five image layers together, including the offset of the pack. */
+@supports (transform: scale(calc(1px / 1px))) {
+  #modal-content-right-outfit-style.verdigris-styles {
+    --preview-scale: calc((var(--style-side) - 4px) / 64px);
+  }
+}

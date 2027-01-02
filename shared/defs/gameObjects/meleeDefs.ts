@@ -3554,6 +3554,30 @@ const SkinDefs: Record<string, MeleeDef> = {
             sprite: "loot-melee-bayonet-m9-autotronic.img",
         },
     }),
+    dagger_judgement: defineMeleeSkin("bayonet", {
+        name: "Judgement Dagger",
+        rarity: Rarity.Epic,
+        noPotatoSwap: false,
+        lore: "Forged for a forgotten order, its blade delivers a verdict that cannot be appealed.",
+        lootImg: {
+            sprite: "loot-melee-dagger-judgement.img",
+        },
+        worldImg: {
+            sprite: "loot-melee-dagger-judgement.img",
+        },
+    }),
+    pipe_wrench: defineMeleeSkin("bayonet", {
+        name: "Pipe Wrench",
+        rarity: Rarity.Epic,
+        noPotatoSwap: false,
+        lore: "Once used to fix leaks. Now it causes them.",
+        lootImg: {
+            sprite: "loot-melee-pipe-wrench.img",
+        },
+        worldImg: {
+            sprite: "loot-melee-pipe-wrench.img",
+        },
+    }),
     bayonet_woodland: defineMeleeSkin("bayonet", {
         name: "Bayonet Woodland",
         rarity: Rarity.Mythic,

@@ -13,6 +13,7 @@ export class QuestManager {
     game: Game;
 
     quests: Array<{ id: string; delta: number; reset?: boolean }> = [];
+    verdigrisCrates = 0;
     private gameOverFlushed = false;
     private mapFinalEntries?: MapQuestEntry[];
 
@@ -102,6 +103,12 @@ export class QuestManager {
         payload: QuestEventPayloads[K],
     ): void {
         if (!this.player.userId) return;
+        if (payloadKey === "destruction" && !this.game.arenaPrivate) {
+            this.verdigrisCrates += questDelta(
+                { type: "quest", event: "destruction", target: 500, xp: 0, where: { obstacleType: "crate" } },
+                "destruction", payload as QuestEventPayloads["destruction"],
+            );
+        }
         for (const quest of this.quests) {
             const def = QuestDefs[quest.id];
             if (!def || def.event !== payloadKey) continue;

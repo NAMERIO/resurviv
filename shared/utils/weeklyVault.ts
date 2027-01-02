@@ -43,6 +43,10 @@ const weeklyMeleePool: readonly string[] = [
     "karambit_bubblegum",
 ];
 
+// Preserve the seeded offers through the week of December 28, including their stock IDs.
+const expandedMeleePool = [...weeklyMeleePool, "dagger_judgement", "pipe_wrench"];
+const expandedMeleeStart = Date.UTC(2027, 0, 4);
+
 export const weeklyWheelPool: readonly string[] = [
     "outfitRosePetals",
     "outfitBengal",
@@ -249,7 +253,9 @@ function getWeeklyMeleeItem(cycle: number) {
                 current,
             ),
         );
-        const eligible = weeklyMeleePool.filter((item) => !recent.has(item));
+        const startsAt = MELEE_ROTATION_ANCHOR_MS + current * WEEK_MS;
+        const pool = startsAt >= expandedMeleeStart ? expandedMeleePool : weeklyMeleePool;
+        const eligible = pool.filter((item) => !recent.has(item));
         const random = createSeededRandom(current ^ 0x5f3759df);
         meleeRotationHistory.push(eligible[Math.floor(random() * eligible.length)]);
     }

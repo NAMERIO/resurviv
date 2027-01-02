@@ -97,6 +97,8 @@ export interface SaveGameBody {
     matchData: (MatchDataTable & {
         ip: string;
         findGameIp: string;
+        verdigrisPublic?: boolean;
+        verdigrisCrates?: number;
         outfit?: string;
         melee?: string;
         matchStartedAt?: number;
