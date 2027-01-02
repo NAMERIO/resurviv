@@ -1,3 +1,4 @@
+import type { VerdigrisQuestState } from "../../../../shared/verdigrisQuestRules";
 import { relations, sql } from "drizzle-orm";
 import {
     bigint,
@@ -1512,6 +1513,7 @@ export const clanMessagesRelations = relations(clanMessagesTable, ({ one }) => (
 export const progressiveOutfitProgressTable = pgTable(
     "progressive_outfit_progress",
     {
+        questState: jsonb("quest_state").$type<VerdigrisQuestState>(),
         userId: text("user_id")
             .notNull()
             .references(() => usersTable.id, {

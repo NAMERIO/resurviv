@@ -285,6 +285,23 @@ export const FeaturedBundleDefs: Record<string, FeaturedBundleDef> = {
         durationDays: 7,
     },
 
+    bundle_verdigris_mecha: {
+        name: "Verdigris Mecha Set",
+        size: "small",
+        items: ["outfitVerdigrisMecha", "bayonet_gilded"],
+        price: 2250,
+        discount: 0,
+        durationDays: 7,
+    },
+
+    bundle_judgement: {
+        name: "Reign of Judgment Set",
+        size: "large",
+        items: ["outfitLatverianSoverign", "outfitVeilHaazareth", "dagger_judgement"],
+        price: 2500,
+        durationDays: 7,
+    },
+
     bundle_hxh: {
         name: "HxH Set",
         size: "large",

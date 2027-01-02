@@ -1290,6 +1290,8 @@ export class Game {
                 timeAlive: Math.round(player.timeAlive),
                 died: player.dead,
                 kills: player.kills,
+                verdigrisPublic: !this.arenaPrivate && !this.botDuel,
+                verdigrisCrates: player.questManager.verdigrisCrates,
                 weaponKills: player.weaponKills,
                 weaponDeaths: player.weaponDeaths,
                 weaponDamageDealt: player.weaponDamageDealt,
@@ -1374,6 +1376,7 @@ export class Game {
             existing.damageDealt = damageDealt;
             existing.damageTaken = damageTaken;
             existing.killedIds = killedIds;
+            existing.verdigrisCrates = (existing.verdigrisCrates ?? 0) + (data.verdigrisCrates ?? 0);
             existing.weaponKills = weaponKills;
             existing.weaponDeaths = weaponDeaths;
             existing.weaponDamageDealt = weaponDamageDealt;

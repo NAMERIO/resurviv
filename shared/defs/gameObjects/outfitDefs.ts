@@ -1,3 +1,4 @@
+import { VerdigrisFinalStage, verdigrisPass } from "../../verdigrisQuestRules";
 import { Rarity } from "../../gameConfig";
 import { type DeepPartial, util } from "../../utils/util";
 
@@ -4795,6 +4796,57 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
+    outfitLatverianSoverign: defineOutfitSkin("outfitBase", {
+        name: "Latverian Soverign",
+        noDropOnDeath: true,
+
+        rarity: 5,
+        lore: "Behind the iron mask lies a ruler who believes the world can only be saved under his command.",
+
+        skinImg: {
+            baseTint: 0x000000,
+            baseSprite: "player-base-01.img",
+            aboveHand: true,
+            handTint: 0x929698,
+            handSprite: "player-hands-01.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0x103D32,
+            backpackSprite: "player-circle-base-01.img",
+            frontSpritePos: { x: -1.95, y: -0.3702 },
+            frontSprite: "player-accessory-latverian-soverign.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+
+    outfitVeilHaazareth: defineOutfitSkin("outfitBase", {
+        name: "Veil of Haazareth",
+        noDropOnDeath: true,
+
+        rarity: 4,
+        lore: "Those who wear the veil surrender their identity. What remains is devotion, silence, and an unwavering purpose.",
+
+        skinImg: {
+            baseTint: 0x000000,
+            baseSprite: "player-base-01.img",
+            aboveHand: true,
+            handTint: 0x454747,
+            handSprite: "player-hands-01.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0x151F1E,
+            backpackSprite: "player-circle-base-01.img",
+            frontSpritePos: { x: -1.95, y: -0.3702 },
+            frontSprite: "player-accessory-veil-haazareth.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
 
     outfitChrollo: defineOutfitSkin("outfitBase", {
         name: "Chrollo Lucilfer",
@@ -6266,7 +6318,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         name: "Life Troll",
         noDropOnDeath: true,
 
-        rarity: 4,
+        rarity: 0,
         lore: "Life's Troll Skin.",
 
         skinImg: {
@@ -6291,7 +6343,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         name: "Life Troll 2",
         noDropOnDeath: true,
 
-        rarity: 4,
+        rarity: 0,
         lore: "Life's Troll Skin.",
 
         skinImg: {
@@ -6312,6 +6364,33 @@ const SkinDefs: Record<string, OutfitDef> = {
             tint: 0xffffff,
         },
     }),
+
+    outfitLifeTroll3: defineOutfitSkin("outfitBase", {
+        name: "Life Troll 3",
+        noDropOnDeath: true,
+
+        rarity: 0,
+        lore: "Life's Troll Skin.",
+
+        skinImg: {
+            baseTint: 0xeec4a4,
+            baseSprite: "player-base-01.img",
+            aboveHand: true,
+            handTint: 0xeec4a4,
+            handSprite: "player-hands-01.img",
+            footTint: 0xffffff,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xeec4a4,
+            backpackSprite: "player-circle-base-01.img",
+            frontSpritePos: { x: -2, y: -1.8 },
+            frontSprite: "player-accessory-lifetroll3.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+
     outfitBullyGear: defineOutfitSkin("outfitBase", {
         name: "Bully Gear",
         noDropOnDeath: true,
@@ -7609,6 +7688,30 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
         lootImg: { skinLootImg: true, tint: 0xffffff },
     }),
+    outfitVerdigrisMecha: defineOutfitSkin("outfitBase", {
+        name: "Verdigris Mecha",
+        noDropOnDeath: true,
+
+        rarity: 6,
+        skinImg: {
+            baseTint: 0x14663D,
+            baseSprite: "player-base-01.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-verdigrismecha-r.img",
+            handSpriteR: "player-hands-verdigrismecha-l.img",
+            footTint: 0x5b7eda,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0x63CEA5,
+            backpackSprite: "player-circle-base-01.img",
+            frontSpritePos: { x: 0, y: 0 },
+            frontSprite: "player-accessory-verdigrismecha.img",
+        },
+        lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    }),
+
     outfitDoppler: defineOutfitSkin("outfitBase", {
         name: "Doppler",
         noDropOnDeath: true,
@@ -7685,6 +7788,69 @@ for (let stage = 0; stage < 5; stage++) {
             frontSprite: `player-accessory-ascendant-${Math.min(stage + 1, 4)}.img`,
         },
         lootImg: {
+            skinLootImg: true,
+            tint: 0xffffff,
+        },
+    });
+}
+
+const verdigrisOriginal = SkinDefs.outfitVerdigrisMecha;
+const verdigrisFootTints = [
+    verdigrisOriginal.skinImg.footTint,
+    0x14663d,
+    0x52763b,
+    0x987d25,
+    0xc99522,
+    0xf4c54c,
+];
+
+for (let index = 0; index < VerdigrisFinalStage; index++) {
+    const stage = index + 1;
+    const outfitId =
+        stage === 1
+            ? "outfitVerdigrisMecha"
+            : `outfitVerdigrisMechaStage${stage}`;
+    const original = stage === 1;
+
+    SkinDefs[outfitId] = defineOutfitSkin("outfitBase", {
+        ...verdigrisOriginal,
+        name: "Verdigris Mecha",
+        moveEmitter: stage === VerdigrisFinalStage ? "paladinParticle" : undefined,
+        noDrop: true,
+        noDropOnDeath: true,
+        progressive: {
+            baseOutfit: "outfitVerdigrisMecha",
+            stage,
+            requiredKills: 0,
+            passType: verdigrisPass,
+        },
+        skinImg: {
+            ...verdigrisOriginal.skinImg,
+            baseTint: original ? verdigrisOriginal.skinImg.baseTint : 0xffffff,
+            baseSprite: original
+                ? verdigrisOriginal.skinImg.baseSprite
+                : `player-base-verdigrismecha-stage${stage}.img`,
+            handTint: 0xffffff,
+            // Keep the hand swap the user chose, including the original stage.
+            handSprite: original
+                ? "player-hands-verdigrismecha-r.img"
+                : `player-hands-verdigrismecha-stage${stage}-r.img`,
+            handSpriteR: original
+                ? "player-hands-verdigrismecha-l.img"
+                : `player-hands-verdigrismecha-stage${stage}-l.img`,
+            footTint: verdigrisFootTints[index]!,
+            backpackTint: original
+                ? verdigrisOriginal.skinImg.backpackTint
+                : 0xffffff,
+            backpackSprite: original
+                ? verdigrisOriginal.skinImg.backpackSprite
+                : `player-back-verdigrismecha-stage${stage}.img`,
+            frontSprite: original
+                ? verdigrisOriginal.skinImg.frontSprite
+                : `player-accessory-verdigrismecha-stage${stage}.img`,
+        },
+        lootImg: {
+            ...verdigrisOriginal.lootImg,
             skinLootImg: true,
             tint: 0xffffff,
         },

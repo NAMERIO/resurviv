@@ -1,3 +1,4 @@
+import { updateVerdigris } from "../../verdigris";
 import { randomInt } from "node:crypto";
 import { and, asc, count, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
@@ -1104,6 +1105,7 @@ export const PrivateRouter = new Hono<Context>()
             await tx.insert(matchDataTable).values(matchData);
             await updateEquippedItemStats(tx, matchData);
             await updateProgressiveOutfits(tx, matchData);
+            await updateVerdigris(tx, matchData);
             await updateClanStats(matchData, tx);
 
             return true;

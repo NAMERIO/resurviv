@@ -7,6 +7,7 @@ export const lockedSkins: readonly string[] = [
     "outfitDev",
     "outfitMod",
     "outfitGD",
+    "outfitLifeTroll3",
 ];
 
 export function isSkinLocked(itemType: string): boolean {
@@ -416,6 +417,8 @@ const _allowedMeleeSkins = [
     // "m9bayonet_autotronic",
     // "m9bayonet_pink",
     // "m9bayonet_rugged",
+    // "dagger_judgement",
+    // "pipe_wrench",
     // "dagger_kris",
     // "ursus_jade",
     // "karambit_amethyst",
@@ -657,6 +660,8 @@ const _allowedOutfits = [
     // "outfitSzn2",
     // "outfitSzn3",
     // "outfitSzn4",
+    // "outfitVeilHaazareth",
+    // "outfitLatverianSoverign",
     // "outfitPanda",
     // "outfitDiamond",
     // "outfitAero",
@@ -669,6 +674,7 @@ const _allowedOutfits = [
     // "outfitPaintSplat",
     // "outfitSacredGeometry",
     // "outfitGoldenWaffle",
+    // Verdigris Mecha requires an owned base item.
     // "outfitStoneIdol",
     // "outfitMissingTexture",
     // "outfitAutumnSweater",
@@ -680,6 +686,7 @@ const _allowedOutfits = [
     // "outfitReferee",
     // "outfitLifeTroll",
     // "outfitLifeTroll2",
+    // "outfitLifeTroll3",
     // "outfitFrankenMonster",
     // "outfitBullyGear",
     // "outfitGoldenPotatoDude",
